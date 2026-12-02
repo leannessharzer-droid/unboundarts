@@ -23,7 +23,7 @@ The same questions are built into the end card of the build, so the answers can 
 | 🛑 **Where to stop** | The end card. It comes up after you tell Hesper what the cellar wall says and name the workshop. |
 | 🆕 **Before you start** | Choose **New game**. The story is the same as Playtest 2. The world around it is new. |
 | 👀 **What to watch** | How it looks while you play: the mill, walking in through its door, the room inside, the cellar, the yard and the Waylodge. Whether anything hides, flickers or jumps. |
-| 📅 **Asked** | Not yet |
+| 📅 **Asked** | 2026-12-02 |
 | 🚦 **Verdict** | Waiting |
 
 ### The exact questions

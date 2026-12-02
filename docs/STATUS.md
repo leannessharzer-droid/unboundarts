@@ -7,6 +7,7 @@
 - **Two of the three proofs have passed.** Fun (Proof 1B) and art (Proof 2).
 - **Proof 3 is built and tested.** The whole toy is drawn in the art Leanne chose. The mill is a building you walk into, with a room inside and a cellar below. The wheel turns, water runs and the oven burns.
 - **17 more art credits were spent**, so 36 of the 150 allowed for Proofs 2 and 3.
+- **Build 0.3.0 is on the play link.** The whole story passes in Chrome against the live link.
 - **Next:** Leanne plays build 0.3.0 and answers six questions (Playtest 3). If it passes, all three proofs are done.
 
 ## Where everything lives
