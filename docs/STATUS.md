@@ -1,12 +1,13 @@
 # Status
 
-**Updated:** 2026-12-02. **Build:** 0.1.1. **Branch:** `proof-1-mill-toy`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-02. **Build:** 0.1.2. **Branch:** `proof-1-mill-toy`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
-- **Proof 1, the mill toy, is built and playable.** It is waiting on Leanne's playtest.
-- **The question it asks:** does learning the second Art make you want to run back to the mill?
-- **Nothing else starts until she answers.** A yes moves on to Proof 2 (art). A no means the core loop gets reworked first.
+- **Proof 1, the mill toy, was built and played. It did not pass.** Leanne finished it in 9 minutes and answered No to wanting to go back to the mill after either Art.
+- **What worked:** both hands on screens felt good. The foundation (rules, saving, tests, play link) held up.
+- **What was missing, in her words and clicks:** a reason to care, something new to do on each return and a payoff she could feel. It also "lacked character".
+- **The art test is on hold.** The next step is Proof 1B: the same small toy rebuilt around those three things.
 
 ## Where everything lives
 
@@ -32,29 +33,21 @@
 | ✅ | The mill toy: 2 maps, 17 things, 2 people, 2 Arts, 1 tool function, 7 hands on interactions, 16 discoveries, 10 leads with 3 hints each | Played start to finish in real Chrome |
 | ✅ | Keyboard, mouse and touch | Laptop run and phone run |
 | ✅ | Play log and five question end card | Laptop run reads the copied text |
+| ✅ | Playtest 1 run and recorded | `docs/PLAYTESTS.md` |
 | ✅ | Play link on Netlify | The laptop run and the phone run both pass against the live link |
 
 ## Waiting on Leanne
 
-1. Play the toy for about 20 minutes on the laptop. A second go on the phone is a bonus.
-2. Answer the five questions on the end card and press Copy.
-3. Paste the result to Claude.
+A go on the Proof 1B design. Then a second playtest, which will come with its own exact questions.
 
-The exact questions, the answer choices and what each answer decides are in `docs/PLAYTESTS.md`. Every future playtest request must come with its own exact questions in the same way.
-
-| # | Question | Answer choices |
-|---|---|---|
-| 1 | After you learned Mend, did you want to go back to the mill? | Yes · A bit · No |
-| 2 | After you learned Tune, did you want to go back again? | Yes, even more · About the same · Less · No |
-| 3 | Which felt better in your hands? | Mend · Tune · Both · Neither |
-| 4 | Did the mill feel like a different place each visit? | Yes · Somewhat · No |
-| 5 | Anything confusing, annoying or great? | Optional. A few words. |
+Playtest 1 questions, answers and what they decided are in `docs/PLAYTESTS.md`.
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🎨 | Proof 2: art | The hardest four test with PixelLab: a walking person, a creature, a building and a ground tile set that all look like one world. It passes or we choose a fallback style. | Proof 1 gets a yes |
+| 🔁 | Proof 1B: the mill, second attempt | The same place and the same two Arts, rebuilt so that (1) there is someone and something to care about, (2) each return opens a new kind of activity and (3) fixing things leaves a change she can see and use. Bigger voice for the people. | Leanne says go |
+| 🎨 | Proof 2: art | The hardest four test with PixelLab: a walking person, a creature, a building and a ground tile set that all look like one world. It passes or we choose a fallback style. | Proof 1B gets a yes |
 | 🔧 | Proof 3: pipeline | Real sprites and one recorded sound running in this same toy on the play link. | Proof 2 passes |
 | 🌱 | M0: the foundation slice | The Waylodge, a road and the mill with real art, the first three Arts and the first profession. | All three proofs pass |
 

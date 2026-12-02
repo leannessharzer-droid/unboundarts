@@ -2,7 +2,7 @@
 
 Every feature in the game has a row here. A feature with no row is not finished. Each row answers four questions: what the player does, what they get for it, what is saved and how it was tested.
 
-**Build:** 0.1.1, Proof 1, the mill toy. **Date:** 2026-12-02.
+**Build:** 0.1.2, Proof 1, the mill toy. **Date:** 2026-12-02.
 
 **Where the tests are**
 
@@ -20,7 +20,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🎯 | Target and prompt | Walks near a thing. The nearest one in reach, favouring what they face, gets a marker and a prompt naming the action. | Always clear what the Use button will do. | Nothing. | Laptop run checks the prompt before every action. |
 | 👀 | Look | Presses Look (or Use when looking is all there is). | A line or two about the thing. The words change as the world changes. | Flags, when a look reveals something. | Unit. Laptop run. |
 | 🖐️ | Take | Uses a thing that holds an item. | The item, a notice and often a discovery. | Items and a flag so it cannot be taken twice. | Unit (granted once). Laptop run. Bots. |
-| 💬 | Talk | Uses a person. They say different things as the story moves. Each line shows whole at once and one press of Space, Enter, E or a click moves on. The box names the key. | Leads, lessons and character. | Flags. | Unit (people change what they say). Laptop run presses Space through every conversation and fails if any press is swallowed. Extras (all four ways to press, a keyboard that only reports characters, a bounced key cannot skip a line). |
+| 💬 | Talk | Uses a person. They say different things as the story moves. Each line shows whole at once and one press of Space, Enter or E moves on. So does a click or a tap anywhere on the screen. The box names the key. | Leads, lessons and character. | Flags. | Unit (people change what they say). Laptop run presses Space through every conversation and fails if any press is swallowed. Extras (every way to press, a click anywhere, a keyboard that only reports characters, a bounced key cannot skip a line). Phone run taps away from the box. |
 | 🔒 | Honest blocks | Tries something they cannot do yet. | A plain line saying what is missing, never silence. | Nothing. | Unit ("says plainly what is missing"). Laptop run (the seized lever, the barred door). |
 
 ## 2. The Arts
@@ -58,7 +58,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 |---|---|---|---|---|---|
 | 🎒 | Bag | Opens it with B or the tab. | What you carry, what each thing is and a button when two things can be joined. | Items. | Laptop run. Phone run. |
 | 📖 | Arts | Opens it with K or the tab. | Each Art, its Sense, what you have learned and what is still ahead. Parts not in the toy say so. | Arts and verbs. | Laptop run. Phone run. |
-| ⚙️ | Menu | Opens it with M, Esc or the tab. | Hints, play log, volume, the easier setting, save tools and controls. | Volume and the easier setting, kept apart from the save. | Laptop run. Phone run (fits and scrolls). Extras. |
+| ⚙️ | Menu | Opens it with M, Esc or the tab. A click outside any menu closes it. | Hints, play log, volume, the easier setting, save tools and controls. | Volume and the easier setting, kept apart from the save. | Laptop run. Phone run (fits and scrolls). Extras. |
 | 💾 | Saving | Nothing. The game saves by itself half a second after anything changes and when the page is hidden or closed. | Close the tab any time and carry on later. | Everything in the tables above. | Unit (5 tests). Bots (save and load at any point changes nothing). Laptop run reloads the page and continues. |
 | 📤 | Copy and load a save | Copies the save as text from the Menu. Pastes one in to load it. | A save can be moved between devices or kept as a backup. A broken save is refused with a reason and nothing is lost. | Not applicable. | Extras (copy, start over, bad paste, good paste). |
 | 🔁 | Start over | Chooses it in the Menu and confirms. On the title screen, New game asks twice when a save exists. | A clean new game. No way to wipe a save with one slip. | The old save is replaced. | Laptop run (both routes). Extras. |

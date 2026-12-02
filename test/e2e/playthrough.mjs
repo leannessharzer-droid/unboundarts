@@ -297,6 +297,10 @@ await sleep(300);
 await advance();
 await closeCard(/New Art: Artifice/);
 await shot("unlock_artifice");
+// a card that must be read does not vanish on a stray click outside it
+await page.mouse.click(60, 420);
+await sleep(250);
+assert.ok(await page.isVisible(".card.unlock"), "a click outside leaves the unlock card up");
 await page.keyboard.press("e");
 await sleep(900);
 let s = await st();

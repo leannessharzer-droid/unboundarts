@@ -1,0 +1,79 @@
+UNBOUND ARTS PLAY LOG | build 0.1.1
+Play time 9 min | discoveries 16 | hints 0 | mill visits 4 | finished yes
+Run back after art.artifice: 104 s
+Run back after art.resonance: 40 s
+Hands on pz.mend.pump: 8 s
+Hands on pz.mend.lever: 35 s
+Hands on pz.tune.chime: 8 s
+Hands on pz.tune.stone: 12 s
+ANSWERS
+q1: No
+q2: No
+q3: Both
+q4: No
+q5: I liked it, but it didn't really pull me back to fix the mill. The text was also at the bottom of the window and too small. It was interesting, but lacked...character.
+TIMELINE
+0:00 new_game 0.1.0
+0:00 enter area.yard
+0:14 talk hesper.intro
+0:18 enter area.mill_front
+0:19 take obj.mill.crate
+0:19 item item.lantern_damaged
+0:19 disc disc.lantern
+0:47 take obj.mill.scrap
+0:47 item item.cog
+0:47 item item.pin
+0:47 disc disc.scrap
+2:02 enter area.yard
+2:31 talk hesper.lesson
+2:31 item item.lantern
+2:31 art art.artifice
+2:31 disc disc.artifice
+2:59 puzzle_start pz.mend.pump
+3:07 puzzle_done pz.mend.pump
+3:07 disc disc.pump
+3:26 enter area.yard
+3:31 talk hesper.mill
+3:36 talk hesper.mill
+3:39 talk hesper.mill
+4:15 enter area.mill_front
+4:16 puzzle_start pz.mend.lever
+4:51 puzzle_done pz.mend.lever
+4:51 disc disc.sluice
+4:59 enter area.mill_inside
+4:59 disc disc.inside
+5:09 take obj.mill.sack
+5:09 item item.fork
+5:09 disc disc.fork
+5:23 enter area.yard
+5:40 talk tam.lesson
+5:40 art art.resonance
+5:40 disc disc.tam
+5:40 disc disc.resonance
+5:50 puzzle_start pz.tune.chime
+5:57 puzzle_done pz.tune.chime
+5:57 disc disc.chime
+6:20 enter area.mill_front
+6:24 enter area.mill_inside
+6:24 puzzle_start pz.tune.stone
+6:36 puzzle_done pz.tune.stone
+6:36 disc disc.hatch
+6:41 go obj.mill.hatch
+6:42 enter area.cellar
+6:42 disc disc.cellar
+6:47 take obj.cellar.case
+6:47 item item.lens
+6:47 disc disc.lens
+7:12 use use.fit_lens_lantern
+7:12 item item.lantern_lensed
+7:12 cap cap.reveal
+7:12 disc disc.reveal
+7:24 instant obj.cellar.wall
+7:24 disc disc.note
+7:33 go obj.cellar.ladder
+7:33 enter area.mill_front
+7:33 enter area.mill_inside
+7:41 instant obj.mill.mark
+7:41 end
+7:41 disc disc.mark
+9:03 feedback {"q1":"No","q2":"No","q3":"Both","q4":"No","q5":"I liked it, but it didn't really pull me back to fix the mill. The text was also at the bottom of the window and too small. It was interesting, but lacked...character."}

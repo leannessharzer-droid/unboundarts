@@ -1,5 +1,6 @@
 // The awkward corners: things a player does by accident, and devices the main playthrough does not cover.
-//  0. One press moves dialogue on: Space, Enter, E, a click, and a keyboard that only reports characters.
+//  0. One press moves dialogue on: Space, Enter, E, a click anywhere, and a keyboard that only reports characters.
+//     A click outside a menu closes it. A click inside does not.
 //  1. Space after clicking a tab must not press the tab again.
 //  2. Stepping away from a hands on interaction costs nothing and it can be reopened.
 //  3. A wrong try in Mend explains itself. The easier setting turns parts for you.
@@ -58,6 +59,7 @@ const pressers = {
   Enter: () => page.keyboard.press("Enter"),
   E: () => page.keyboard.press("e"),
   "a click on the box": () => page.click(".say"),
+  "a click anywhere else on the screen": () => page.mouse.click(180, 140),
   // a keyboard that does not report which physical key was pressed, only the character
   "Space with no key position": () => page.evaluate(() => { for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { key: " ", code: "", bubbles: true, cancelable: true })); }),
 };
@@ -75,7 +77,7 @@ for (const [name, press] of Object.entries(pressers)) {
   assert.notEqual(next, line, `${name} moved the words on with one press`);
   linesSeen.push(line);
 }
-assert.equal(linesSeen.length, 5);
+assert.equal(linesSeen.length, 6);
 if ((await ui()).say) await advance();
 // the same press that opens a line cannot also skip it: two presses 40 ms apart show the first line, not the second
 await page.keyboard.press("Space");
@@ -111,7 +113,31 @@ let u = await ui();
 assert.equal(u.modal, false, "Space must not reopen the Bag");
 assert.equal(u.puzzle, true, "Space used the pump");
 
+console.log("1b. a click outside a menu closes it");
+await page.keyboard.press("Escape"); // step away from the pump for a moment
+await sleep(300);
+for (const tab of ["bag", "arts", "menu"]) {
+  await page.click(`.tab[data-tab="${tab}"]`);
+  await sleep(200);
+  assert.equal((await ui()).modal, true, `${tab} opened`);
+  await page.mouse.click(60, 420); // the dimmed area, well clear of the card
+  await sleep(250);
+  assert.equal((await ui()).modal, false, `a click outside closed ${tab}`);
+}
+await page.click('.tab[data-tab="menu"]');
+await sleep(200);
+await page.click(".card.panel h2"); // a click inside the card must not close it
+await sleep(200);
+assert.equal((await ui()).modal, true, "a click inside the menu leaves it open");
+await page.keyboard.press("Escape");
+await sleep(250);
+await page.keyboard.press("Space"); // back to the pump
+await sleep(400);
+assert.equal((await ui()).puzzle, true);
+
 console.log("2. stepping away costs nothing");
+const leftCount = () => page.evaluate(() => window.__toy.session.state.log.filter((l) => JSON.stringify(l).includes("puzzle_left")).length);
+const leftBefore = await leftCount();
 await page.keyboard.press("Escape");
 await sleep(300);
 u = await ui();
@@ -124,7 +150,7 @@ await page.click("text=Step away");
 await sleep(300);
 assert.equal((await ui()).puzzle, false);
 assert.match((await ui()).prompt, /Mend.*Yard pump/, "and the pump is still waiting");
-assert.equal(await page.evaluate(() => window.__toy.session.state.log.filter((l) => l.e === "puzzle_left" || l.type === "puzzle_left" || JSON.stringify(l).includes("puzzle_left")).length), 2, "both exits are in the play log");
+assert.equal((await leftCount()) - leftBefore, 2, "both exits are in the play log");
 
 console.log("3. a wrong try explains itself, and the easier setting turns parts for you");
 await page.keyboard.press("e");

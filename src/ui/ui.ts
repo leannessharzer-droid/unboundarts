@@ -79,6 +79,8 @@ export class UI {
   private toasts: HTMLElement;
   private prompt: HTMLElement;
   private sayBox: HTMLElement;
+  private sayCatch!: HTMLElement;
+  private backdropCloses = false;
   private layer: HTMLElement; // holds whichever modal is open
   private chrome: HTMLElement;
   private chromeStatus!: HTMLElement;
@@ -110,12 +112,14 @@ export class UI {
     this.toasts = h("div", { class: "toasts" });
     this.prompt = h("div", { class: "prompt", hidden: true });
     this.sayBox = h("div", { class: "say", hidden: true, click: () => this.sayAdvance?.() });
-    this.layer = h("div", { class: "layer", hidden: true });
+    // While words are up, a click or a tap anywhere on the screen moves them on, not only on the box.
+    this.sayCatch = h("div", { class: "say-catch", hidden: true, click: () => this.sayAdvance?.() });
+    this.layer = h("div", { class: "layer", hidden: true, click: (e) => { if (e.target === this.layer && this.backdropCloses) this.onCancel?.(); } });
     this.chrome = h("div", { class: "chrome", hidden: true });
     this.touch = this.buildTouch();
     this.root.append(
       h("div", { class: "top" }, this.lead, h("div", { class: "tabs" }, this.tabs.bag, this.tabs.arts, this.tabs.tracker, this.tabs.menu)),
-      this.toasts, this.prompt, this.sayBox, this.chrome, this.touch, this.layer,
+      this.toasts, this.prompt, this.chrome, this.touch, this.sayCatch, this.sayBox, this.layer,
       h("div", { class: "rotate" }, h("div", {}, t("ui.rotate"))),
     );
   }
@@ -174,7 +178,9 @@ export class UI {
     this.navItems[this.navIndex]?.scrollIntoView({ block: "nearest" });
   }
 
-  private openLayer(content: HTMLElement, onCancel: (() => void) | null, wide = false): void {
+  /** backdropCloses: a click on the dimmed area around the card closes it. For menus, not for cards that must be read. */
+  private openLayer(content: HTMLElement, onCancel: (() => void) | null, wide = false, backdropCloses = false): void {
+    this.backdropCloses = backdropCloses;
     this.layer.replaceChildren(content);
     this.layer.hidden = false;
     this.layer.classList.toggle("wide", wide);
@@ -287,6 +293,7 @@ export class UI {
         h("span", { class: "for-touch" }, t("ui.next.touch")), h("span", {}, t("ui.next")));
       fill(this.sayBox, speaker ? h("div", { class: "speaker" }, speaker) : null, body, more);
       this.sayBox.hidden = false;
+      this.sayCatch.hidden = false;
       this.sayBox.classList.remove("ready");
       void this.sayBox.offsetWidth; // start the little fade again for each new line
       this.sayBox.classList.add("ready");
@@ -297,6 +304,7 @@ export class UI {
         if (performance.now() - shownAt < 160) return;
         this.sayAdvance = null;
         this.sayBox.hidden = true;
+        this.sayCatch.hidden = true;
         this.sound.play("page");
         resolve();
       };
@@ -315,7 +323,7 @@ export class UI {
       };
       const box = h("div", { class: "card small" }, h("h2", {}, title),
         ...options.map((o, i) => h("button", { class: "btn", "data-nav": true, click: () => pick(i) }, o)));
-      this.openLayer(box, () => pick(null));
+      this.openLayer(box, () => pick(null), false, true);
     });
   }
 
@@ -361,7 +369,7 @@ export class UI {
     const panel = h("div", { class: `card panel ${kind}` },
       h("div", { class: "panel-head" }, h("h2", {}, title), h("button", { class: "btn quiet", click: () => this.closeLayer() }, t("ui.close"))),
       body);
-    this.openLayer(panel, () => this.closeLayer(), true);
+    this.openLayer(panel, () => this.closeLayer(), true, true);
     this.panel = kind;
     for (const [k, b] of Object.entries(this.tabs)) b.classList.toggle("on", k === kind);
   }

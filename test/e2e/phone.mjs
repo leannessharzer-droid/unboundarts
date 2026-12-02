@@ -62,8 +62,8 @@ async function walkTo(tx, ty, tol = 6) {
 async function advance(max = 14) {
   for (let i = 0; i < max; i++) {
     if (!(await ui()).say) return;
-    await tapEl(".say");
-    await sleep(120);
+    await tap(vp.width / 2, 70); // a tap anywhere moves the words on, not only on the box
+    await sleep(140);
   }
   throw new Error("words never ended");
 }
