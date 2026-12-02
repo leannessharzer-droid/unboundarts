@@ -8,29 +8,29 @@
     "t~~~~~~~~~~~~~~~~~~~~~~t",
     "t~~~~~~~~~~~~~~~~~~~~~~t",
     "tgggggggggggcgtttgttttgt",
-    "tggg########cggtttttgttt",
-    "tgtg#ffffff#cgtttgtttttt",
-    "tggg#ffffff#cggttttgtttt",
-    "tggg#ffffff#cgtttttttgtt",
-    "tgtg#ffffff#cggtttgttttt",
-    "tggg#ffffff#cgttttttgttt",
-    "tggg####D###cggtttgttttt",
+    "tgggggggggggcggtttttgttt",
+    "tgtggg######cgtttgtttttt",
+    "tggggg######cggttttgtttt",
+    "tggggg######cgtttttttgtt",
+    "tgtggg######cggtttgttttt",
+    "tggggg##D###cgttttttgttt",
+    "tgggggggpgggcggtttgttttt",
     "tggppppppppgcccccccccccc",
     "tggggggpppgggggggtgggggt",
     "tgtgggggppggggtggggggtgt",
     "tgggggggppgggggggggggggt",
     "tggggtggppggggggggtggggt",
-    "tgggggggppgggtgggggggggt",
-    "tgtgggggppgggggggggtgggt",
-    "tgggggggppgggggggggggggt",
-    "tggggggsssssgggggtgggggt",
+    "tgggggggppggggg#####gggt",
+    "tgtgggggppggggg#####gggt",
+    "tgggggggppggggg#####gggt",
+    "tggggggsssssggg#####gggt",
     "tggssssssssssssssssgggtt",
     "tggssssssssssssssssggggt",
     "tggssssssssssssssssgtggt",
     "tggssssssssssssssssggggt",
     "tggssssssssssssssssggggt",
     "tggssssssssssssssssgtggt",
-    "tWWWWWWWWWWWWWWWWWWWWttt",
+    "thhhhhhhhhhhhhhhhhhhhttt",
     "tttttttttttttttttttttttt"
    ],
    "spawns": {
@@ -38,26 +38,12 @@
      8,
      23
     ],
-    "from_cellar": [
-     9,
-     8
+    "mill_door": [
+     8,
+     10
     ]
    },
    "raceFlag": "mill.sluice.mended",
-   "dynamicTiles": [
-    {
-     "at": [
-      8,
-      10
-     ],
-     "when": [
-      {
-       "flag": "mill.sluice.mended"
-      }
-     ],
-     "as": "f"
-    }
-   ],
    "areas": [
     {
      "id": "area.yard",
@@ -86,22 +72,6 @@
        "setFlag": "seen.mill"
       }
      ]
-    },
-    {
-     "id": "area.mill_inside",
-     "rect": [
-      5,
-      5,
-      6,
-      5
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.mill_inside"
-      }
-     ],
-     "dark": true,
-     "roof": true
     }
    ],
    "cameos": [
@@ -113,17 +83,136 @@
       11.6
      ],
      "to": [
-      6.5,
-      10.75
+      7.35,
+      10.2
      ],
      "ms": 1100
+    }
+   ],
+   "exits": [
+    {
+     "id": "exit.mill_door",
+     "at": [
+      8,
+      9
+     ],
+     "to": {
+      "zone": "alderreach.mill_inside",
+      "spawn": "door"
+     },
+     "face": 2,
+     "when": [
+      {
+       "flag": "mill.sluice.mended"
+      }
+     ]
+    }
+   ],
+   "scenery": [
+    {
+     "art": "mill",
+     "at": [
+      8.5,
+      10
+     ]
+    },
+    {
+     "art": "lodge",
+     "at": [
+      18,
+      20
+     ]
+    }
+   ]
+  },
+  {
+   "id": "alderreach.mill_inside",
+   "nameKey": "zone.mill_inside",
+   "rows": [
+    "##########",
+    "##########",
+    "#ffffffff#",
+    "#ffffffff#",
+    "#ffffffff#",
+    "#ffffffff#",
+    "#FffffffF#",
+    "####ff####"
+   ],
+   "spawns": {
+    "door": [
+     4.5,
+     6
+    ],
+    "from_cellar": [
+     6,
+     5
+    ]
+   },
+   "inside": true,
+   "dark": 0.3,
+   "areas": [
+    {
+     "id": "area.mill_inside",
+     "rect": [
+      1,
+      2,
+      8,
+      5
+     ],
+     "onEnter": [
+      {
+       "setFlag": "seen.mill_inside"
+      }
+     ]
+    }
+   ],
+   "exits": [
+    {
+     "id": "exit.out",
+     "at": [
+      4,
+      7
+     ],
+     "size": [
+      2,
+      1
+     ],
+     "to": {
+      "zone": "alderreach.mill_road",
+      "spawn": "mill_door"
+     },
+     "face": 0
+    }
+   ],
+   "scenery": [
+    {
+     "art": "room_mill",
+     "at": [
+      1,
+      2
+     ],
+     "flat": true
+    },
+    {
+     "art": "barrels",
+     "at": [
+      1.5,
+      7
+     ]
+    },
+    {
+     "art": "crate",
+     "at": [
+      8.5,
+      7
+     ]
     }
    ]
   },
   {
    "id": "alderreach.mill_cellar",
    "nameKey": "zone.mill_cellar",
-   "dark": true,
+   "dark": 0.9,
    "rows": [
     "xxxxxxxxxxxx",
     "x##########x",
@@ -156,6 +245,17 @@
       }
      ]
     }
+   ],
+   "inside": true,
+   "scenery": [
+    {
+     "art": "room_cellar",
+     "at": [
+      2,
+      2
+     ],
+     "flat": true
+    }
    ]
   }
  ],
@@ -183,7 +283,6 @@
    ],
    "look": {
     "shape": "npc",
-    "tone": "hesper",
     "labelKey": "name.hesper",
     "sprite": "hesper"
    },
@@ -209,7 +308,6 @@
    ],
    "look": {
     "shape": "npc",
-    "tone": "tam",
     "labelKey": "name.tam",
     "sprite": "tam"
    },
@@ -233,10 +331,10 @@
     1
    ],
    "look": {
-    "shape": "box",
-    "tone": "wood",
+    "shape": "stand",
     "special": "bench",
-    "labelKey": "label.bench"
+    "labelKey": "label.bench",
+    "art": "bench"
    },
    "states": [
     {
@@ -304,10 +402,10 @@
     22
    ],
    "look": {
-    "shape": "post",
-    "tone": "metal",
+    "shape": "stand",
     "special": "pump",
-    "labelKey": "label.pump"
+    "labelKey": "label.pump",
+    "art": "pump"
    },
    "states": [
     {
@@ -358,7 +456,7 @@
    "zone": "alderreach.mill_road",
    "loc": "loc.yard",
    "at": [
-    14,
+    13,
     20
    ],
    "size": [
@@ -366,10 +464,10 @@
     1
    ],
    "look": {
-    "shape": "box",
-    "tone": "stone",
+    "shape": "stand",
     "special": "oven",
-    "labelKey": "label.oven"
+    "labelKey": "label.oven",
+    "art": "oven"
    },
    "states": [
     {
@@ -449,10 +547,10 @@
    ],
    "solid": false,
    "look": {
-    "shape": "plate",
-    "tone": "metal",
+    "shape": "flat",
     "special": "drain",
-    "labelKey": "label.drain"
+    "labelKey": "label.drain",
+    "art": "drain"
    },
    "states": [
     {
@@ -517,20 +615,24 @@
    "zone": "alderreach.mill_road",
    "loc": "loc.yard",
    "at": [
-    11,
-    26
+    16.5,
+    19
    ],
    "solid": false,
    "anchor": [
-    11.5,
-    25.9
+    17,
+    19.9
    ],
    "note": 523.25,
    "look": {
-    "shape": "wallplate",
-    "tone": "metal",
+    "shape": "wall",
     "special": "chime",
-    "labelKey": "label.chime"
+    "labelKey": "label.chime",
+    "art": "chime",
+    "artAt": [
+     17,
+     18.9
+    ]
    },
    "states": [
     {
@@ -581,17 +683,16 @@
    "zone": "alderreach.mill_road",
    "loc": "loc.yard",
    "at": [
-    8,
-    26
+    17.5,
+    19
    ],
    "solid": false,
    "anchor": [
-    8.5,
-    25.9
+    18,
+    19.9
    ],
    "look": {
-    "shape": "wallplate",
-    "tone": "wood",
+    "shape": "wall",
     "special": "door",
     "labelKey": "label.lodge"
    },
@@ -615,9 +716,9 @@
     11
    ],
    "look": {
-    "shape": "box",
-    "tone": "wood",
-    "labelKey": "label.crate"
+    "shape": "stand",
+    "labelKey": "label.crate",
+    "art": "crate"
    },
    "states": [
     {
@@ -672,19 +773,19 @@
    "zone": "alderreach.mill_road",
    "loc": "loc.mill",
    "at": [
-    6,
-    10
+    7,
+    9
    ],
    "solid": false,
    "anchor": [
-    6.5,
-    10.9
+    7.3,
+    9.9
    ],
    "look": {
-    "shape": "wallplate",
-    "tone": "dark",
+    "shape": "wall",
     "special": "gap",
-    "labelKey": "label.crack"
+    "labelKey": "label.crack",
+    "art": "gap"
    },
    "states": [
     {
@@ -770,18 +871,22 @@
    "zone": "alderreach.mill_road",
    "loc": "loc.mill",
    "at": [
-    5,
-    10
+    6,
+    9
    ],
    "solid": false,
    "anchor": [
-    5.5,
-    10.9
+    6.5,
+    9.9
    ],
    "look": {
-    "shape": "wallplate",
-    "tone": "stone",
-    "labelKey": "label.mark"
+    "shape": "wall",
+    "labelKey": "label.mark",
+    "art": "mark",
+    "artAt": [
+     6.5,
+     9.5
+    ]
    },
    "states": [
     {
@@ -863,17 +968,22 @@
    "loc": "loc.mill",
    "at": [
     8,
-    10
+    9
    ],
    "solid": false,
    "anchor": [
     8.5,
-    10.9
+    9.9
    ],
    "look": {
-    "shape": "none",
+    "shape": "wall",
     "special": "door",
-    "labelKey": "label.mill_door"
+    "labelKey": "label.mill_door",
+    "art": "mill_door",
+    "artAt": [
+     8.5,
+     10
+    ]
    },
    "states": [
     {
@@ -898,6 +1008,14 @@
        "key": "look.door.barred"
       }
      ]
+    },
+    {
+     "tag": "aff.echoing",
+     "when": [
+      {
+       "notFlag": "mill.stone.tuned"
+      }
+     ]
     }
    ]
   },
@@ -906,13 +1024,13 @@
    "zone": "alderreach.mill_road",
    "loc": "loc.mill",
    "at": [
-    9,
-    10
+    8,
+    7
    ],
    "solid": false,
    "anchor": [
-    9.5,
-    10.9
+    8.5,
+    9.9
    ],
    "visibleWhen": [
     {
@@ -920,10 +1038,14 @@
     }
    ],
    "look": {
-    "shape": "wallplate",
-    "tone": "wood",
+    "shape": "wall",
     "special": "sign",
-    "labelKey": "label.sign"
+    "labelKey": "label.sign",
+    "art": "sign",
+    "artAt": [
+     8.5,
+     7.72
+    ]
    },
    "affords": [
     {
@@ -942,18 +1064,22 @@
    "loc": "loc.mill",
    "at": [
     10,
-    10
+    9
    ],
    "solid": false,
    "anchor": [
     10.5,
-    10.9
+    9.9
    ],
    "look": {
-    "shape": "wallplate",
-    "tone": "metal",
+    "shape": "wall",
     "special": "lever",
-    "labelKey": "label.lever"
+    "labelKey": "label.lever",
+    "art": "lever",
+    "artAt": [
+     10.5,
+     9.6
+    ]
    },
    "states": [
     {
@@ -1029,23 +1155,28 @@
    "zone": "alderreach.mill_road",
    "loc": "loc.mill",
    "at": [
-    12,
-    8
+    11,
+    7
    ],
    "size": [
-    1,
-    3
+    2,
+    2
    ],
    "solid": false,
    "anchor": [
-    12.3,
-    10.95
+    11.6,
+    9.9
    ],
    "reach": 44,
    "look": {
-    "shape": "none",
+    "shape": "stand",
     "special": "wheel",
-    "labelKey": "label.wheel"
+    "labelKey": "label.wheel",
+    "artAt": [
+     11.4375,
+     7.8125
+    ],
+    "art": "wheel"
    },
    "states": [
     {
@@ -1085,9 +1216,9 @@
     10
    ],
    "look": {
-    "shape": "heap",
-    "tone": "metal",
-    "labelKey": "label.scrap"
+    "shape": "stand",
+    "labelKey": "label.scrap",
+    "art": "scrap"
    },
    "states": [
     {
@@ -1142,11 +1273,11 @@
   },
   {
    "id": "obj.mill.stone",
-   "zone": "alderreach.mill_road",
+   "zone": "alderreach.mill_inside",
    "loc": "loc.mill",
    "at": [
-    7,
-    6
+    4,
+    3
    ],
    "size": [
     2,
@@ -1155,9 +1286,10 @@
    "reach": 58,
    "note": 261.63,
    "look": {
-    "shape": "none",
+    "shape": "stand",
     "special": "millstone",
-    "labelKey": "label.stone"
+    "labelKey": "label.stone",
+    "art": "millstone"
    },
    "states": [
     {
@@ -1264,19 +1396,19 @@
   },
   {
    "id": "obj.mill.hatch",
-   "zone": "alderreach.mill_road",
+   "zone": "alderreach.mill_inside",
    "loc": "loc.mill",
    "at": [
-    10,
-    8
+    7,
+    5
    ],
    "solid": false,
    "note": 196,
    "look": {
-    "shape": "plate",
-    "tone": "wood",
+    "shape": "flat",
     "special": "hatch",
-    "labelKey": "label.hatch"
+    "labelKey": "label.hatch",
+    "art": "hatch"
    },
    "states": [
     {
@@ -1355,17 +1487,17 @@
   },
   {
    "id": "obj.mill.sack",
-   "zone": "alderreach.mill_road",
+   "zone": "alderreach.mill_inside",
    "loc": "loc.mill",
    "at": [
-    5,
-    5
+    1,
+    2
    ],
    "look": {
-    "shape": "box",
-    "tone": "cloth",
+    "shape": "stand",
     "special": "sack",
-    "labelKey": "label.sack"
+    "labelKey": "label.sack",
+    "art": "sack"
    },
    "states": [
     {
@@ -1416,21 +1548,21 @@
   },
   {
    "id": "obj.mill.bench",
-   "zone": "alderreach.mill_road",
+   "zone": "alderreach.mill_inside",
    "loc": "loc.mill",
    "at": [
-    9,
-    5
+    7,
+    2
    ],
    "size": [
     2,
     1
    ],
    "look": {
-    "shape": "box",
-    "tone": "wood",
+    "shape": "stand",
     "special": "bench",
-    "labelKey": "label.mybench"
+    "labelKey": "label.mybench",
+    "art": "mybench"
    },
    "states": [
     {
@@ -1507,10 +1639,10 @@
    ],
    "solid": false,
    "look": {
-    "shape": "plate",
-    "tone": "wood",
+    "shape": "stand",
     "special": "ladder",
-    "labelKey": "label.ladder"
+    "labelKey": "label.ladder",
+    "art": "ladder"
    },
    "affords": [
     {
@@ -1519,7 +1651,7 @@
      "effects": [
       {
        "goto": {
-        "zone": "alderreach.mill_road",
+        "zone": "alderreach.mill_inside",
         "spawn": "from_cellar"
        }
       }
@@ -1542,10 +1674,10 @@
    ],
    "note": 392,
    "look": {
-    "shape": "wallplate",
-    "tone": "dark",
+    "shape": "wall",
     "special": "gap",
-    "labelKey": "label.gap"
+    "labelKey": "label.gap",
+    "art": "gap"
    },
    "states": [
     {
@@ -1723,9 +1855,9 @@
     2.1
    ],
    "look": {
-    "shape": "wallplate",
-    "tone": "stone",
-    "labelKey": "label.cellar_wall"
+    "shape": "wall",
+    "labelKey": "label.cellar_wall",
+    "art": "bare"
    },
    "states": [
     {
@@ -1794,9 +1926,9 @@
     6
    ],
    "look": {
-    "shape": "disc",
-    "tone": "wood",
-    "labelKey": "label.barrels"
+    "shape": "stand",
+    "labelKey": "label.barrels",
+    "art": "barrels"
    },
    "affords": [
     {

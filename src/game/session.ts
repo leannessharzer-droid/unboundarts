@@ -27,7 +27,7 @@ export interface Settings {
 
 /** What the session needs from the world on screen. */
 export interface WorldView {
-  changeZone(zone: string, spawn: string): Promise<void>;
+  changeZone(zone: string, spawn: string, face?: number): Promise<void>;
   rebuild(): void;
   flagSet(id: string): void;
   sensePulse(colour: SenseColour): void;
@@ -285,6 +285,19 @@ export class Session implements UiModel {
           return playLogText(this.state, BUILD, answers, this.pack);
         },
       });
+    }
+  }
+
+  /** The player walked into a way out. The world fades, the place changes and the save is brought up to date. */
+  async leaveBy(zone: string, spawn: string, face?: number): Promise<void> {
+    this.running += 1;
+    try {
+      this.sound.play("door");
+      await this.world.changeZone(zone, spawn, face);
+      this.refreshHud();
+      this.scheduleSave();
+    } finally {
+      this.running -= 1;
     }
   }
 

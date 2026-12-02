@@ -1,156 +1,69 @@
-// Paints the ground of a zone onto a canvas once. The game then shows it as a single picture.
-// Everything that moves or changes is drawn separately by the world scene.
+// Paints the ground of a zone onto a canvas once, from the ground sets. The game then shows it as a single picture.
+// Everything that stands, moves or changes is drawn separately by the world scene.
 import type { ZoneDef } from "../core/schema";
 import { TILE } from "../core/state";
-import { C } from "./palette";
-
-export const GROUND_SCALE = 2; // painted at twice the size so it stays sharp at the camera's zoom
+import { GROUND_SETS } from "./art";
 
 // A steady random number from tile coordinates, so the same map always looks the same.
-function rnd(c: number, r: number, i: number): number {
+export function rnd(c: number, r: number, i: number): number {
   let h = (c * 374761393 + r * 668265263 + i * 2147483647) | 0;
   h = Math.imul(h ^ (h >>> 13), 1274126177);
   return ((h ^ (h >>> 16)) >>> 0) / 4294967296;
 }
 
-function at(zone: ZoneDef, c: number, r: number): string {
-  return zone.rows[r]?.[c] ?? "x";
-}
+// Which made ground each map letter is. Any other letter is the bare ground of the zone: grass outdoors, the dark indoors.
+const KIND: Record<string, string> = { p: "path", s: "yard", "~": "water", c: "race", f: "floor", F: "floor", e: "earth" };
+// From lowest to highest. Where two kinds meet, the higher one covers.
+const ORDER = ["path", "yard", "ditch", "water", "floor", "earth"];
+const VOID = "#0b0a09";
 
-export function paintGround(zone: ZoneDef): HTMLCanvasElement {
-  const cols = zone.rows[0]!.length, rows = zone.rows.length;
+/**
+ * The ground of a zone. Each drawn tile sits where four map squares meet, half a tile off the map, so every edge
+ * between two kinds of ground gets a drawn transition. `wet` says whether the mill race carries water.
+ */
+export function paintGround(zone: ZoneDef, sheet: CanvasImageSource, wet: boolean): HTMLCanvasElement {
+  const cols = zone.rows[0]!.length, rows = zone.rows.length, T = TILE;
   const cv = document.createElement("canvas");
-  cv.width = cols * TILE * GROUND_SCALE;
-  cv.height = rows * TILE * GROUND_SCALE;
+  cv.width = cols * T;
+  cv.height = rows * T;
   const g = cv.getContext("2d")!;
-  g.scale(GROUND_SCALE, GROUND_SCALE);
-  const T = TILE;
+  g.imageSmoothingEnabled = false;
+  g.fillStyle = VOID;
+  g.fillRect(0, 0, cv.width, cv.height);
 
-  const grass = (x: number, y: number, c: number, r: number) => {
-    g.fillStyle = C.grass;
-    g.fillRect(x, y, T, T);
-    for (let i = 0; i < 5; i++) {
-      g.fillStyle = rnd(c, r, i) > 0.5 ? C.grassDark : C.grassLight;
-      const gx = x + rnd(c, r, i + 10) * (T - 4), gy = y + rnd(c, r, i + 20) * (T - 5);
-      g.fillRect(gx, gy, 2, 4);
-      g.fillRect(gx + 2, gy + 1, 1, 3);
-    }
+  const kindAt = (c: number, r: number): string => {
+    const k = KIND[zone.rows[r]?.[c] ?? ""] ?? "";
+    return k === "race" ? (wet ? "water" : "ditch") : k;
+  };
+  const tile = (set: string, mask: number, i: number, j: number) => {
+    const block = GROUND_SETS.indexOf(set);
+    if (block < 0) return;
+    const sx = (mask % 4) * T, sy = block * 4 * T + Math.floor(mask / 4) * T;
+    const dx = Math.round((i - 0.5) * T), dy = Math.round((j - 0.5) * T);
+    if (mask === 0 || mask === 15) {
+      // a tile of one kind of ground can be mirrored without showing a seam, which hides the repeat
+      const fx = rnd(i, j, 1) > 0.5 ? -1 : 1, fy = rnd(i, j, 2) > 0.5 ? -1 : 1;
+      g.save();
+      g.translate(dx + (fx < 0 ? T : 0), dy + (fy < 0 ? T : 0));
+      g.scale(fx, fy);
+      g.drawImage(sheet, sx, sy, T, T, 0, 0, T, T);
+      g.restore();
+    } else g.drawImage(sheet, sx, sy, T, T, dx, dy, T, T);
   };
 
-  // first pass: flat ground
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const ch = at(zone, c, r), x = c * T, y = r * T;
-      switch (ch) {
-        case "g": case "t": case "r":
-          grass(x, y, c, r);
-          break;
-        case "p":
-          g.fillStyle = C.path;
-          g.fillRect(x, y, T, T);
-          for (let i = 0; i < 4; i++) {
-            g.fillStyle = C.pathDark;
-            g.fillRect(x + rnd(c, r, i) * (T - 3), y + rnd(c, r, i + 5) * (T - 3), 3, 2);
-          }
-          break;
-        case "s":
-          g.fillStyle = C.yard;
-          g.fillRect(x, y, T, T);
-          g.fillStyle = C.yardSeam;
-          g.fillRect(x, y, T, 1);
-          g.fillRect(x + ((r % 2) * T) / 2, y, 1, T);
-          break;
-        case "f": case "D":
-          g.fillStyle = C.floor;
-          g.fillRect(x, y, T, T);
-          g.fillStyle = C.floorSeam;
-          for (let i = 0; i < 4; i++) g.fillRect(x, y + i * 8, T, 1);
-          g.fillRect(x + ((c * 13 + r * 7) % 24) + 3, y, 1, T);
-          break;
-        case "e":
-          g.fillStyle = C.earth;
-          g.fillRect(x, y, T, T);
-          for (let i = 0; i < 5; i++) {
-            g.fillStyle = C.earthDark;
-            g.fillRect(x + rnd(c, r, i) * (T - 3), y + rnd(c, r, i + 7) * (T - 2), 3, 2);
-          }
-          break;
-        case "~":
-          g.fillStyle = C.water;
-          g.fillRect(x, y, T, T);
-          break;
-        case "c":
-          g.fillStyle = C.race;
-          g.fillRect(x, y, T, T);
-          break;
-        case "#":
-          g.fillStyle = C.wallTop;
-          g.fillRect(x, y, T, T);
-          break;
-        case "W":
-          g.fillStyle = C.lodge;
-          g.fillRect(x, y, T, T);
-          break;
-        default:
-          g.fillStyle = C.void;
-          g.fillRect(x, y, T, T);
+  for (let j = 0; j <= rows; j++) {
+    for (let i = 0; i <= cols; i++) {
+      const corners = [kindAt(i - 1, j - 1), kindAt(i, j - 1), kindAt(i - 1, j), kindAt(i, j)];
+      const kinds = ORDER.filter((k) => corners.includes(k));
+      if (!kinds.length) {
+        if (!zone.inside) tile("path", 0, i, j); // plain grass
+        continue;
       }
-    }
-  }
-
-  // second pass: edges and things that stand up
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      const ch = at(zone, c, r), x = c * T, y = r * T;
-      if (ch === "~" || ch === "c") {
-        // a darker lip where the channel meets the bank
-        g.fillStyle = ch === "~" ? C.waterDark : C.raceEdge;
-        const same = (cc: number, rr: number) => at(zone, cc, rr) === "~" || at(zone, cc, rr) === "c";
-        if (!same(c, r - 1)) g.fillRect(x, y, T, 4);
-        if (!same(c, r + 1)) g.fillRect(x, y + T - 3, T, 3);
-        if (!same(c - 1, r)) g.fillRect(x, y, 3, T);
-        if (!same(c + 1, r)) g.fillRect(x + T - 3, y, 3, T);
-      }
-      if (ch === "#") {
-        const below = at(zone, c, r + 1);
-        if (below !== "#" && below !== "x") {
-          // the face of a wall, seen from the front
-          g.fillStyle = C.wallFace;
-          g.fillRect(x, y + 10, T, T - 10);
-          g.fillStyle = C.wallSeam;
-          g.fillRect(x, y + 10, T, 2);
-          for (let i = 0; i < 3; i++) g.fillRect(x + 5 + i * 11, y + 12, 1, T - 12);
-        }
-      }
-      if (ch === "W") {
-        g.fillStyle = C.lodgeFace;
-        g.fillRect(x, y, T, 9);
-        g.fillStyle = C.lodgeSeam;
-        g.fillRect(x, y + 9, T, 2);
-        for (let i = 0; i < 3; i++) g.fillRect(x + ((i * 12 + (c % 2) * 6) % T), y + 14 + i * 6, 12, 1);
-      }
-    }
-  }
-
-  // third pass: trees on top, back to front, so the canopies overlap nicely
-  for (let r = 0; r < rows; r++) {
-    for (let c = 0; c < cols; c++) {
-      if (at(zone, c, r) !== "t") continue;
-      const cx = c * T + T / 2 + (rnd(c, r, 1) - 0.5) * 6, cy = r * T + T / 2 + (rnd(c, r, 2) - 0.5) * 4;
-      g.fillStyle = "rgba(20,24,18,0.25)";
-      g.beginPath();
-      g.ellipse(cx, cy + 9, 15, 6, 0, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = C.trunk;
-      g.fillRect(cx - 2, cy + 2, 5, 9);
-      g.fillStyle = C.tree;
-      g.beginPath();
-      g.arc(cx, cy - 4, 15 + rnd(c, r, 3) * 3, 0, Math.PI * 2);
-      g.fill();
-      g.fillStyle = C.treeLight;
-      g.beginPath();
-      g.arc(cx - 4, cy - 8, 7, 0, Math.PI * 2);
-      g.fill();
+      const top = kinds[kinds.length - 1]!;
+      // where two kinds of made ground meet, the higher one simply covers: no strip of bare ground between them
+      const mine = (k: string) => (kinds.length > 1 ? k !== "" : k === top);
+      const mask = (mine(corners[0]!) ? 1 : 0) | (mine(corners[1]!) ? 2 : 0) | (mine(corners[2]!) ? 4 : 0) | (mine(corners[3]!) ? 8 : 0);
+      tile(top, mask, i, j);
     }
   }
   return cv;

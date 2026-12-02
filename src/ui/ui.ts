@@ -3,6 +3,16 @@
 import type { Btn, Input } from "../game/input";
 import type { Sound } from "../game/audio";
 
+/** The playtest questions on the end card, as string keys. Playtest 3 asks about the world art in play. */
+const END_QUESTIONS: { id: string; answers: string[] }[] = [
+  { id: "q1", answers: ["yes", "mostly", "no"] },
+  { id: "q2", answers: ["yes", "abit", "no"] },
+  { id: "q3", answers: ["yes", "abit", "no"] },
+  { id: "q4", answers: ["nothing", "hidden", "jumpy", "other"] },
+  { id: "q5", answers: ["yes", "stutter", "no"] },
+  { id: "q6", answers: ["yes", "mostly", "no"] },
+];
+
 type Child = HTMLElement | string | null | undefined | false;
 
 export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | boolean | ((e: Event) => void)> = {}, ...kids: Child[]): HTMLElementTagNameMap[K] {
@@ -684,19 +694,14 @@ export class UI {
         this.closeLayer();
         resolve();
       };
-      const yesBitNo = [t("ui.end.a.yes"), t("ui.end.a.abit"), t("ui.end.a.no")];
+      // The questions belong to the playtest, not to the game: each build asks what its own proof needs to know.
       const card = h("div", { class: "card end" },
         h("h2", {}, t("ui.end.title")),
         h("p", {}, t("ui.end.body")),
         h("p", { class: "muted" }, t("ui.end.stats", { minutes: d.minutes, found: d.found, total: d.total })),
         h("p", { class: "muted" }, t("ui.end.questions")),
-        q("q1", t("ui.end.q1"), yesBitNo),
-        q("q2", t("ui.end.q2"), yesBitNo),
-        q("q3", t("ui.end.q3"), yesBitNo),
-        q("q4", t("ui.end.q4"), [t("ui.end.a.yes"), t("ui.end.a.some"), t("ui.end.a.no")]),
-        q("q5", t("ui.end.q5"), [t("ui.end.a.grind"), t("ui.end.a.hum"), t("ui.end.a.fetch"), t("ui.end.a.none")]),
-        q("q6", t("ui.end.q6"), yesBitNo),
-        h("div", { class: "question" }, h("p", {}, t("ui.end.q7")), note),
+        ...END_QUESTIONS.map((eq) => q(eq.id, t(`ui.end.${eq.id}`), eq.answers.map((a) => t(`ui.end.a.${a}`)))),
+        h("div", { class: "question" }, h("p", {}, t("ui.end.note")), note),
         out,
         h("div", { class: "title-buttons" },
           h("button", { class: "btn primary", "data-nav": true, click: async () => {

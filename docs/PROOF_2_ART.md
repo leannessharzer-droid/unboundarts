@@ -15,8 +15,8 @@
 | | |
 |---|---|
 | 🖼️ **The picture she judged** | `docs/proof2/proof_2_before_and_after.png` |
-| 🎨 **The art** | `art/proof2` |
-| 🛠️ **The tool that builds the pictures** | `tools/mock_scene.py`, with one scene file for each picture in `art/proof2/scenes` |
+| 🎨 **The art** | `art/proof2`, moved to `art/world` in Proof 3 |
+| 🛠️ **The tool that builds the pictures** | `tools/mock_scene.py`, with one scene file for each picture in `art/world/scenes` |
 | 💳 **Credits** | 19 spent. 131 of the cap left. |
 | 🚦 **Verdict** | Passed. The style is chosen. |
 

@@ -2,7 +2,8 @@
 // Every released save version is kept as a test fixture so an update can never quietly break an old save.
 import { z } from "zod";
 import type { Pack } from "./content";
-import { checkDiscoveries, newGame, type GameState } from "./state";
+import { exitAt, solidBoxes, tileWalkable } from "./grid";
+import { checkDiscoveries, newGame, TILE, type GameState } from "./state";
 
 export const SAVE_VERSION = 1;
 export const SAVE_FORMAT = "unboundarts-save";
@@ -99,6 +100,17 @@ export function deserialize(text: string, pack: Pack): GameState {
     ended: f.ended,
     log: f.log.map((l) => (l.d === undefined ? { t: l.t, e: l.e } : { t: l.t, e: l.e, d: l.d })),
   };
+  // The map can change between builds. If the saved spot is now inside a wall, a thing or a doorway, the player
+  // comes back at the nearest named spot of the same place instead of stuck.
+  const here = pack.zones.get(s.zone)!;
+  const col = Math.floor(s.x / TILE), row = Math.floor(s.y / TILE);
+  const inThing = solidBoxes(here.id, s, pack).some((b) => s.x > b.x && s.x < b.x + b.w && s.y > b.y && s.y < b.y + b.h);
+  if (!tileWalkable(here, s, col, row) || exitAt(here, col, row) || inThing) {
+    const spots = Object.values(here.spawns).map(([c, r]) => ({ x: (c + 0.5) * TILE, y: (r + 0.5) * TILE }));
+    spots.sort((a, b) => Math.hypot(a.x - s.x, a.y - s.y) - Math.hypot(b.x - s.x, b.y - s.y));
+    s.x = spots[0]!.x;
+    s.y = spots[0]!.y;
+  }
   // An Art always carries its verbs, even if the save somehow lost one.
   for (const artId of s.arts) for (const c of pack.arts.get(artId)?.caps ?? []) s.caps.add(c);
   // Discoveries are worked out from facts. This grants any the save should already have, once, without fanfare.

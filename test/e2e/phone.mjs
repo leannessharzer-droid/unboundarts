@@ -274,8 +274,8 @@ for (const tab of ["bag", "arts", "tracker", "menu"]) {
 }
 
 console.log("5. Grind by thumb");
-await skip(() => { const s = window.__toy.session; for (const f of ["mill.sluice.mended", "seen.mill", "seen.mill_inside", "mill.scrap.taken", "yard.pump.mended", "yard.oven.mended", "mill.grain.taken"]) s.state.flags.add(f);
-  s.state.items.set("item.grain", 1); s.state.x = 9.5 * 32; s.state.y = 7.0 * 32; s.state.facing = 1; window.__toy.world.rebuild(); s.refreshHud(); });
+await skip(async () => { const s = window.__toy.session; for (const f of ["mill.sluice.mended", "seen.mill", "seen.mill_inside", "mill.scrap.taken", "yard.pump.mended", "yard.oven.mended", "mill.grain.taken"]) s.state.flags.add(f);
+  s.state.items.set("item.grain", 1); await window.__toy.world.changeZone("alderreach.mill_inside", "door"); s.state.x = 6.5 * 32; s.state.y = 4.0 * 32; s.state.facing = 1; s.refreshHud(); });
 await sleep(900);
 assert.match((await ui()).prompt, /Grind.*Millstone/);
 await shot("at_the_millstone");
@@ -285,7 +285,8 @@ await advance();
 assert.equal((await st()).items["item.flour"], 1);
 
 console.log("6. Tune by finger, paid for in bread");
-await skip(() => { const s = window.__toy.session; s.state.flags.add("bread.baked"); s.state.items.delete("item.flour"); s.state.items.set("item.bread", 2); s.state.x = 13.5 * 32; s.state.y = 24.6 * 32; s.refreshHud(); });
+await skip(async () => { const s = window.__toy.session; s.state.flags.add("bread.baked"); s.state.items.delete("item.flour"); s.state.items.set("item.bread", 2);
+  await window.__toy.world.changeZone("alderreach.mill_road", "start"); s.state.x = 13.5 * 32; s.state.y = 24.6 * 32; s.refreshHud(); });
 await walkTo(15.5, 24.6);
 await touch("touchStart", [[130, vp.height - 120]]); await touch("touchMove", [[130, vp.height - 150]]); await sleep(120); await touch("touchEnd", []);
 await sleep(200);

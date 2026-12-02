@@ -109,13 +109,14 @@ export type RuleDef = z.infer<typeof RuleDef>;
 
 // ---- objects in the world ----
 const Look = z.strictObject({
-  shape: z.enum(["box", "npc", "plate", "disc", "wallplate", "heap", "post", "none"]),
-  w: z.number().optional(),
-  h: z.number().optional(),
-  tone: z.enum(["neutral", "wood", "metal", "stone", "cloth", "hesper", "tam", "dark"]).optional(),
+  // How it sits in the world: a person, a thing that stands on the ground, a thing lying flat on it or a thing on a wall.
+  shape: z.enum(["npc", "stand", "flat", "wall"]),
   labelKey: Key.optional(),
+  // What kind of thing it is, where that changes how it behaves on screen: a wheel turns, an oven smokes, a gap has eyes.
   special: z.enum(["wheel", "door", "lever", "hatch", "millstone", "pump", "chime", "ladder", "bench", "oven", "gap", "drain", "sack", "sign"]).optional(),
-  sprite: Id.optional(), // drawn with real art from the sprite table instead of a shape
+  sprite: Id.optional(), // a person or creature: drawn from a character sheet
+  art: Id.optional(), // a thing: drawn from the art table. Its states pick the picture, as "art@state"
+  artAt: z.tuple([z.number(), z.number()]).optional(), // where the picture's foot point goes, in tiles. Default: the middle of the thing's bottom edge
 });
 export type Look = z.infer<typeof Look>;
 
@@ -254,9 +255,34 @@ export const ZoneDef = z.strictObject({
   nameKey: Key,
   rows: z.array(z.string()).min(1),
   spawns: z.record(Id, z.tuple([z.number(), z.number()])),
-  dark: z.boolean().optional(),
+  inside: z.boolean().optional(), // a room: beyond its floor there is only the dark
+  dark: z.number().min(0).max(1).optional(), // how dark it is without a light, 0 to 1
   raceFlag: Id.optional(), // the mill race carries water once this flag is set
-  dynamicTiles: z.array(z.strictObject({ at: z.tuple([z.number(), z.number()]), when: z.array(Cond), as: z.string().length(1) })).optional(),
+  // A way out that the player simply walks into: a doorway, a gap in a fence. Its tiles can be walked on only while it is open.
+  exits: z
+    .array(
+      z.strictObject({
+        id: Id,
+        at: z.tuple([z.number().int(), z.number().int()]), // top left tile
+        size: z.tuple([z.number().int().positive(), z.number().int().positive()]).optional(), // in tiles, default 1 by 1
+        to: z.strictObject({ zone: Id, spawn: Id }),
+        face: z.number().int().min(0).max(3).optional(), // which way the player faces on arrival
+        when: z.array(Cond).optional(),
+      }),
+    )
+    .optional(),
+  // Pictures that stand in the world and do nothing: a building, a fence. Things the player can use are objects, not scenery.
+  scenery: z
+    .array(
+      z.strictObject({
+        art: Id,
+        at: z.tuple([z.number(), z.number()]), // where the picture's foot point goes, in tiles
+        span: z.number().int().positive().optional(), // repeat it this many times, one tile apart, to the right
+        flat: z.boolean().optional(), // lies on the ground, under everything that stands
+        when: z.array(Cond).optional(),
+      }),
+    )
+    .optional(),
   // Something seen once, at the moment a flag is set: a creature darting from one spot to another. Tile coordinates.
   cameos: z
     .array(z.strictObject({ onFlag: Id, sprite: Id, from: z.tuple([z.number(), z.number()]), to: z.tuple([z.number(), z.number()]), ms: z.number().positive() }))
@@ -267,8 +293,6 @@ export const ZoneDef = z.strictObject({
         id: Id,
         rect: z.tuple([z.number(), z.number(), z.number(), z.number()]), // col, row, width, height in tiles
         onEnter: z.array(Effect).optional(),
-        dark: z.boolean().optional(),
-        roof: z.boolean().optional(),
       }),
     )
     .optional(),

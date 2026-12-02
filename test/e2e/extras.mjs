@@ -284,7 +284,7 @@ await sleep(400);
 }
 await page.keyboard.press("Escape");
 await sleep(300);
-await skip(() => { const s = window.__toy.session.state; s.x = 11.5 * 32; s.y = 25.5 * 32; s.facing = 0; });
+await skip(() => { const s = window.__toy.session.state; s.x = 16.5 * 32; s.y = 20.5 * 32; s.facing = 2; });
 assert.match((await ui()).prompt, /Tune.*Door chime/);
 await page.keyboard.press("e");
 await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
@@ -311,13 +311,14 @@ assert.equal((await ui()).puzzle, false);
 
 console.log("9. Grind: stepping away keeps the grain, the mouse works, the easier setting widens the band");
 const work = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);
-await skip(() => {
+await skip(async () => {
   const { session, world } = window.__toy, s = session.state;
   for (const f of ["seen.mill_inside", "mill.grain.taken", "mill.sluice.mended"]) s.flags.add(f);
   s.items.set("item.grain", 1);
   s.caps.delete("cap.tune"); // in a real game the grain is ground long before anyone teaches Tune
-  s.x = 9.5 * 32; s.y = 7.0 * 32; s.facing = 1;
-  world.rebuild(); session.refreshHud();
+  await world.changeZone("alderreach.mill_inside", "door");
+  s.x = 6.5 * 32; s.y = 4.0 * 32; s.facing = 1;
+  session.refreshHud();
 });
 await sleep(700);
 assert.match((await ui()).prompt, /Grind.*Millstone/);

@@ -15,6 +15,7 @@ export const LEGEND: Record<string, TileKind> = {
   p: { walk: true, name: "path" },
   s: { walk: true, name: "yard" },
   f: { walk: true, name: "floor" },
+  F: { walk: false, name: "floor with something standing on it" },
   e: { walk: true, name: "earth" },
   b: { walk: true, name: "bridge" },
   "~": { walk: false, name: "water" },
@@ -23,7 +24,7 @@ export const LEGEND: Record<string, TileKind> = {
   D: { walk: false, name: "door" },
   t: { walk: false, name: "tree" },
   r: { walk: false, name: "rock" },
-  W: { walk: false, name: "lodge" },
+  h: { walk: false, name: "thicket" },
   x: { walk: false, name: "void" },
 };
 
@@ -31,19 +32,32 @@ export function zoneSize(zone: ZoneDef): { cols: number; rows: number } {
   return { cols: zone.rows[0]!.length, rows: zone.rows.length };
 }
 
-/** The letter at a tile right now. Some tiles change with the world, such as a door that opens. */
-export function tileAt(zone: ZoneDef, s: GameState, col: number, row: number): string {
+/** The letter at a tile. Off the map is void. */
+export function tileAt(zone: ZoneDef, col: number, row: number): string {
   if (row < 0 || row >= zone.rows.length) return "x";
   const line = zone.rows[row]!;
   if (col < 0 || col >= line.length) return "x";
-  for (const d of zone.dynamicTiles ?? []) {
-    if (d.at[0] === col && d.at[1] === row && allHold(s, d.when)) return d.as;
-  }
   return line[col]!;
 }
 
+export type ExitDef = NonNullable<ZoneDef["exits"]>[number];
+
+/** The way out that covers a tile, open or shut. */
+export function exitAt(zone: ZoneDef, col: number, row: number): ExitDef | undefined {
+  return (zone.exits ?? []).find((e) => col >= e.at[0] && col < e.at[0] + (e.size?.[0] ?? 1) && row >= e.at[1] && row < e.at[1] + (e.size?.[1] ?? 1));
+}
+
+/** The open way out the player is standing in right now, if any. */
+export function exitUnder(zone: ZoneDef, s: GameState): ExitDef | undefined {
+  const e = exitAt(zone, Math.floor(s.x / TILE), Math.floor(s.y / TILE));
+  return e && allHold(s, e.when) ? e : undefined;
+}
+
+/** A way out is walkable while it is open, whatever is drawn under it. Everything else goes by its letter. */
 export function tileWalkable(zone: ZoneDef, s: GameState, col: number, row: number): boolean {
-  return LEGEND[tileAt(zone, s, col, row)]?.walk ?? false;
+  const exit = exitAt(zone, col, row);
+  if (exit) return allHold(s, exit.when);
+  return LEGEND[tileAt(zone, col, row)]?.walk ?? false;
 }
 
 export interface Box {

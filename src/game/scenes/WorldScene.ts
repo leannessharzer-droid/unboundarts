@@ -2,12 +2,13 @@
 // This file only shows what the rules decide. It never decides a rule itself.
 import Phaser from "phaser";
 import type { Cond, ObjectDef, ZoneDef } from "../../core/schema";
-import { anchorOf, DEFAULT_REACH, moveBy, solidBoxes, type Box } from "../../core/grid";
+import { anchorOf, DEFAULT_REACH, exitUnder, moveBy, solidBoxes, type Box } from "../../core/grid";
 import { actionsFor, activeAffords, companionOf, isVisible, sensesOn, type Action } from "../../core/resolver";
 import { allHold, placeAt, TILE } from "../../core/state";
 import type { Btn } from "../input";
 import { N, SENSE_COLOUR, type SenseColour } from "../palette";
-import { GROUND_SCALE, paintDarkness, paintGround } from "../paint";
+import { frame as artFrameOf, frameNames, GROUND_URL, pictureOf, THINGS_URL } from "../art";
+import { paintDarkness, paintGround, rnd } from "../paint";
 import type { Session, WorldView } from "../session";
 import { frameOf, SHEET_URL, SHEETS } from "../sprites";
 
@@ -17,6 +18,9 @@ const VIEW_W = 640, VIEW_H = 360, ZOOM = 2;
 type G = Phaser.GameObjects.Graphics;
 type Img = Phaser.GameObjects.Image;
 type Cameo = NonNullable<ZoneDef["cameos"]>[number];
+type Scenery = NonNullable<ZoneDef["scenery"]>[number];
+const THINGS = "things", GROUND = "ground";
+const VOID = 0x0b0a09, OUTDOORS = 0x14110f;
 
 /** Things further down the screen are drawn over things further up. Everything standing in the world sits between 3 and 4. */
 const depthOf = (y: number) => 3 + Phaser.Math.Clamp(y + 200, 0, 9000) / 10000;
@@ -24,26 +28,30 @@ const depthOf = (y: number) => 3 + Phaser.Math.Clamp(y + 200, 0, 9000) / 10000;
 const snap = (v: number) => Math.round(v * 2) / 2;
 const sheetKey = (name: string) => `spr:${name}`;
 
-const TONES: Record<string, [number, number]> = {
-  neutral: [N.neutral, N.neutralDark], wood: [N.wood, N.woodDark], metal: [N.metal, N.metalDark], stone: [N.stone, N.stoneDark],
-  cloth: [N.cloth, N.clothDark], hesper: [N.hesper, 0x8a5a2c], tam: [N.tam, 0x386768], dark: [0x2a2420, 0x1a1613],
-};
-
 export class WorldScene extends Phaser.Scene implements WorldView {
   ready: Promise<void>;
   private markReady!: () => void;
   private zone!: ZoneDef;
   private ground!: Phaser.GameObjects.Image;
+  private groundLive: Phaser.Textures.CanvasTexture | null = null; // the ground on screen, which the mill race changes as it fills
+  private groundWet: HTMLCanvasElement | null = null;
+  private raceShown = 0; // how many tiles of the race already show water
   private darkImg!: Phaser.GameObjects.Image;
   private gWater!: G;
   private objG = new Map<string, G>(); // one drawing surface for each thing, so things and people sort by where they stand
-  private objImg = new Map<string, Img>(); // the people who have real art
+  private objImg = new Map<string, Img>(); // the people, from their character sheets
+  private objArt = new Map<string, Img>(); // the things, from the art table
+  private trees: Img[] = [];
+  private scenery: { def: Scenery; imgs: Img[] }[] = [];
   private gShadow!: G;
   private gGlow!: G;
   private playerImg!: Img;
   private compImg!: Img; // the friend who follows
   private guestImg!: Img; // a creature passing through: being called out, or darting past
-  private gRoof!: G;
+  private loafImg!: Img; // bread left on the floor for something shy
+  private loafShown = false;
+  private tops = new Map<string, number>(); // the top edge of each thing's picture, so names and markers clear it
+  private signs = new Map<string, Phaser.GameObjects.Text>(); // words painted on a board: the name the player chose
   private gDark!: G;
   private gSense!: G;
   private gFx!: G;
@@ -61,7 +69,6 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private pulses: { t0: number; colour: number }[] = [];
   private target: { obj: ObjectDef; actions: Action[] } | null = null;
   private cam = { x: 0, y: 0 };
-  private roofAlpha = 1;
   private darkAlpha = 0;
   private walkMs = 0;
   private moving = false;
@@ -71,6 +78,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private cameo: { def: Cameo; t0: number } | null = null;
   private callSpot: { x: number; y: number } | null = null;
   private lastCallProgress = 0;
+  private leaving = false; // walking through a way out: the fade is running
   private fade = { alpha: 0, from: 0, to: 0, t0: 0, dur: 1, done: null as (() => void) | null };
   private lastSave = 0;
 
@@ -83,6 +91,14 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     for (const [name, info] of Object.entries(SHEETS)) {
       this.load.spritesheet(sheetKey(name), SHEET_URL[name]!, { frameWidth: info.w, frameHeight: info.h });
     }
+    this.load.image(THINGS, THINGS_URL);
+    this.load.image(GROUND, GROUND_URL);
+  }
+
+  /** A picture from the art table, standing with its foot point on a spot of the map. */
+  private place(img: Img, name: string, x: number, y: number, depth: number): Img {
+    const f = artFrameOf(name)!;
+    return img.setFrame(name).setOrigin(f.footX / f.w, f.footY / f.h).setPosition(snap(x), snap(y)).setDepth(depth);
   }
 
   private sprite(name: string): Img {
@@ -94,6 +110,12 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.cameras.main.setZoom(ZOOM);
     // The shapes are drawn smooth. The pixel art must not be: each sheet keeps its hard edges.
     for (const name of Object.keys(SHEETS)) this.textures.get(sheetKey(name)).setFilter(Phaser.Textures.FilterMode.NEAREST);
+    const things = this.textures.get(THINGS);
+    things.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    for (const name of frameNames()) {
+      const f = artFrameOf(name)!;
+      things.add(name, 0, f.x, f.y, f.w, f.h);
+    }
     this.ground = this.add.image(0, 0, "__DEFAULT").setOrigin(0, 0).setDepth(0);
     this.gWater = this.add.graphics().setDepth(1);
     this.gShadow = this.add.graphics().setDepth(depthOf(-140)); // over flat things on the ground, under everything standing
@@ -101,7 +123,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.playerImg = this.sprite("player");
     this.compImg = this.sprite("thrum");
     this.guestImg = this.sprite("thrum");
-    this.gRoof = this.add.graphics().setDepth(4);
+    this.loafImg = this.add.image(0, 0, THINGS).setVisible(false);
     this.textures.addCanvas("dark", paintDarkness(256, 112));
     this.darkImg = this.add.image(0, 0, "dark").setDepth(7).setAlpha(0);
     this.gDark = this.add.graphics().setDepth(7);
@@ -115,9 +137,8 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private buildZone(): void {
     const { pack, state } = this.session;
     this.zone = pack.zones.get(state.zone)!;
-    const key = `ground:${this.zone.id}`;
-    if (!this.textures.exists(key)) this.textures.addCanvas(key, paintGround(this.zone));
-    this.ground.setTexture(key).setScale(1 / GROUND_SCALE);
+    this.cameras.main.setBackgroundColor(this.zone.inside ? VOID : OUTDOORS);
+    this.buildGround();
     this.objects = pack.objectsByZone.get(this.zone.id) ?? [];
     for (const l of this.labels.values()) l.text.destroy();
     this.labels.clear();
@@ -125,6 +146,14 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.objG.clear();
     for (const img of this.objImg.values()) img.destroy();
     this.objImg.clear();
+    for (const img of this.objArt.values()) img.destroy();
+    this.objArt.clear();
+    this.tops.clear();
+    for (const t of this.signs.values()) t.destroy();
+    this.signs.clear();
+    for (const img of this.trees) img.destroy();
+    for (const sc of this.scenery) for (const img of sc.imgs) img.destroy();
+    this.buildScenery();
     this.comp.placed = false;
     this.trail = [];
     this.cameo = null;
@@ -137,6 +166,13 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     for (const o of this.objects) {
       this.objG.set(o.id, this.add.graphics());
       if (o.look.sprite && SHEETS[o.look.sprite]) this.objImg.set(o.id, this.sprite(o.look.sprite));
+      if (o.look.art) this.objArt.set(o.id, this.add.image(0, 0, THINGS).setVisible(false));
+      if (o.look.special === "sign") {
+        this.signs.set(o.id, this.add.text(0, 0, "", {
+          fontFamily: "Georgia, 'Times New Roman', serif", fontStyle: "bold", fontSize: "7px", color: "#4a2c1c", align: "center", lineSpacing: -2,
+          wordWrap: { width: 34 },
+        }).setOrigin(0.5, 0.5).setResolution(6).setVisible(false));
+      }
       const text = this.add.text(0, 0, "", { fontFamily: "system-ui, sans-serif", fontSize: "8px", color: "#f0e7d6", stroke: "#1d1a17", strokeThickness: 3 })
         .setOrigin(0.5, 0).setDepth(9).setResolution(4).setAlpha(0);
       this.labels.set(o.id, { text, key: "" });
@@ -163,7 +199,44 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     }
     this.inAreas.clear();
     this.target = null;
+    this.leaving = false;
     this.snapCamera();
+  }
+
+  /** The ground picture of this zone. A zone with a mill race keeps a second one with water in it, shown tile by tile as the race fills. */
+  private buildGround(): void {
+    const zone = this.zone;
+    const sheet = this.textures.get(GROUND).getSourceImage() as HTMLImageElement;
+    const key = `ground:${zone.id}`;
+    if (this.textures.exists(key)) this.textures.remove(key);
+    const dry = paintGround(zone, sheet, false);
+    this.groundLive = this.textures.addCanvas(key, dry)!;
+    this.groundLive.setFilter(Phaser.Textures.FilterMode.NEAREST);
+    this.groundWet = zone.raceFlag ? paintGround(zone, sheet, true) : null;
+    this.raceShown = 0;
+    this.ground.setTexture(key);
+  }
+
+  /** Trees for every tree on the map, and the pictures the zone lists as scenery. Each sorts by where it stands. */
+  private buildScenery(): void {
+    this.trees = [];
+    this.scenery = [];
+    this.zone.rows.forEach((row, r) => [...row].forEach((ch, c) => {
+      if (ch !== "t") return;
+      const name = rnd(c, r, 3) > 0.75 ? "tree2" : "tree";
+      const x = (c + 0.5) * TILE + Math.round((rnd(c, r, 4) - 0.5) * 8), y = (r + 1) * TILE + Math.round((rnd(c, r, 5) - 0.5) * 8);
+      const img = this.place(this.add.image(0, 0, THINGS), name, x, y, depthOf(y - 6));
+      img.setFlipX(rnd(c, r, 6) > 0.5);
+      this.trees.push(img);
+    }));
+    for (const def of this.zone.scenery ?? []) {
+      const imgs: Img[] = [];
+      for (let i = 0; i < (def.span ?? 1); i++) {
+        const x = (def.at[0] + i) * TILE, y = def.at[1] * TILE;
+        imgs.push(this.place(this.add.image(0, 0, THINGS), def.art, x, y, def.flat ? 2 : depthOf(y - 4)));
+      }
+      this.scenery.push({ def, imgs });
+    }
   }
 
   rebuild(): void {
@@ -174,10 +247,11 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.buildZone();
   }
 
-  changeZone(zone: string, spawn: string): Promise<void> {
+  changeZone(zone: string, spawn: string, face?: number): Promise<void> {
     return new Promise((resolve) => {
       this.startFade(1, 170, () => {
         placeAt(this.session.state, this.session.pack, zone, spawn);
+        if (face !== undefined) this.session.state.facing = face;
         this.buildZone();
         this.startFade(0, 240, resolve);
       });
@@ -229,16 +303,6 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     const s = this.session.state;
     const st = o.states?.find((x) => allHold(s, x.when));
     return { state: st?.state ?? "", since: st ? this.since(st.when) : Infinity, labelKey: st?.labelKey ?? o.look.labelKey };
-  }
-
-  private areaOf(c: number, r: number, want: "roof" | "dark") {
-    return (this.zone.areas ?? []).find((a) => a[want] && c >= a.rect[0] && c < a.rect[0] + a.rect[2] && r >= a.rect[1] && r < a.rect[1] + a.rect[3]);
-  }
-
-  /** Is this object hidden under a roof the player is not standing beneath. */
-  private underRoof(o: ObjectDef): boolean {
-    const area = this.areaOf(Math.floor(o.at[0]), Math.floor(o.at[1]), "roof");
-    return !!area && !this.inAreas.has(area.id);
   }
 
   // ------------------------------------------------------------------ buttons
@@ -318,6 +382,12 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       }
     }
     this.walkMs = this.moving ? this.walkMs + dt : 0;
+    // a way out the player has walked into: a doorway, a gap in a fence
+    const exit = this.leaving || session.busy ? undefined : exitUnder(this.zone, s);
+    if (exit) {
+      this.leaving = true;
+      void session.leaveBy(exit.to.zone, exit.to.spawn, exit.face);
+    }
     this.stepCompanion(dt);
     // areas the player walks into
     const tc = s.x / TILE, tr = s.y / TILE;
@@ -334,7 +404,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     const fx = [0, -1, 0, 1][s.facing]!, fy = [1, 0, -1, 0][s.facing]!;
     let best: { obj: ObjectDef; actions: Action[]; score: number } | null = null;
     for (const o of this.objects) {
-      if (!isVisible(o, s) || this.underRoof(o)) continue;
+      if (!isVisible(o, s)) continue;
       const an = anchorOf(o);
       const d = Math.hypot(an.x - s.x, an.y - s.y);
       if (d < 176 && !s.seen.has(o.id)) s.seen.add(o.id);
@@ -405,14 +475,14 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       }
       if (v.phase !== "go") {
         comp.moving = false;
-        comp.facing = an.y < (v.obj.at[1] + 1) * TILE + 2 && v.obj.look.shape === "wallplate" ? 2 : 0;
+        comp.facing = an.y < (v.obj.at[1] + 1) * TILE + 2 && v.obj.look.shape === "wall" ? 2 : 0;
         return;
       }
     } else {
       // Near something it can get into, it runs over and waits there, looking pleased with itself.
       let perkAt: { x: number; y: number } | null = null, best = 96;
       for (const o of this.objects) {
-        if (!isVisible(o, s) || this.underRoof(o)) continue;
+        if (!isVisible(o, s)) continue;
         if (!activeAffords(o, s).some((a) => def.perksAt.includes(a.tag))) continue;
         const an = anchorOf(o), d = Math.hypot(an.x - s.x, an.y - s.y);
         if (d < best) {
@@ -518,12 +588,16 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       if (gain > 0.002) hums.push({ id: o.id, freq: o.note, gain, off: true });
     }
     session.sound.setHums(session.busy ? [] : hums);
-    const wheel = this.objects.find((o) => o.look.special === "wheel");
-    const racing = !!this.zone.raceFlag && s.flags.has(this.zone.raceFlag);
-    if (wheel && racing) {
-      const an = anchorOf(wheel);
-      session.sound.setMill(Math.max(0, 1 - Math.hypot(an.x - s.x, an.y - s.y) / 430));
-    } else session.sound.setMill(0);
+    // the rumble of the mill: loudest beside whatever is turning, the wheel outside or the stones inside
+    let mill = 0;
+    for (const o of this.objects) {
+      if (o.look.special !== "wheel" && o.look.special !== "millstone") continue;
+      const st = this.stateOf(o).state;
+      if (st !== "turning" && st !== "tuned") continue;
+      const an = anchorOf(o);
+      mill = Math.max(mill, 1 - Math.hypot(an.x - s.x, an.y - s.y) / 430);
+    }
+    session.sound.setMill(mill);
   }
 
   // ------------------------------------------------------------------ drawing
@@ -532,27 +606,35 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     const s = session.state;
     const t = session.t;
 
-    // ---- water
+    // ---- water: glints drifting on the stream, and the mill race filling from its head once the sluice is open
     const gw = this.gWater;
     gw.clear();
-    gw.lineStyle(1, N.waterLight, 0.45);
+    gw.fillStyle(N.waterLight, 0.4);
     for (const [c, r] of this.waterTiles) {
       const x = c * TILE + ((time * 0.018 + c * 37 + r * 91) % TILE), y = r * TILE + 8 + ((c * 13 + r * 29) % 16);
-      gw.lineBetween(x, y, Math.min(x + 7, (c + 1) * TILE), y);
+      gw.fillRect(snap(x), snap(y), Math.min(6, (c + 1) * TILE - x), 1);
     }
     if (this.zone.raceFlag && s.flags.has(this.zone.raceFlag)) {
       const since = this.since([{ flag: this.zone.raceFlag }]);
       const reach = Math.min(this.raceTiles.length, Math.floor((since / 1500) * this.raceTiles.length));
+      if (this.groundLive && this.groundWet && this.raceShown < reach) {
+        // each race tile, as the water reaches it, is copied in from the picture of the ground with water in it
+        const ctx = this.groundLive.getContext();
+        for (; this.raceShown < reach; this.raceShown++) {
+          const [c, r] = this.raceTiles[this.raceShown]!;
+          const x = Math.max(0, c * TILE - TILE / 2), y = Math.max(0, r * TILE - TILE / 2);
+          ctx.drawImage(this.groundWet, x, y, TILE * 2, TILE * 2, x, y, TILE * 2, TILE * 2);
+        }
+        this.groundLive.refresh();
+      }
+      gw.fillStyle(N.waterLight, 0.5);
       for (let i = 0; i < reach; i++) {
         const [c, r] = this.raceTiles[i]!;
-        gw.fillStyle(N.water, 1);
-        gw.fillRect(c * TILE + 3, r * TILE, TILE - 6, TILE);
-        gw.fillStyle(N.waterLight, 0.5);
         const off = (time * 0.05 + i * 11) % TILE;
         const next = this.raceTiles[i + 1] ?? this.raceTiles[i - 1];
         const down = !next || next[0] === c; // does the water run down the screen here, or across it
-        if (down) gw.fillRect(c * TILE + 8 + ((i * 7) % 12), r * TILE + off, 2, Math.min(6, TILE - off));
-        else gw.fillRect(c * TILE + off, r * TILE + 10 + ((i * 7) % 10), Math.min(6, TILE - off), 2);
+        if (down) gw.fillRect(c * TILE + 9 + ((i * 7) % 12), snap(r * TILE + off), 1, Math.min(5, TILE - off));
+        else gw.fillRect(snap(c * TILE + off), r * TILE + 11 + ((i * 7) % 9), Math.min(5, TILE - off), 1);
       }
     }
     // the sluice gate at the head of the race: down until the lever is mended, lifted after
@@ -568,37 +650,61 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       gw.fillRect(gx + 4, gy + 1 - lift * 9, TILE - 8, 6 * (1 - lift * 0.6));
     }
 
-    // ---- roof and darkness: which areas is the player standing in
-    const roofArea = (this.zone.areas ?? []).find((a) => a.roof);
-    const inside = !!roofArea && this.inAreas.has(roofArea.id);
-    const darkArea = (this.zone.areas ?? []).find((a) => a.dark && this.inAreas.has(a.id));
+    // ---- how dark this place is
     const k = Math.min(1, delta * 0.008);
-    this.roofAlpha += ((inside ? 0 : 1) - this.roofAlpha) * k;
-    this.darkAlpha += ((this.zone.dark ? 0.9 : darkArea ? 0.62 : 0) - this.darkAlpha) * k;
+    this.darkAlpha += ((this.zone.dark ?? 0) - this.darkAlpha) * k;
+
+    // ---- scenery that comes and goes with the world
+    for (const sc of this.scenery) {
+      const on = allHold(s, sc.def.when);
+      for (const img of sc.imgs) img.setVisible(on);
+    }
 
     // ---- things, people and the player: each on its own surface, sorted by where it stands
     this.gShadow.clear();
+    this.loafShown = false;
     for (const o of this.objects) {
       const label = this.labels.get(o.id)!;
       const g = this.objG.get(o.id)!;
       const img = this.objImg.get(o.id);
+      const art = this.objArt.get(o.id);
       g.clear();
       if (!isVisible(o, s)) {
         label.text.setAlpha(0);
         img?.setVisible(false);
+        art?.setVisible(false);
+        this.signs.get(o.id)?.setVisible(false);
         continue;
       }
       const st = this.stateOf(o);
       const [w, h] = o.size ?? [1, 1];
-      const flat = o.look.shape === "plate";
-      const onWall = o.look.shape === "wallplate" || o.look.special === "door";
-      const sortY = flat ? -150 : onWall ? o.at[1] * TILE + 12 : (o.at[1] + h) * TILE - 4;
-      g.setDepth(depthOf(sortY));
+      const flat = o.look.shape === "flat";
+      const onWall = o.look.shape === "wall";
+      // A thing on a wall sorts just in front of the wall it hangs on. A thing on the floor lies under everything.
+      const sortY = flat ? -150 : onWall ? anchorOf(o).y + 0.5 : (o.at[1] + h) * TILE - 4;
+      g.setDepth(depthOf(sortY) + 0.00001);
       const cx = (o.at[0] + w / 2) * TILE, bottom = (o.at[1] + h) * TILE;
       const an = anchorOf(o);
       const dist = Math.hypot(an.x - s.x, an.y - s.y);
       if (img) this.drawPerson(g, img, o, cx, bottom, sortY, dist, time);
-      else this.drawObject(g, o, st.state, st.since, time);
+      else if (art) {
+        // a door takes a moment to open after whatever unbars it
+        const shown = o.look.special === "door" && st.state === "open" && st.since < 2300 ? "" : st.state;
+        const name = pictureOf(o.look.art!, shown, time);
+        const at = o.look.artAt ? { x: o.look.artAt[0] * TILE, y: o.look.artAt[1] * TILE } : flat ? { x: cx, y: (o.at[1] + h / 2) * TILE } : { x: cx, y: bottom };
+        if (name) {
+          this.place(art, name, at.x, at.y, depthOf(sortY)).setVisible(true);
+          if (!flat) this.tops.set(o.id, at.y - artFrameOf(name)!.footY);
+        } else art.setVisible(false);
+        const words = this.signs.get(o.id);
+        if (words && name) {
+          // painted on the middle of the board, in the name the player chose
+          const f = artFrameOf(name)!, painted = st.labelKey ? t(st.labelKey) : "";
+          if (words.text !== painted) words.setText(painted).setFontSize(painted.length > 9 ? 6 : 7);
+          words.setPosition(snap(at.x - f.footX + f.w / 2), snap(at.y - f.footY + f.h / 2 - 0.5)).setDepth(depthOf(sortY) + 0.000005).setVisible(true);
+        }
+        this.drawLife(g, o, st.state, st.since, time, at);
+      }
       // labels: people and signs always, other things when the player is close
       const near = dist < 78;
       const isSign = o.look.special === "sign";
@@ -606,7 +712,8 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       const tg = this.target?.obj;
       const crowded = !!tg && tg.id !== o.id && o.look.shape !== "npc"
         && Math.abs((tg.at[0] + (tg.size?.[0] ?? 1) / 2) * TILE - cx) < 52 && Math.abs((tg.at[1] + (tg.size?.[1] ?? 1)) * TILE - bottom) < 24;
-      const want = this.underRoof(o) || crowded ? 0 : o.look.shape === "npc" || isSign ? 1 : near ? 0.95 : 0;
+      // a sign has its name painted on it already
+      const want = crowded || isSign ? 0 : o.look.shape === "npc" ? 1 : near ? 0.95 : 0;
       const key = st.labelKey ?? "";
       const words = key ? t(key) : "";
       if (label.key !== words) {
@@ -615,34 +722,19 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       }
       const isTarget = this.target?.obj.id === o.id && !session.busy;
       // A name sits under its thing, unless the player is standing there. Then it slides above, out of the way.
-      const top = o.at[1] * TILE;
+      const top = this.tops.get(o.id) ?? o.at[1] * TILE;
       const above = isSign || (o.look.shape !== "npc" && s.y > bottom - 6 && Math.abs(s.x - cx) < (w * TILE) / 2 + 26);
       if (above) this.labelAbove.add(o.id);
       else this.labelAbove.delete(o.id);
-      const ly = o.look.shape === "npc" ? this.headOf(o) - 12 : above ? top - (onWall ? 9 : 22) : bottom + (onWall ? 1 : 2);
+      const ly = o.look.shape === "npc" ? this.headOf(o) - 12 : above ? top - 11 : bottom + (onWall ? 1 : 2);
       const slide = label.text.alpha < 0.05 ? 1 : Math.min(1, delta * 0.02);
       label.text.setPosition(cx, label.text.y + (ly - label.text.y) * slide);
       label.text.setAlpha(label.text.alpha + (want - label.text.alpha) * Math.min(1, delta * 0.012));
       label.text.setColor(isTarget ? "#ffe9b8" : "#f0e7d6");
     }
+    if (!this.loafShown) this.loafImg.setVisible(false);
     this.drawPlayer(time);
     this.drawCompanion(time);
-
-    // ---- roof
-    const gr = this.gRoof;
-    gr.clear();
-    if (roofArea && this.roofAlpha > 0.01) {
-      const [c, r, w, h] = roofArea.rect;
-      const x = (c - 1) * TILE - 3, y = (r - 1) * TILE - 7, rw = (w + 2) * TILE + 6, rh = (h + 1) * TILE + 17;
-      gr.fillStyle(0x5e554d, this.roofAlpha);
-      gr.fillRect(x, y, rw, rh);
-      gr.fillStyle(0x514942, this.roofAlpha);
-      for (let yy = y + 9; yy < y + rh - 4; yy += 9) gr.fillRect(x, yy, rw, 1);
-      gr.fillStyle(0x6d635a, this.roofAlpha);
-      gr.fillRect(x, y + rh / 2 - 2, rw, 4);
-      gr.fillStyle(0x38322d, this.roofAlpha);
-      gr.fillRect(x, y + rh - 3, rw, 3);
-    }
 
     // ---- darkness with a pool of lantern light
     const gd = this.gDark;
@@ -668,19 +760,17 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     for (const o of this.objects) {
       const senses = sensesOn(o, s, session.pack);
       if (!senses.length) continue;
-      const hidden = this.underRoof(o);
       const acts = actionsFor(o, s, session.pack);
       const [w, h] = o.size ?? [1, 1];
-      const onWall = o.look.shape === "wallplate";
+      const onWall = o.look.shape === "wall";
       const cx = (o.at[0] + w / 2) * TILE, cy = onWall ? o.at[1] * TILE + 21 : (o.at[1] + h / 2) * TILE;
       for (const sense of senses) {
         const colour = SENSE_COLOUR[sense.colour];
-        if (hidden && sense.colour !== "teal") continue; // sight stops at a roof, sound does not
         const born = this.senseSince.get(colour);
         const a = born === undefined ? 1 : Phaser.Math.Clamp((time - born - 250) / 900, 0, 1);
         const answers = acts.some((x) => x.rule.verb === sense.grantedBy);
         if (sense.colour === "amber") this.drawWorkings(gs, cx, cy, Math.max(w, h) * 13 + 4, time, a, colour);
-        else if (sense.colour === "teal") this.drawTone(gs, cx, cy, time, a * (hidden ? 0.75 : 1), colour, answers, Math.max(w, h));
+        else if (sense.colour === "teal") this.drawTone(gs, cx, cy, time, a, colour, answers, Math.max(w, h));
         else if (sense.colour === "moss") this.drawBurrow(gs, cx, onWall ? o.at[1] * TILE + 29 : cy, time, a, colour, answers);
         else this.drawMarks(gs, cx, cy, time, a, colour);
       }
@@ -695,14 +785,13 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       gf.lineStyle(3 * (1 - u) + 1, p.colour, (1 - u) * 0.9);
       gf.strokeCircle(s.x, s.y - 6, 12 + u * 430);
     }
-    if (this.target && !session.busy && !this.underRoof(this.target.obj)) {
+    if (this.target && !session.busy) {
       const o = this.target.obj;
       const [w] = o.size ?? [1, 1];
       const cx = (o.at[0] + w / 2) * TILE;
-      const onWall = o.look.shape === "wallplate" || o.look.special === "door";
-      const top = o.look.shape === "npc" ? this.headOf(o) - 14
-        : this.labelAbove.has(o.id) ? o.at[1] * TILE - (onWall ? 12 : 25)
-        : onWall ? o.at[1] * TILE + 4 : o.at[1] * TILE - 4;
+      const onWall = o.look.shape === "wall";
+      const artTop = this.tops.get(o.id) ?? o.at[1] * TILE + (onWall ? 8 : 0);
+      const top = o.look.shape === "npc" ? this.headOf(o) - 14 : this.labelAbove.has(o.id) ? artTop - 14 : artTop - 3;
       const bob = Math.sin(time / 220) * 2;
       gf.fillStyle(N.bone, 0.95);
       gf.fillTriangle(cx - 5, top - 8 + bob, cx + 5, top - 8 + bob, cx, top - 2 + bob);
@@ -929,480 +1018,115 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     }
   }
 
-  /** The yard oven: its door hangs off until it is mended, then it is shut, then lit with the door swung wide. */
-  private drawOven(g: G, cx: number, bottom: number, state: string, time: number): void {
-    const lit = state === "lit", mended = lit || state === "mended";
-    const bw = 54, bh = 25, bx = cx - bw / 2, by = bottom - bh - 5;
-    g.fillStyle(0x000000, 0.2);
-    g.fillEllipse(cx, bottom - 4, 62, 9);
-    // chimney
-    g.fillStyle(N.ink, 1);
-    g.fillRect(cx + 11, by - 24, 13, 22);
-    g.fillStyle(N.stoneDark, 1);
-    g.fillRect(cx + 12, by - 23, 11, 21);
-    g.fillStyle(N.stone, 1);
-    g.fillRect(cx + 11, by - 24, 13, 3);
-    // the dome and its base
-    g.fillStyle(N.ink, 1);
-    g.fillEllipse(cx, by + 3, bw + 2, 36);
-    g.fillRoundedRect(bx - 1, by + 1, bw + 2, bh, 3);
-    g.fillStyle(N.stone, 1);
-    g.fillEllipse(cx, by + 3, bw, 33);
-    g.fillStyle(N.stoneDark, 1);
-    g.fillRoundedRect(bx, by + 6, bw, bh - 6, 2);
-    g.lineStyle(1, N.stoneDark, 0.8);
-    g.strokeEllipse(cx, by + 3, bw - 12, 22);
-    // the mouth
-    const mx = cx - 7, my = bottom - 6;
-    const mouth = (w: number, h: number) => {
-      g.fillEllipse(mx, my - h / 2, w, h);
-      g.fillRect(mx - w / 2, my - h / 2, w, h / 2);
+  /**
+   * What moves on or around a thing that has a picture: fire, water, a glow, a pair of eyes.
+   * The picture itself comes from the art table. This only adds what a still picture cannot show.
+   */
+  private drawLife(g: G, o: ObjectDef, state: string, since: number, time: number, at: { x: number; y: number }): void {
+    const s = this.session.state;
+    // a spot on a picture, given in the pixels of its drawing, for things that stand on the middle of their bottom edge
+    const on = (x: number, y: number, w: number, h: number) => ({ x: at.x - w / 2 + x, y: at.y - h + y });
+    const dot = (x: number, y: number, size: number, colour: number, alpha: number) => {
+      g.fillStyle(colour, alpha);
+      g.fillRect(snap(x), snap(y), size, size);
     };
-    g.fillStyle(N.ink, 1);
-    mouth(27, 24);
-    if (lit) {
-      const fl = 0.8 + Math.sin(time / 90) * 0.1 + Math.sin(time / 37) * 0.07;
-      g.fillStyle(0xd9622a, fl);
-      mouth(22, 20);
-      g.fillStyle(0xf6c453, fl);
-      g.fillEllipse(mx, my - 5, 13, 9);
+    if (state === "lantern") {
+      // the lantern on the crate, still burning
+      const p = on(16, 13, 32, 48);
+      g.fillStyle(N.amber, 0.14 + Math.sin(time / 90) * 0.04);
+      g.fillCircle(p.x, p.y, 12);
       g.fillStyle(N.amber, 0.1);
-      g.fillCircle(mx, my - 4, 28);
-      // the door, swung wide on its hinge
-      g.fillStyle(N.ink, 1);
-      g.fillRect(mx - 21, my - 21, 6, 22);
-      g.fillStyle(N.metalDark, 1);
-      g.fillRect(mx - 20, my - 20, 4, 20);
-      for (let i = 0; i < 4; i++) {
-        const u = (time / 2800 + i / 4) % 1;
-        g.fillStyle(0xcfc7b6, (1 - u) * 0.4);
-        g.fillCircle(cx + 17.5 + Math.sin(u * 5 + i * 1.7) * 4, by - 26 - u * 36, 3 + u * 5);
-      }
-    } else if (mended) {
-      g.fillStyle(N.metalDark, 1);
-      mouth(22, 20);
-      g.fillStyle(N.metal, 1);
-      g.fillRect(mx - 1.5, my - 12, 3, 7);
-      g.fillRect(mx - 9, my - 17, 18, 1.5);
-    } else {
-      g.fillStyle(0x15110f, 1);
-      mouth(22, 20);
-      // the door, hanging off one hinge
-      const pts: [number, number][] = [[mx - 15, my - 20], [mx + 5, my - 14], [mx + 1, my + 3], [mx - 19, my - 3]];
-      const quad = (grow: number, colour: number) => {
-        g.fillStyle(colour, 1);
-        g.beginPath();
-        pts.forEach(([px, py], i) => {
-          const qx = px + Math.sign(px - (mx - 7)) * grow, qy = py + Math.sign(py - (my - 8)) * grow;
-          if (i === 0) g.moveTo(qx, qy);
-          else g.lineTo(qx, qy);
-        });
-        g.closePath();
-        g.fillPath();
-      };
-      quad(1, N.ink);
-      quad(0, N.metalDark);
-      g.fillStyle(N.warn, 1);
-      g.fillCircle(mx - 15, my - 19, 2);
+      g.fillCircle(p.x, p.y, 20);
     }
-  }
-
-  private drawObject(g: G, o: ObjectDef, state: string, since: number, time: number): void {
-    const [w, h] = o.size ?? [1, 1];
-    const x0 = o.at[0] * TILE, y0 = o.at[1] * TILE;
-    const cx = x0 + (w * TILE) / 2, cy = y0 + (h * TILE) / 2, bottom = y0 + h * TILE;
-    const [tone, toneDark] = TONES[o.look.tone ?? "neutral"]!;
-    const shadow = (sw: number) => {
-      g.fillStyle(0x000000, 0.2);
-      g.fillEllipse(cx, bottom - 4, sw, 8);
-    };
-    const special = o.look.special;
-
-    if (special === "wheel") {
-      const turning = state === "turning";
-      const spin = turning ? Phaser.Math.Clamp((since - 900) / 1600, 0, 1) : 0;
-      g.fillStyle(N.ink, 1);
-      g.fillRect(x0 + 5, y0 + 1, 22, h * TILE - 2);
-      g.fillStyle(N.woodDark, 1);
-      g.fillRect(x0 + 7, y0 + 3, 18, h * TILE - 6);
-      const phase = turning ? (time * 0.03 * spin) % 12 : 4;
-      g.fillStyle(N.wood, 1);
-      for (let yy = y0 + 3 + phase; yy < bottom - 5; yy += 12) g.fillRect(x0 + 7, yy, 18, 3);
-      g.fillStyle(N.ink, 1);
-      g.fillRect(x0 + 14, y0 + 1, 4, h * TILE - 2);
-      if (spin > 0.3) {
-        g.fillStyle(N.waterLight, 0.7);
+    switch (o.look.special) {
+      case "gap": {
+        // a hole at the foot of a wall. Something in it watches, and stares hard at bread.
+        const hx = at.x, hy = at.y - 5;
+        const call = this.session.stage.call;
+        const watching = (state === "eyes" || state === "bread") && !(call && call.progress > 0.04);
+        if (watching && (time + o.at[0] * 977) % 3300 > 130) {
+          const lookX = Phaser.Math.Clamp(Math.round((s.x - hx) / 40), -1, 1) * 0.5;
+          const big = state === "bread";
+          for (const ex of [hx - (big ? 5 : 4), hx + 2]) {
+            dot(ex, hy - (big ? 2 : 1), big ? 3 : 2, 0xf3e9c8, 1);
+            dot(ex + (big ? 1 : 0.5) + lookX, hy - (big ? 1 : 0.5), 1, 0x16110f, 1);
+          }
+        }
+        if (state === "bread" && !call?.done) {
+          const spot = this.lureSpot(o);
+          this.gShadow.fillStyle(0x000000, 0.22);
+          this.gShadow.fillEllipse(spot.x, spot.y + 3, 15, 5);
+          this.place(this.loafImg, "bread", spot.x, spot.y + 3, depthOf(spot.y)).setVisible(true);
+          this.loafShown = true;
+        }
+        break;
+      }
+      case "oven": {
+        if (state !== "lit") break;
+        const mouth = on(24, 40, 64, 64), flue = on(33, 6, 64, 64);
+        g.fillStyle(0xf6a53a, 0.1 + Math.sin(time / 90) * 0.03 + Math.sin(time / 37) * 0.02);
+        g.fillCircle(mouth.x, mouth.y, 20);
+        for (let i = 0; i < 3; i++) dot(mouth.x - 3 + i * 3 + Math.sin(time / 130 + i * 2) * 1.5, mouth.y - 3 - ((time / 90 + i * 5) % 7), 1, 0xffe08a, 0.9);
         for (let i = 0; i < 4; i++) {
-          const u = (time / 420 + i / 4) % 1;
-          g.fillCircle(x0 + 8 + i * 5, bottom - 2 + u * 6, 1.6 * (1 - u) + 0.6);
-        }
-      }
-      return;
-    }
-    if (special === "millstone") {
-      const turning = state === "turning" || state === "tuned";
-      const spin = turning ? Phaser.Math.Clamp((since - 1300) / 1800, 0, 1) : 0;
-      const ang = turning ? (time / 1100) * spin : 0.4;
-      g.fillStyle(0x000000, 0.25);
-      g.fillEllipse(cx, cy + 6, 62, 52);
-      g.fillStyle(N.ink, 1);
-      g.fillCircle(cx, cy, 28);
-      g.fillStyle(N.stoneDark, 1);
-      g.fillCircle(cx, cy, 26.5);
-      g.fillStyle(N.stone, 1);
-      g.fillCircle(cx, cy - 2, 24);
-      g.lineStyle(1.5, N.stoneDark, 1);
-      for (let i = 0; i < 6; i++) {
-        const a = ang + (i / 6) * Math.PI * 2;
-        g.lineBetween(cx + Math.cos(a) * 7, cy - 2 + Math.sin(a) * 7, cx + Math.cos(a) * 22, cy - 2 + Math.sin(a) * 22);
-      }
-      g.fillStyle(N.ink, 1);
-      g.fillCircle(cx, cy - 2, 5);
-      if (state === "tuned") {
-        g.lineStyle(1.5, N.teal, 0.8);
-        g.strokeCircle(cx, cy - 2, 15);
-      }
-      return;
-    }
-    if (special === "hatch") {
-      const open = state === "open";
-      const slide = open ? Phaser.Math.Clamp(since / 900, 0, 1) : 0;
-      g.fillStyle(N.ink, 1);
-      g.fillRect(x0 + 2, y0 + 2, 28, 28);
-      if (open) {
-        g.fillStyle(0x0e0c0b, 1);
-        g.fillRect(x0 + 4, y0 + 4, 24, 24);
-        g.fillStyle(N.woodDark, 1);
-        g.fillRect(x0 + 9, y0 + 5, 2, 22);
-        g.fillRect(x0 + 21, y0 + 5, 2, 22);
-        for (let i = 0; i < 3; i++) g.fillRect(x0 + 9, y0 + 9 + i * 7, 14, 2);
-      }
-      const lidW = 24 * (1 - slide);
-      if (lidW > 0.5) {
-        g.fillStyle(N.woodDark, 1);
-        g.fillRect(x0 + 4, y0 + 4, lidW, 24);
-        g.fillStyle(N.wood, 1);
-        for (let i = 0; i < 3; i++) g.fillRect(x0 + 4, y0 + 5 + i * 8, lidW, 6);
-      }
-      return;
-    }
-    if (special === "ladder") {
-      g.fillStyle(0xcdbf9f, 0.16);
-      g.fillRect(x0 + 2, y0 + 2, 28, 28);
-      g.fillStyle(N.woodDark, 1);
-      g.fillRect(x0 + 8, y0 + 2, 3, 28);
-      g.fillRect(x0 + 21, y0 + 2, 3, 28);
-      for (let i = 0; i < 4; i++) g.fillRect(x0 + 8, y0 + 5 + i * 7, 16, 2);
-      return;
-    }
-    if (special === "door" && o.look.shape === "none") {
-      // the mill door, set into the front wall
-      const open = state === "open" && since > 2300;
-      g.fillStyle(0x4b4540, 1);
-      g.fillRect(x0, y0, TILE, 10);
-      if (open) {
-        g.fillStyle(0x2a2420, 0.55);
-        g.fillRect(x0 + 2, y0 + 10, 28, 8);
-        g.fillStyle(N.woodDark, 1);
-        g.fillRect(x0 + 1, y0 + 8, 5, 24);
-      } else {
-        g.fillStyle(N.ink, 1);
-        g.fillRect(x0 + 2, y0 + 8, 28, 24);
-        g.fillStyle(N.woodDark, 1);
-        g.fillRect(x0 + 4, y0 + 10, 24, 22);
-        g.fillStyle(N.wood, 1);
-        g.fillRect(x0 + 4, y0 + 10, 11, 22);
-        g.fillStyle(N.metalDark, 1);
-        g.fillRect(x0 + 3, y0 + 19, 26, 3);
-      }
-      return;
-    }
-
-    switch (o.look.shape) {
-      case "npc": {
-        const bob = Math.sin(time / 600 + x0) * 0.8;
-        shadow(20);
-        g.fillStyle(N.ink, 1);
-        g.fillRoundedRect(cx - 9, cy - 9 - bob, 18, 23, 6);
-        g.fillStyle(tone, 1);
-        g.fillRoundedRect(cx - 8, cy - 8 - bob, 16, 21, 5);
-        g.fillStyle(toneDark, 1);
-        g.fillRect(cx - 8, cy + 3 - bob, 16, 3);
-        g.fillStyle(N.ink, 1);
-        g.fillCircle(cx, cy - 14 - bob, 7.5);
-        g.fillStyle(0xe2cdb0, 1);
-        g.fillCircle(cx, cy - 14 - bob, 6.5);
-        g.fillStyle(N.ink, 1);
-        g.fillRect(cx - 3, cy - 14 - bob, 1.6, 2);
-        g.fillRect(cx + 1.4, cy - 14 - bob, 1.6, 2);
-        break;
-      }
-      case "wallplate": {
-        const px = x0 + 5, py = y0 + 12, pw = 22, ph = 17;
-        if (special === "door") {
-          g.fillStyle(N.ink, 1);
-          g.fillRect(x0 + 5, y0 + 2, 22, 30);
-          g.fillStyle(toneDark, 1);
-          g.fillRect(x0 + 7, y0 + 4, 18, 28);
-          g.fillStyle(N.metal, 1);
-          g.fillRect(x0 + 20, y0 + 18, 3, 3);
-          break;
-        }
-        if (special === "gap") {
-          // a hole at the foot of the wall, about the size of a cat
-          g.fillStyle(N.ink, 1);
-          g.fillEllipse(cx, y0 + 29, 20, 16);
-          g.fillStyle(0x0c0a09, 1);
-          g.fillEllipse(cx, y0 + 30, 16, 12);
-          g.fillStyle(0x5f544b, 1);
-          g.fillRect(cx - 13, y0 + 34, 3, 2);
-          g.fillRect(cx + 10, y0 + 35, 2, 2);
-          g.fillRect(cx + 5, y0 + 36.5, 2, 1.5);
-          const call = this.session.stage.call;
-          const watching = (state === "eyes" || state === "bread") && !(call && call.progress > 0.04);
-          if (watching && (time + o.at[0] * 977) % 3300 > 130) {
-            // two eyes that follow the player, and get very large when there is bread
-            const s = this.session.state;
-            const lookX = Phaser.Math.Clamp((s.x - cx) / 70, -0.8, 0.8), lookY = Phaser.Math.Clamp((s.y - (y0 + 30)) / 90, -0.3, 0.6);
-            const r = state === "bread" ? 2.5 : 1.8;
-            g.fillStyle(0xf3e9c8, 1);
-            g.fillCircle(cx - 3.4, y0 + 29.5, r);
-            g.fillCircle(cx + 3.4, y0 + 29.5, r);
-            g.fillStyle(N.ink, 1);
-            g.fillCircle(cx - 3.4 + lookX, y0 + 29.5 + lookY, r * 0.45);
-            g.fillCircle(cx + 3.4 + lookX, y0 + 29.5 + lookY, r * 0.45);
-          }
-          if (state === "bread" && !call?.done) {
-            const at = this.lureSpot(o);
-            g.fillStyle(0x000000, 0.22);
-            g.fillEllipse(at.x, at.y + 4, 16, 6);
-            g.fillStyle(N.ink, 1);
-            g.fillEllipse(at.x, at.y, 15, 10);
-            g.fillStyle(0xb07a3c, 1);
-            g.fillEllipse(at.x, at.y, 13, 8);
-            g.fillStyle(0xd9a45c, 1);
-            g.fillEllipse(at.x - 1, at.y - 1.5, 9, 4);
-            g.lineStyle(1, 0x8a5a2c, 1);
-            g.lineBetween(at.x - 3, at.y - 2.5, at.x - 1, at.y + 1);
-            g.lineBetween(at.x + 1, at.y - 2.5, at.x + 3, at.y + 1);
-          }
-          break;
-        }
-        if (special === "sign") {
-          // a painted board, with a lamp kept lit over it
-          g.fillStyle(N.amber, 0.16 + Math.sin(time / 190) * 0.04);
-          g.fillCircle(cx, y0 + 5, 11);
-          g.fillStyle(N.ink, 1);
-          g.fillRect(cx - 3, y0, 6, 9);
-          g.fillStyle(N.amber, 0.9 + Math.sin(time / 80) * 0.1);
-          g.fillRect(cx - 1.5, y0 + 2, 3, 5);
-          g.fillStyle(N.ink, 1);
-          g.fillRect(x0 + 2, y0 + 11, 28, 15);
-          g.fillStyle(tone, 1);
-          g.fillRect(x0 + 3, y0 + 12, 26, 13);
-          g.fillStyle(N.bone, 0.92);
-          for (let i = 0; i < 5; i++) g.fillRect(x0 + 6 + i * 4.3, y0 + 15 + (i % 2), 2.6, 3 + ((i * 3) % 4));
-          g.fillStyle(toneDark, 1);
-          g.fillRect(x0 + 6, y0 + 22, 20, 1);
-          break;
-        }
-        if (special === "chime") {
-          g.fillStyle(N.ink, 1);
-          g.fillRect(cx - 1, y0 + 6, 2, 6);
-          g.fillTriangle(cx - 8, y0 + 24, cx + 8, y0 + 24, cx, y0 + 9);
-          g.fillStyle(state === "tuned" ? 0xd9c27a : tone, 1);
-          g.fillTriangle(cx - 6, y0 + 23, cx + 6, y0 + 23, cx, y0 + 12);
-          g.fillStyle(N.ink, 1);
-          g.fillCircle(cx + (state === "tuned" ? Math.sin(time / 300) * 1.5 : 0), y0 + 25, 2);
-          break;
-        }
-        g.fillStyle(N.ink, 1);
-        g.fillRect(px - 1, py - 1, pw + 2, ph + 2);
-        g.fillStyle(tone, 1);
-        g.fillRect(px, py, pw, ph);
-        if (special === "lever") {
-          const mended = state === "mended";
-          const swing = mended ? Phaser.Math.Clamp(since / 500, 0, 1) : 0;
-          const a = Phaser.Math.Linear(2.3, -0.9, swing);
-          const pvx = px + pw / 2, pvy = py + ph / 2 + 2;
-          g.lineStyle(3.2, N.ink, 1);
-          g.lineBetween(pvx, pvy, pvx + Math.cos(a) * 13, pvy + Math.sin(a) * 13);
-          g.lineStyle(1.8, mended ? N.bone : N.warn, 1);
-          g.lineBetween(pvx, pvy, pvx + Math.cos(a) * 12, pvy + Math.sin(a) * 12);
-          g.fillStyle(N.ink, 1);
-          g.fillCircle(pvx, pvy, 3);
-        } else {
-          // scratches, or a blank stretch of wall
-          const read = state === "read";
-          g.lineStyle(1, read ? N.violet : toneDark, read ? 0.95 : 0.9);
-          const marks = o.id.includes("mark") || read;
-          if (marks) {
-            for (let i = 0; i < 4; i++) {
-              const yy = py + 3 + i * 3.6;
-              if (read) g.lineBetween(px + 3, yy, px + pw - 3 - ((i * 5) % 7), yy);
-              else g.lineBetween(px + 3 + ((i * 7) % 5), yy, px + 9 + ((i * 11) % 9), yy + 1.5);
-            }
-          }
+          const u = (time / 2800 + i / 4) % 1;
+          g.fillStyle(0xcfc7b6, (1 - u) * 0.38);
+          g.fillCircle(flue.x + Math.sin(u * 5 + i * 1.7) * 4, flue.y - u * 34, 2.5 + u * 5);
         }
         break;
       }
-      case "plate": {
-        if (special === "drain") {
-          g.fillStyle(N.ink, 1);
-          g.fillRoundedRect(x0 + 5, y0 + 7, 22, 18, 3);
-          g.fillStyle(0x0e0c0b, 1);
-          g.fillRoundedRect(x0 + 7, y0 + 9, 18, 14, 2);
-          if (state !== "empty") {
-            // something down there catches the light now and then
-            const tw = Math.max(0, Math.sin(time / 520 + 1));
-            g.fillStyle(0xe7c35a, tw * tw * 0.9);
-            g.fillRect(cx + 2, cy + 1, 2, 2);
-          }
-          g.fillStyle(toneDark, 1);
-          for (let i = 0; i < 4; i++) g.fillRect(x0 + 9 + i * 4.4, y0 + 8, 1.8, 16);
-          break;
+      case "pump": {
+        if (state !== "mended") break;
+        // water falls from the spout into the trough
+        const spout = on(25, 15, 32, 40);
+        for (let i = 0; i < 3; i++) {
+          const u = (time / 420 + i / 3) % 1;
+          dot(spout.x, spout.y + u * 11, 1, N.waterLight, 0.95);
+          dot(spout.x, spout.y + u * 11 + 1, 1, N.water, 0.9);
         }
-        g.fillStyle(N.ink, 1);
-        g.fillRect(x0 + 3, y0 + 3, 26, 26);
-        g.fillStyle(tone, 1);
-        g.fillRect(x0 + 5, y0 + 5, 22, 22);
+        const pool = on(24, 28, 32, 40);
+        g.fillStyle(N.water, 0.85);
+        g.fillRect(snap(pool.x - 3), snap(pool.y), 7, 2);
+        dot(pool.x - 2 + ((time / 200) % 4), pool.y, 1, N.waterLight, 0.9);
         break;
       }
-      case "post": {
-        // the yard pump
-        shadow(26);
-        const mended = state === "mended";
-        g.fillStyle(N.ink, 1);
-        g.fillRect(cx + 4, bottom - 14, 16, 10);
-        g.fillStyle(mended ? N.water : 0x3a342f, 1);
-        g.fillRect(cx + 6, bottom - 12, 12, 6);
-        g.fillStyle(N.ink, 1);
-        g.fillRoundedRect(cx - 7, y0 + 3, 11, 26, 3);
-        g.fillStyle(tone, 1);
-        g.fillRoundedRect(cx - 6, y0 + 4, 9, 24, 2);
-        g.fillStyle(toneDark, 1);
-        g.fillRect(cx + 3, y0 + 13, 7, 4);
-        const pump = mended ? Math.sin(time / 500) * 0.35 : 0.9;
-        g.lineStyle(3, N.ink, 1);
-        g.lineBetween(cx - 2, y0 + 6, cx - 2 - Math.cos(pump) * 13, y0 + 6 + Math.sin(pump) * 13 - 4);
-        if (mended) {
-          g.fillStyle(N.waterLight, 0.9);
-          const u = (time / 380) % 1;
-          g.fillRect(cx + 9, y0 + 17 + u * 5, 1.6, 4);
+      case "drain": {
+        if (state === "empty") break;
+        // something down there catches the light now and then
+        const tw = Math.max(0, Math.sin(time / 520 + 1));
+        dot(at.x + 2, at.y + 1, 2, 0xe7c35a, tw * tw * 0.95);
+        break;
+      }
+      case "wheel": {
+        if (state !== "turning" || since < 900) break;
+        // water thrown off the paddles where they leave the race
+        for (let i = 0; i < 6; i++) {
+          const u = (time / 520 + i / 6) % 1;
+          dot(at.x + 24 + i * 3 + u * 5, at.y + 36 - Math.sin(u * Math.PI) * 9, 1, N.waterLight, (1 - u) * 0.9);
         }
         break;
       }
-      case "heap": {
-        shadow(28);
-        const taken = state === "taken";
-        const bits: [number, number, number, number, number][] = [[-10, -6, 12, 7, toneDark], [0, -10, 11, 8, tone], [-4, -14, 9, 6, 0x7a5a45], [5, -5, 8, 5, toneDark], [-12, -11, 6, 5, 0x7a5a45]];
-        for (const [bx, by, bw, bh, col] of taken ? bits.slice(0, 3) : bits) {
-          g.fillStyle(N.ink, 1);
-          g.fillRect(cx + bx - 1, bottom - 6 + by - 1, bw + 2, bh + 2);
-          g.fillStyle(taken ? 0x7a5a45 : col, 1);
-          g.fillRect(cx + bx, bottom - 6 + by, bw, bh);
+      case "millstone": {
+        const turning = (state === "turning" || state === "tuned") && since > 1300;
+        if (turning) {
+          // flour hangs in the air around stones that are turning
+          for (let i = 0; i < 7; i++) {
+            const u = (time / 2600 + i / 7) % 1;
+            dot(at.x - 22 + ((i * 17) % 44) + Math.sin(time / 700 + i) * 2, at.y - 14 - u * 26, 1, 0xf2ead6, Math.sin(u * Math.PI) * 0.75);
+          }
+          // the runner stone shudders a hair as it goes round
+          const art = this.objArt.get(o.id);
+          if (art) art.y += Math.floor(time / 140) % 2 ? 0.5 : 0;
         }
-        if (!taken) {
-          g.fillStyle(N.ink, 1);
-          g.fillCircle(cx + 3, bottom - 20, 5);
-          g.fillStyle(0xc9b06a, 1);
-          g.fillCircle(cx + 3, bottom - 20, 4);
-          g.fillStyle(N.ink, 1);
-          g.fillCircle(cx + 3, bottom - 20, 1.3);
+        if (state === "tuned") {
+          g.lineStyle(1, N.teal, 0.5 + Math.sin(time / 420) * 0.25);
+          g.strokeEllipse(at.x, at.y - 30, 46, 16);
         }
         break;
       }
-      case "disc": {
-        shadow(30);
-        for (const [dx, dy] of [[-6, -2], [7, -1], [0, -11]] as [number, number][]) {
-          g.fillStyle(N.ink, 1);
-          g.fillCircle(cx + dx, cy + dy + 2, 9);
-          g.fillStyle(tone, 1);
-          g.fillCircle(cx + dx, cy + dy + 2, 8);
-          g.lineStyle(1, toneDark, 1);
-          g.strokeCircle(cx + dx, cy + dy + 2, 5);
-        }
-        break;
-      }
-      case "box": {
-        if (special === "oven") {
-          this.drawOven(g, cx, bottom, state, time);
-          break;
-        }
-        if (special === "sack") {
-          const taken = state === "taken";
-          shadow(26);
-          g.fillStyle(N.ink, 1);
-          g.fillEllipse(cx, bottom - 15, 25, taken ? 22 : 27);
-          g.fillStyle(tone, 1);
-          g.fillEllipse(cx, bottom - 15, 22.5, taken ? 19.5 : 24.5);
-          g.fillStyle(toneDark, 1);
-          g.fillEllipse(cx + 3.5, bottom - 12, 12, taken ? 11 : 15);
-          if (taken) {
-            // open, and a good deal lighter
-            g.fillStyle(N.ink, 1);
-            g.fillEllipse(cx, bottom - 23, 15, 7);
-            g.fillStyle(0xd9b45a, 1);
-            g.fillEllipse(cx, bottom - 22.5, 12, 4.5);
-          } else {
-            g.fillStyle(N.ink, 1);
-            g.fillRect(cx - 4.5, bottom - 33, 9, 7);
-            g.fillStyle(tone, 1);
-            g.fillRect(cx - 3.5, bottom - 32, 7, 5);
-            g.fillStyle(0x7a5a45, 1);
-            g.fillRect(cx - 4.5, bottom - 28, 9, 1.6);
-          }
-          break;
-        }
-        const bw = w * TILE - 8, bh = special === "bench" ? 20 : 22;
-        const bx = cx - bw / 2, by = bottom - bh - 5;
-        shadow(bw + 4);
-        g.fillStyle(N.ink, 1);
-        g.fillRoundedRect(bx - 1, by - 1, bw + 2, bh + 2, 3);
-        g.fillStyle(toneDark, 1);
-        g.fillRoundedRect(bx, by, bw, bh, 2);
-        g.fillStyle(tone, 1);
-        g.fillRoundedRect(bx, by, bw, 9, 2);
-        if (o.look.tone === "cloth") {
-          g.fillStyle(toneDark, 1);
-          g.fillRect(cx - 4, by - 3, 8, 4);
-        }
-        if (special === "bench") {
-          g.fillStyle(N.metal, 1);
-          g.fillRect(bx + 6, by + 2, 12, 2);
-          g.fillRect(bx + 24, by + 3, 3, 5);
-          g.fillStyle(0xc9b06a, 1);
-          g.fillCircle(bx + 40, by + 4, 3);
-          g.fillStyle(N.ink, 1);
-          g.fillRect(bx + 3, by + bh, 3, 5);
-          g.fillRect(bx + bw - 6, by + bh, 3, 5);
-          if (state === "read") {
-            // the ledger, with what the lantern found written across it
-            g.fillStyle(0xe9e1d0, 1);
-            g.fillRect(bx + 28, by + 1.5, 13, 6.5);
-            g.lineStyle(1, N.violet, 0.95);
-            for (let i = 0; i < 3; i++) g.lineBetween(bx + 30, by + 3 + i * 2, bx + 39 - (i % 2) * 3, by + 3 + i * 2);
-          }
-          if (state === "used") {
-            // a lens stand, left out where it was used
-            g.fillStyle(N.ink, 1);
-            g.fillCircle(bx + bw - 13, by - 3, 5.5);
-            g.fillStyle(N.violet, 0.75 + Math.sin(time / 300) * 0.15);
-            g.fillCircle(bx + bw - 13, by - 3, 4);
-            g.fillStyle(N.ink, 1);
-            g.fillRect(bx + bw - 14, by + 2, 2, 3);
-          }
-        }
-        if (state === "lantern") {
-          const ly = by - 11;
-          g.fillStyle(N.amber, 0.16 + Math.sin(time / 90) * 0.04);
-          g.fillCircle(cx, ly + 5, 11);
-          g.fillStyle(N.ink, 1);
-          g.fillRect(cx - 4, ly, 8, 11);
-          g.fillRect(cx - 2, ly - 3, 4, 3);
-          g.fillStyle(N.amber, 0.85 + Math.sin(time / 70) * 0.15);
-          g.fillRect(cx - 2.5, ly + 2, 5, 7);
-        }
+      case "chime": {
+        if (state !== "tuned") break;
+        const tw = Math.max(0, Math.sin(time / 380));
+        dot(at.x - 2, at.y - 12, 1, 0xfff3c8, tw * tw);
         break;
       }
       default:

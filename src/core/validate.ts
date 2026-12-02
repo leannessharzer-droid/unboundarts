@@ -2,7 +2,7 @@
 // It runs in the tests, so a bad piece of content fails loudly before it ever reaches a build.
 import type { Cond, Effect } from "./schema";
 import type { Pack } from "./content";
-import { LEGEND, canReach, zoneSize } from "./grid";
+import { LEGEND, canReach, exitAt, zoneSize } from "./grid";
 import { callSolvable } from "./puzzles/call";
 import { grindSolvable } from "./puzzles/grind";
 import { mendSolvable } from "./puzzles/mend";
@@ -143,13 +143,21 @@ export function validatePack(pack: Pack): Problem[] {
       for (const ch of row) if (!LEGEND[ch]) bad(zone.id, `row ${i} uses unknown tile "${ch}"`);
     });
     for (const [id, at] of Object.entries(zone.spawns)) {
-      const ch = zone.rows[at[1]]?.[at[0]];
+      const col = Math.floor(at[0]), row = Math.floor(at[1]);
+      const ch = zone.rows[row]?.[col];
       if (!ch || !LEGEND[ch]?.walk) bad(zone.id, `spawn ${id} is not on walkable ground`);
+      if (exitAt(zone, col, row)) bad(zone.id, `spawn ${id} stands in a way out, so arriving there would send the player straight back`);
     }
-    for (const d of zone.dynamicTiles ?? []) {
-      conds(zone.id, d.when);
-      if (!LEGEND[d.as]) bad(zone.id, `dynamic tile uses unknown tile "${d.as}"`);
+    for (const exit of zone.exits ?? []) {
+      const where = `${zone.id}/${exit.id}`;
+      conds(where, exit.when);
+      const [w, h] = exit.size ?? [1, 1];
+      if (exit.at[0] < 0 || exit.at[1] < 0 || exit.at[0] + w > width || exit.at[1] + h > zone.rows.length) bad(where, "a way out lies off the map");
+      const target = pack.zones.get(exit.to.zone);
+      if (!target) bad(where, `unknown zone ${exit.to.zone}`);
+      else if (!target.spawns[exit.to.spawn]) bad(where, `unknown spawn ${exit.to.zone}/${exit.to.spawn}`);
     }
+    for (const sc of zone.scenery ?? []) conds(`${zone.id} scenery ${sc.art}`, sc.when);
     for (const a of zone.areas ?? []) effects(`${zone.id}/${a.id}`, a.onEnter);
     if (zone.raceFlag) flagsRead.add(zone.raceFlag);
     for (const cameo of zone.cameos ?? []) {
@@ -312,7 +320,7 @@ export function validatePack(pack: Pack): Problem[] {
       bad(zone.id, "a zone needs at least one spawn");
       continue;
     }
-    if (!canReach(o, zone, open, pack, [from[0], from[1]])) bad(o.id, "the player can never get close enough to use this");
+    if (!canReach(o, zone, open, pack, [Math.floor(from[0]), Math.floor(from[1])])) bad(o.id, "the player can never get close enough to use this");
   }
   // Applying nothing must not throw. A cheap check that the pack is at least self consistent.
   applyEffects(newGame(pack), pack, []);

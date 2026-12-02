@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { loadPack } from "../src/core/content";
 import { runBot } from "../src/core/bot";
+import { tileWalkable } from "../src/core/grid";
 import { deserialize, SaveError, serialize } from "../src/core/save";
 import { applyEffects, newGame } from "../src/core/state";
 import { playLogText, summarize } from "../src/core/playlog";
@@ -45,6 +46,29 @@ describe("saving", () => {
     expect(back.caps.has("cap.gone")).toBe(false);
     expect(back.discovered).not.toContain("disc.gone");
     expect(back.zone).toBe(pack.raw.start.zone);
+  });
+
+  it("a save from an older map never leaves the player inside a wall", () => {
+    // Build 0.2.1 let the player stand on the mill floor at 8.5, 7.5 of the road map. That is solid building now.
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ setFlag: "mill.sluice.mended" }]);
+    const file = JSON.parse(serialize(s, BUILD, when));
+    file.state.x = 8.5 * 32;
+    file.state.y = 7.5 * 32;
+    const back = deserialize(JSON.stringify(file), pack);
+    const road = pack.zones.get(back.zone)!;
+    expect(tileWalkable(road, back, Math.floor(back.x / 32), Math.floor(back.y / 32))).toBe(true);
+    expect([back.x / 32, back.y / 32]).toEqual([8.5, 10.5]); // the nearest named spot: the mill doorstep
+    // standing in the doorway itself would send the player through it the moment the game starts
+    file.state.x = 8.5 * 32;
+    file.state.y = 9.5 * 32;
+    const again = deserialize(JSON.stringify(file), pack);
+    expect(again.y / 32).toBe(10.5);
+    // a spot that is still good is left alone
+    file.state.x = 5.2 * 32;
+    file.state.y = 14.1 * 32;
+    const same = deserialize(JSON.stringify(file), pack);
+    expect([same.x, same.y]).toEqual([file.state.x, file.state.y]);
   });
 
   it("refuses nonsense politely", () => {

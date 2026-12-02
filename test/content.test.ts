@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { createHash } from "node:crypto";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
 import { loadPack, nameVars } from "../src/core/content";
@@ -48,6 +49,45 @@ describe("content pack", () => {
     expect(sheets.player, "the player has a sheet").toBeDefined();
     for (const dir of ["south", "west", "north", "east"]) expect(sheets.player!.anims[`walk.${dir}`], `the player cannot walk ${dir}`).toBeDefined();
     for (const d of pack.dialogues.values()) if (d.portrait) expect(art.has(`portrait_${d.portrait}.png`), `no face for ${d.portrait}`).toBe(true);
+  });
+
+  it("has a picture for every thing, in every state it can be in, and for every piece of scenery", () => {
+    const table = JSON.parse(readFileSync("src/assets/world/world.json", "utf8")) as { ground: string[]; frames: Record<string, number[]>; anims: Record<string, { frames: number }> };
+    const drawn = (name: string) => table.frames[name] !== undefined || table.anims[name] !== undefined;
+    for (const o of pack.objects.values()) {
+      if (o.look.shape === "npc") {
+        expect(o.look.sprite, `${o.id} is a person and needs a character sheet`).toBeDefined();
+        continue;
+      }
+      // the one thing allowed no picture of its own is a door painted on a building that is scenery
+      if (!o.look.art) {
+        expect(o.look.special, `${o.id} has no picture`).toBe("door");
+        continue;
+      }
+      const states = ["", ...(o.states ?? []).map((st) => st.state ?? "")];
+      const some = states.some((st) => drawn(st ? `${o.look.art}@${st}` : o.look.art!) || drawn(o.look.art!));
+      expect(some, `${o.id}: nothing is drawn for "${o.look.art}"`).toBe(true);
+      // a thing that is always visible must have something to show in its first state
+      if (o.look.special !== "door") expect(drawn(o.look.art) || states.every((st) => st && drawn(`${o.look.art}@${st}`)), `${o.id}: "${o.look.art}" has no picture before anything happens`).toBe(true);
+    }
+    for (const z of pack.zones.values()) for (const sc of z.scenery ?? []) expect(drawn(sc.art), `${z.id}: no scenery picture "${sc.art}"`).toBe(true);
+    // every moving picture has all its frames
+    for (const [name, a] of Object.entries(table.anims)) for (let i = 0; i < a.frames; i++) expect(table.frames[`${name}#${i}`], `${name} frame ${i}`).toBeDefined();
+    // the ground sets the painter asks for by name
+    for (const set of ["path", "yard", "water", "ditch", "floor", "earth"]) expect(table.ground, `ground set ${set}`).toContain(set);
+    for (const name of ["tree", "tree2", "bread"]) expect(drawn(name), name).toBe(true);
+  });
+
+  it("keeps the baked art in step with its sources", () => {
+    // tools/bake_art.py writes src/assets/world from art/world and stamps it with a fingerprint of everything it read.
+    // If this fails, a picture or the tool changed and nobody ran: python3 tools/bake_art.py
+    const h = createHash("sha256");
+    const names = readdirSync("art/world").filter((n) => n.endsWith(".png") || n.endsWith(".json")).sort();
+    for (const path of ["tools/bake_art.py", ...names.map((n) => join("art/world", n))]) {
+      h.update(Buffer.concat([Buffer.from(path.split("/").pop()!), Buffer.from([0])]));
+      h.update(readFileSync(path));
+    }
+    expect(JSON.parse(readFileSync("src/assets/world/world.json", "utf8")).sources).toBe(h.digest("hex"));
   });
 
   it("gives chosen names a capital at the start of a sentence", () => {

@@ -8,6 +8,7 @@ import { Input, type Btn } from "./input";
 import { OverlayScene } from "./scenes/OverlayScene";
 import { WorldScene } from "./scenes/WorldScene";
 import { Session } from "./session";
+import { makeKit } from "./testkit";
 
 const input = new Input();
 const sound = new Sound();
@@ -67,4 +68,4 @@ async function start(): Promise<void> {
 void start();
 
 // A small window into the game for the automated playthrough tests.
-(window as any).__toy = { session, world, overlay, ui };
+(window as any).__toy = { session, world, overlay, ui, kit: makeKit(session) };

@@ -5,7 +5,7 @@ import type { Pack } from "./content";
 import { reachableTiles, withinReach } from "./grid";
 import { seeded } from "./puzzles/mend";
 import { actionsFor, beginAction, finishAction, finishDialogueChoice, finishDialogueNode, finishItemUse, itemUses, pickDialogueNode, type Action } from "./resolver";
-import { applyEffects, placeAt, TILE, type GameEvent, type GameState } from "./state";
+import { allHold, applyEffects, placeAt, TILE, type GameEvent, type GameState } from "./state";
 
 export interface BotResult {
   ended: boolean;
@@ -43,6 +43,15 @@ function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string
     for (const a of acts) {
       moves.push({ label: `${a.rule.id}@${o.id}`, run: () => doAction(s, pack, a, done, rnd) });
     }
+  }
+  // ways out the player can simply walk into
+  const zone = pack.zones.get(s.zone)!;
+  for (const exit of zone.exits ?? []) {
+    if (!allHold(s, exit.when)) continue;
+    const [w, h] = exit.size ?? [1, 1];
+    let reachable = false;
+    for (let r = exit.at[1]; r < exit.at[1] + h; r++) for (let c = exit.at[0]; c < exit.at[0] + w; c++) if (tiles.has(`${c},${r}`)) reachable = true;
+    if (reachable) moves.push({ label: `exit:${zone.id}/${exit.id}`, run: () => placeAt(s, pack, exit.to.zone, exit.to.spawn) });
   }
   for (const itemId of s.items.keys()) {
     for (const use of itemUses(s, pack, itemId)) {

@@ -2,21 +2,23 @@
 
 Every feature in the game has a row here. A feature with no row is not finished. Each row answers four questions: what the player does, what they get for it, what is saved and how it was tested.
 
-**Build:** 0.2.1, Proof 1B, the mill: second attempt. **Date:** 2026-12-02.
+**Build:** 0.3.0, Proof 3, the art in the playable toy. **Date:** 2026-12-02.
 
 **Where the tests are**
 
-- **Unit** means `npm test`: 54 tests of the rules with no screen involved.
+- **Unit** means `npm test`: 59 tests of the rules and the content with no screen involved.
 - **Bots** means the curious bot players in `test/bot.test.ts`: 300 random players must all reach the end.
 - **Laptop run** means `test/e2e/playthrough.mjs`: the whole toy played in real Chrome with real key presses and mouse drags.
 - **Phone run** means `test/e2e/phone.mjs`: a Pixel sized touch screen held sideways, no keyboard.
 - **Extras** means `test/e2e/extras.mjs`: accidents, saves, gamepad, sound levels and window sizes.
+- **Tour** means `test/e2e/tour.mjs`: pictures of set places in the real game, for looking at the art.
 
 ## 1. Moving and doing
 
 | | Feature | What the player does | The reward | What gets saved | How it was tested |
 |---|---|---|---|---|---|
-| 🚶 | Walking | Walks with arrows, WASD, a thumb on the screen or a gamepad stick. Slides along walls instead of sticking. | Getting around feels smooth. | Position and facing. | Unit (walls, sliding). Laptop run walks the whole route. Phone run walks by touch stick. Extras walks by simulated gamepad. |
+| 🚶 | Walking | Walks with arrows, WASD, a thumb on the screen or a gamepad stick. Slides along walls instead of sticking. | Getting around feels smooth. | Position and facing. | Unit (walls, sliding). Laptop run walks the whole route, asking the game for the way to each thing. Phone run walks by touch stick. Extras walks by simulated gamepad. |
+| 🚪 | Ways in and out | Walks at an open door or doorway. No button. | A short fade and the next place: the mill's inside from its door, the yard from the inside. Arriving never lands in a doorway, so nobody bounces back. A barred door is just a wall. | Which place you are in. | Unit (barred until the sluice is mended, then a way in and a way back out). Laptop run walks in and out five times. Bots use every way out. |
 | 🎯 | Target and prompt | Walks near a thing. The nearest one in reach, favouring what they face, gets a marker and a prompt naming the action. | Always clear what the Use button will do. | Nothing. | Laptop run checks the prompt before every action. |
 | 👀 | Look | Presses Look (or Use when looking is all there is). | A line or two about the thing. The words change as the world changes. | Flags, when a look reveals something. | Unit. Laptop run. |
 | 🖐️ | Take | Uses a thing that holds an item. | The item, a notice and often a discovery. | Items and a flag so it cannot be taken twice. | Unit (granted once). Laptop run. Bots. |
@@ -43,15 +45,19 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | | Feature | What the player does | The reward | What gets saved | How it was tested |
 |---|---|---|---|---|---|
 | 🔗 | One chain | Follows what they want next. | Every reward is the key to the next want: a mill, flour, bread, a lesson, a friend, a lens, a deed. No reward is only decoration. | Flags and items. | Unit ("the chain"). Laptop run plays it in order. Bots prove any order of trying things still reaches the end. |
-| 🏚️ | The mill becomes yours | Mends the sluice, grinds, fits the lens at the bench and reads the deed. | The wheel turns, the stones turn, the bench gets used and a sign with the name you chose hangs by the door under a lit lamp. | Flags. | Laptop run. Screenshots reviewed. |
+| 🏚️ | The mill becomes yours | Mends the sluice, grinds, fits the lens at the bench and reads the deed. | The wheel turns, the door stands open, the stones turn, the bench keeps its lens stand and a sign with the name you chose painted on it hangs over the door. | Flags. | Laptop run checks each change by the picture shown. Tour. |
 | 🦝 | The thief | Lifts the lantern off the crate. | A thrum darts out, takes the lens and vanishes into a gap in the wall. Two eyes watch from the gap afterward and follow you. | One flag. | Laptop run checks it is seen and not only described. |
 | 🍞 | Bread | Brings flour to Hesper once her oven shuts and her pump runs. | Two loaves. The oven stays lit and smoking for the rest of the game. One loaf pays Tam, one tempts the thrum. | A flag and items. | Unit. Laptop run. |
 | 🐕 | A friend who follows | Nothing. After it is called out, the thrum follows. | It trots beside your path, runs ahead to any gap it can enter and waits there. | Nothing extra. It follows from one flag, so it is there after a reload. | Laptop run (follows, waits at gaps, still there after a reload, gone in a new game). |
-| 💧 | The mill wakes | Mends the sluice lever. | Water runs down the race, the wheel turns, the door bar drops and a stranger arrives in the yard. | One flag. Everything else follows from it. | Unit (door shut until mended). Laptop run. |
-| 🕳️ | The cellar | Tunes the millstone, then climbs down the hatch. | A second small map in the dark. | Which map you are on. | Laptop run (down and back up). |
+| 💧 | The mill wakes | Mends the sluice lever. | The lever stands up, water runs the length of the race tile by tile, the wheel starts turning and throws spray, the door swings open and a stranger arrives in the yard. | One flag. Everything else follows from it. | Unit (door shut until mended). Laptop run checks the race filled to its end, the wheel frames change and the door shows open. |
+| 🏠 | Inside the mill | Walks in through the open door. | A room of its own: plank floor, stone walls, a window with daylight, the stones, the sack, your bench, a crate and barrels. | Which place you are in. | Unit (everything inside can be reached from the door). Laptop run. Tour. |
+| 🕳️ | The cellar | Tunes the millstone, then climbs down the hatch. | A small dark room of earth and old stone. The ladder brings you back up inside the mill. | Which place you are in. | Laptop run (down and back up, twice). Tour. |
 | 🌙 | Dark and light | Carries the lantern indoors and underground. | A pool of light around the player. | Nothing extra. | Screenshots reviewed. |
 | 🏷️ | Names that move aside | Stands in front of a thing. | Its name slides above it instead of sitting on top of the player. Where things stand side by side, only the one about to be used shows its name. | Nothing. | Screenshots reviewed at laptop and phone size. |
 | 🧍 | People and the player as pixel art | Walks around. | Hesper, Tam and the player are drawn sprites. The player walks in four directions. People turn to look at you when you are close. Everything sorts by where it stands, so you can walk behind and in front of things. | Nothing. | Unit (art exists for every sprite and face the content names). Screenshots reviewed. |
+| 🌍 | The world as pixel art | Walks around. | Grass, path, flagstones, water, plank floor and earth, blending at every edge. Trees, the mill, the Waylodge and every thing drawn. | Nothing. | Unit (a picture for every thing in every state and for all scenery; the bake matches its sources). Laptop run checks pictures by name at each step. Tour. |
+| 🔁 | Changed looks | Changes the world. | Things show what happened to them: the oven broken, shut, then lit and smoking. The crate bare once the lantern is gone. The heap picked over. The sack open. The lever loose, then upright. Marks turned to violet letters. Hesper's ledger with violet lines. | Nothing extra. Looks follow from flags. | Laptop run checks each one by the picture shown. |
+| 🔥 | Things that move | Watches. | The wheel turns, water glints on the stream and runs down the race, the oven fire flickers and smokes, the pump runs into its trough, flour hangs over the turning stones, the tuned chime glints, eyes in a gap follow you and a coin glints in the drain until it is taken. | Nothing. | Laptop run (the wheel shows different frames a moment apart). Tour. |
 
 ## 4. Never lost
 
@@ -74,7 +80,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🔁 | Start over | Chooses it in the Menu and confirms. On the title screen, New game asks twice when a save exists. | A clean new game. No way to wipe a save with one slip. | The old save is replaced. | Laptop run (both routes). Extras. |
 | ⛶ | Full screen | Presses "Full screen on or off" in the Menu. On a phone it happens by itself on the first tap. | More room. On a phone the screen also holds sideways when the browser allows it. | Nothing. | Phone run (full screen after the first tap). Extras (the button never breaks play, allowed or not). |
 | 🪶 | Easier hands on work | Ticks it in the Menu. | Parts turn themselves the right way and snap from further away. Notes are easier to hold. The good band for grinding is wider and the thrum is easier to please. | The setting. | Unit (assist proofs). Extras (parts dropped nearby and unturned still seat, the grinding band is wider). |
-| 📝 | Play log and end card | Finishes the toy, answers six quick questions and presses Copy. Nothing is outlined when the card opens, so nothing looks picked until it is. A picked answer is filled and ticked. A blank question is pointed out before the log is copied. | Text to paste to Claude: answers, minutes played, hints used, how soon each new power was first used and on how many things, how long each hands on screen took and which answers were picked in talk. A blank answer is written as "No answer". | The log, inside the save. | Unit (first use of each power). Laptop run reads the copied text line by line. Phone run (card fits and scrolls by finger). Extras (no outline at open, blank marked, second press sends it with the gap named). |
+| 📝 | Play log and end card | Finishes the toy, answers six quick questions about how it looked and ran (Playtest 3) and presses Copy. Nothing is outlined when the card opens, so nothing looks picked until it is. A picked answer is filled and ticked. A blank question is pointed out before the log is copied. | Text to paste to Claude: answers, minutes played, hints used, how soon each new power was first used and on how many things, how long each hands on screen took and which answers were picked in talk. A blank answer is written as "No answer". | The log, inside the save. | Unit (first use of each power). Laptop run reads the copied text line by line. Phone run (card fits and scrolls by finger). Extras (no outline at open, blank marked, second press sends it with the gap named). |
 
 ## 6. Devices
 
@@ -83,7 +89,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | ⌨️ | Keyboard and mouse | Plays with keys. Uses the mouse for menus and hands on work. | Everything is reachable both ways. | Nothing. | Laptop run. Extras (Space after a mouse click does one thing only). |
 | 📱 | Touch | Thumb stick on the left, Use and Look buttons on the right, taps for everything else. | The whole toy plays on a phone held sideways. Held upright, it asks to be turned. | Nothing. | Phone run. |
 | 🎮 | Gamepad | Stick and buttons. | Walks, uses, opens and closes menus. | Nothing. | Extras, with a simulated gamepad only. No real gamepad has been tried. The help line on the grinding screen names the keyboard, not the gamepad. |
-| 🔊 | Sound | Hears soft tones for actions, a hum from things with a note, a rumble once the mill runs, the stones while grinding, the thrum's note and its small claws. | Feedback for every action. Tune and humming can be done by ear. | Volume. | Extras renders every sound through the game's own code and measures it: all can be heard, none clip, the big moment is louder than a menu tick. Nobody has listened to it yet. |
+| 🔊 | Sound | Hears soft tones for actions, a latch when a door is used, a hum from things with a note, a rumble near whatever is turning (the wheel outside, the stones inside), the stones while grinding, the thrum's note and its small claws. | Feedback for every action. Tune and humming can be done by ear. | Volume. | Extras renders every sound through the game's own code and measures it: all can be heard, none clip, the big moment is louder than a menu tick. Nobody has listened to it yet. |
 | 🖥️ | Any window size | Resizes the window or turns the phone. | The picture keeps its shape and fills the window one way. | Nothing. | Extras (four sizes). |
 
 ## Not in the toy
@@ -92,9 +98,8 @@ These are planned and deliberately absent. The master plan says when each arrive
 
 | | Missing | Why it is missing | When |
 |---|---|---|---|
-| 🎨 | Art for the world | The people, the player and the thrum are pixel art now. The ground, buildings and things are still plain shapes. The style has not passed its test yet. | Proof 2, then M0 |
 | 🎵 | Music and recorded sound | No sound source has been tested. The toy has no music and no background sound, which is a known reason it can feel cold. | Before M1 |
-| 🫁 | People who breathe and gesture | The generated idle animation came out a different size from the standing pose, so it was left out. People bob a little instead. | With the art test |
+| 🫁 | People who breathe and gesture | The generated idle animation came out a different size from the standing pose, so it was left out. People bob a little instead. | M0 |
 | ⚔️ | Combat, wild creatures, professions, crafting, the other ten Arts | The toy asks one question only. | M0 onward |
 | 🗺️ | A world map and travel | One place does not need one. | M0 |
 | 🌍 | Other languages | The words are ready for it. No translation exists. | Later |

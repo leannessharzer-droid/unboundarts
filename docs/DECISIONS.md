@@ -45,6 +45,12 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D37 | 2026-12-02 | Play time estimates for Leanne are half of what the content suggests. | Both playtests took her under 10 minutes. The second was estimated at 20 to 25. | Cheap. | ✅ |
 | D38 | 2026-12-02 | The art style is chosen: PixelLab pixel art with dark outlines and earthy colours. People on a 40 pixel canvas, ground from standard top down tilesets chained on one grass tile, buildings drawn as front views, things as map objects sized to the people. | Proof 2 look test. Leanne answered that the people and the world belong together, that she loves the look and that nothing is off. | Costly once M0 art is made in it. | ✅ |
 | D39 | 2026-12-02 | New art is judged in pictures built from the real map before any of it is wired into the game. | Proof 2 cost 19 credits and about an hour. Eight of nineteen pictures were thrown away, which would have been wasted wiring. | Cheap. `tools/mock_scene.py` builds a picture from a scene file. | ✅ |
+| D40 | 2026-12-02 | Art reaches the game one way only: source pictures in `art/world`, then `tools/bake_art.py`, then two sheets and a table the game reads. A test refuses a bake made from anything but the current sources and the current tool. | Hand fixes to a sheet would be lost at the next bake. Fixes live in the tool, where they run every time. | Cheap. The tool is one file. | ✅ |
+| D41 | 2026-12-02 | Content names a picture by what the thing is. A state picks `name@state` when it exists, the plain name when not. A moving picture is a list of frames played by the clock. | A new state needs one new picture and no code. A thing with no special look in a state simply keeps its usual one. | Cheap. | ✅ |
+| D42 | 2026-12-02 | Buildings are solid pictures on the outside map. Their insides are their own small places, reached by walking into the door. A way out is part of the map, not a thing to press a button on. | The drawn mill is narrower than the old map mill (O8). Insides as their own places also mean an inside can be any size and any look. | Medium. Each building needs its own room map. | ✅ |
+| D43 | 2026-12-02 | Small things that must read exactly (a hole at the foot of a wall, letters revealed by the lantern, a lever) are drawn pixel by pixel in the bake. Big things come from PixelLab. | The generator blurred the lever and could not be asked for a wall hole that lines up with a wall. Four of seventeen Proof 3 pictures were thrown away. | Cheap. | ✅ |
+| D44 | 2026-12-02 | A save whose spot is now inside a wall, a thing or a doorway is moved to the nearest named spot of the same place when it loads. | Maps will keep changing between builds. A player must never load into a wall. | Cheap. | ✅ |
+| D45 | 2026-12-02 | The end card's questions belong to the playtest, not to the game. Each build asks what its own proof needs. | Playtest 3 asks about art in play, not about the chain. | Cheap. The questions are a list of string keys. | ✅ |
 
 ## Still open
 
@@ -56,5 +62,5 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | O4 | Should the play link be locked with a password? | Leanne's call |
 | O5 | When does music and background sound get its own test? Playtest 2 passed without either, so it did not block the fun. | Before M0 |
 | O7 | Closed 2026-12-02: Leanne set a cap of 150 credits for Proof 2. 19 were spent. | Done |
-| O8 | The drawn mill is five squares wide and the map's mill is eight. Which one changes? | Proof 3 |
-| O6 | Is the thrum the right size? It is as big as a large cat next to the people and the words call it small. | Proof 2 |
+| O8 | Closed 2026-12-02 by D42: the map changed. The mill is a solid building and its inside is its own place. | Done |
+| O6 | Is the thrum the right size? It is as big as a large cat next to the people and the words call it small. Leanne said nothing was off in Proof 2. | Playtest 3 |

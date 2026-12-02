@@ -75,7 +75,7 @@ export class Sound {
   }
 
   /** Short named sounds. Kept soft on purpose. */
-  play(name: "tick" | "take" | "snap" | "turn" | "wrong" | "pull" | "mended" | "locked" | "discovery" | "unlock" | "open" | "step_away" | "page" | "skitter" | "chirp"): void {
+  play(name: "tick" | "take" | "snap" | "turn" | "wrong" | "pull" | "mended" | "locked" | "discovery" | "unlock" | "open" | "step_away" | "page" | "skitter" | "chirp" | "door"): void {
     switch (name) {
       case "tick": this.note(660, 0, 0.08, 0.05, "sine"); break;
       case "page": this.note(520, 0, 0.07, 0.035, "sine"); break;
@@ -91,6 +91,7 @@ export class Sound {
       case "unlock": [392, 523, 659, 784, 1047].forEach((f, i) => this.note(f, i * 0.11, 0.7, 0.075)); this.note(196, 0, 1.2, 0.05, "sine"); break;
       case "skitter": [1568, 1319, 1760, 1397].forEach((f, i) => this.note(f, i * 0.05, 0.06, 0.05, "square")); break; // small claws, in a hurry
       case "chirp": this.note(392, 0, 0.16, 0.07, "sine"); this.note(587, 0.1, 0.22, 0.07, "sine"); break; // the thrum, pleased
+      case "door": this.note(147, 0, 0.08, 0.05, "square"); this.note(98, 0.05, 0.16, 0.05, "sine"); break; // a latch, then the weight of the door
       case "open": this.note(110, 0, 0.5, 0.09, "sawtooth"); this.note(82, 0.15, 0.7, 0.08, "sawtooth"); break;
     }
   }

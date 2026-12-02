@@ -2,13 +2,13 @@
 
 An open ended magical RPG by Oakroot Studio. You are Unbound: guild members swear to one Art and lose sight of the rest. You never swore, so you can learn them all.
 
-This repository holds the real game, built in stages. Right now it holds **Proof 1B: the mill, second attempt**.
+This repository holds the real game, built in stages. Right now it holds **Proof 3: the art in the playable toy**.
 
 ## Play it
 
 **https://unbound-arts-play.netlify.app**
 
-Works in Chrome on a laptop (keyboard and mouse) and on a phone held sideways (touch). About 20 to 25 minutes. Your progress saves by itself in that browser.
+Works in Chrome on a laptop (keyboard and mouse) and on a phone held sideways (touch). About 10 minutes. Your progress saves by itself in that browser.
 
 | | Keyboard | Phone | Gamepad |
 |---|---|---|---|
@@ -18,17 +18,15 @@ Works in Chrome on a laptop (keyboard and mouse) and on a phone held sideways (t
 | Bag, Arts, Discoveries, Menu | B, K, J, M or Esc | The tabs along the top | Y, LB, RB, Start |
 | Back | Esc | Close buttons | B |
 
-## What Proof 1B is for
+## What Proof 3 is for
 
-One question: **when you get a new power, do you want to go and use it?**
+One question: **does the art Leanne chose in Proof 2 work in the real game, end to end?**
 
-The first toy asked whether a second Art would send you running back to the mill. It did not. Leanne named three things that were missing: a reason to care, something new to do and a payoff she could feel. This build is the same small place rebuilt around those three, as one chain where every reward is the key to the next thing you want.
+The story is the one that passed in Proof 1B: a lantern, a mill, a loaf and a thrum. Everything around it is now drawn. The mill is a building you walk into, with a room inside and a cellar below. The wheel turns, water runs, the oven burns. Every thing shows what has happened to it.
 
-The two people, the player and the creature are pixel art. The ground, the buildings and the things are still plain shapes. It is the first room of the real game on the real foundation, not a throwaway.
+When you finish, the end card asks six quick questions about how it looked and ran and copies your answers and play log so you can paste them to Claude. How it was built is in `docs/PROOF_3_PIPELINE.md`.
 
-When you finish, the end card asks six quick questions and copies your answers and play log so you can paste them to Claude. The design is in `docs/PROOF_1B_DESIGN.md`.
-
-**Result:** Leanne played it on 2026-12-02 and it passed. Her answers and what they decided are in `docs/PLAYTESTS.md`.
+**Earlier proofs:** Proof 1B (the fun) and Proof 2 (the look) both passed on 2026-12-02. Their answers are in `docs/PLAYTESTS.md`.
 
 ## Run it yourself
 
@@ -42,8 +40,9 @@ npm run build      # makes the dist folder that goes on the play link
 
 ```
 npm run typecheck  # the code agrees with itself
-npm test           # 54 tests of the rules, the content, the art table, saving and the bot players
+npm test           # 59 tests of the rules, the content, the art tables, saving and the bot players
 npm run e2e        # three runs in real Chrome: the whole toy, a phone and the awkward corners
+python3 tools/bake_art.py   # after any change in art/world: rebuilds the world art the game loads
 ```
 
 `npm run e2e` needs the built game served on port 4173 first: `npm run build`, then `python3 -m http.server 4173 --directory dist` in a second window. To test the live play link instead, put `TOY_URL=https://unbound-arts-play.netlify.app/` in front of any one of the three runs.
@@ -53,7 +52,8 @@ npm run e2e        # three runs in real Chrome: the whole toy, a phone and the a
 | Folder | What lives there | Rule |
 |---|---|---|
 | `src/content` | The world as data: places, things, people, words, Arts, discoveries | No code. Checked every time it loads. |
-| `src/assets` | Character sheets, faces and the table that describes them | Written by `tools/pack_sprites.py`. Never edited by hand. |
+| `art/world` | World art as it came from PixelLab: ground sets, buildings and things | Kept as made. Every change happens in the bake. |
+| `src/assets` | Character sheets, faces, the baked world art and the tables that describe them | Written by `tools/pack_sprites.py` and `tools/bake_art.py`. Never edited by hand. A test fails if the bake is out of date. |
 | `src/core` | The rules: what you can do, what it unlocks, saving, hints, the bot player | No graphics. Fully tested. |
 | `src/game` | The screen: the world, the hands on interactions, input and sound | Shows what the rules decide. Decides nothing itself. |
 | `src/ui` | Menus, cards, prompts and touch controls | Plain web page elements over the game. |

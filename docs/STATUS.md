@@ -1,25 +1,25 @@
 # Status
 
-**Updated:** 2026-12-02. **Build:** 0.2.1. **Branch:** `proof-2-world-art`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-02. **Build:** 0.3.0. **Branch:** `proof-3-pipeline`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
-- **Two of the three proofs have passed in one day.** Fun (Proof 1B) and art (Proof 2).
-- **Proof 1B passed.** Leanne played it in under 10 minutes and answered Yes to wanting to use both Arts, Yes to caring about the thrum and Yes to the rewards feeling real.
-- **Proof 2 passed.** She looked at the yard and the mill in new pixel art beside the game as it is. The people and the world belong together, she loves the look and nothing is off.
-- **The play link still shows build 0.2.1**, with art for the people and plain shapes for the world. The new world art exists as pictures only.
-- **Next is Proof 3:** the same art in the playable toy.
+- **Two of the three proofs have passed.** Fun (Proof 1B) and art (Proof 2).
+- **Proof 3 is built and tested.** The whole toy is drawn in the art Leanne chose. The mill is a building you walk into, with a room inside and a cellar below. The wheel turns, water runs and the oven burns.
+- **17 more art credits were spent**, so 36 of the 150 allowed for Proofs 2 and 3.
+- **Next:** Leanne plays build 0.3.0 and answers six questions (Playtest 3). If it passes, all three proofs are done.
 
 ## Where everything lives
 
 | | What | Where |
 |---|---|---|
 | 🎮 | Play link | https://unbound-arts-play.netlify.app (Netlify site `unbound-arts-play`) |
-| 📦 | Code | Private GitHub repository `leannessharzer-droid/unboundarts`. The playable build is on branch `proof-1b-mill-heart`. The world art and its pictures are on `proof-2-world-art`. |
+| 📦 | Code | Private GitHub repository `leannessharzer-droid/unboundarts`. Build 0.3.0 is on branch `proof-3-pipeline`. Earlier proofs keep their own branches: `proof-1b-mill-heart` and `proof-2-world-art`. |
 | 📘 | Design document | `docs/design/The_Unbound_Arts_Game_Design.txt` |
 | 🗺️ | Master plan v1.1 | `docs/plan` |
 | 🔁 | Proof 1B design | `docs/PROOF_1B_DESIGN.md` |
-| 🎨 | Proof 2 art and what was learned | `docs/PROOF_2_ART.md`, with the pictures in `docs/proof2` and the art in `art/proof2` |
+| 🎨 | Proof 2 art and what was learned | `docs/PROOF_2_ART.md`, with the pictures in `docs/proof2` |
+| 🛠️ | Proof 3: how art gets into the game | `docs/PROOF_3_PIPELINE.md`. Source art in `art/world`, baked by `tools/bake_art.py` |
 | 🧾 | Decisions and features | `docs/DECISIONS.md` and `docs/FEATURE_LEDGER.md` |
 | 🧪 | Playtest questions and reports | `docs/PLAYTESTS.md` |
 
@@ -29,7 +29,7 @@
 |---|---|---|
 | ✅ | Master plan v1.1, stress tested | `docs/plan` |
 | ✅ | Repository, branch rules, build and test pipeline | `README.md` |
-| ✅ | Rules engine: Senses, verbs and tags | 54 unit tests |
+| ✅ | Rules engine: Senses, verbs and tags | 59 unit tests |
 | ✅ | Content checker that refuses dead ends and loose ends | Runs in the tests and at every load |
 | ✅ | Saving with versions, copy, load and a kept version 1 save | `test/fixtures/save.v1.json` |
 | ✅ | Bot players | 300 random players all reach the end |
@@ -42,16 +42,20 @@
 | ✅ | Keyboard, mouse and touch | Laptop run and phone run |
 | ✅ | Play log and six question end card | Laptop run reads the copied text line by line |
 | ✅ | Play link on Netlify | The laptop run and the phone run both pass against the live link |
+| ✅ | **Proof 3, the art in the playable toy** | **Built and tested.** Every thing has a picture in every state, checked by a test. The whole story, a phone and the awkward corners pass in real Chrome. Waiting for Playtest 3. |
+| ✅ | Ways in and out you walk through, insides as their own places | Unit tests and the laptop run, which walks in and out five times |
+| ✅ | Old saves never load into a wall | Unit test with the exact spot the old mill floor used |
 
 ## Waiting on Leanne
 
-**A go for Proof 3.** It is several hours of building and uses more of the art credits.
+**Playtest 3.** About 10 minutes on the laptop. The exact questions are on the end card and in `docs/PLAYTESTS.md`.
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🔧 | Proof 3: pipeline | The art from Proof 2 running in the playable toy on the play link, including what is not drawn yet: inside the mill, the cellar, the Waylodge wall and the changed looks of things. The wheel, the water and the fire move. One recorded sound, if a sound source is agreed. | Leanne says go |
+| 🧪 | Playtest 3 | Leanne plays build 0.3.0 and answers six questions | Now |
+| 🔊 | One recorded sound | The last piece of the pipeline proof. Needs a sound source agreed. | Leanne picks a source |
 | 🌱 | M0: the foundation slice | The Waylodge, a road and the mill with real art, the first three Arts, the first profession and a creature that follows and helps. | All three proofs pass |
 
 ## What Playtest 2 changed in the plan
@@ -76,12 +80,13 @@ Claude can run the game, press its buttons and measure it. Claude cannot feel it
 | 📱 | A real phone | Tested in Chrome set to a Pixel sized touch screen. A real Pixel may differ, mostly in how the address bar eats space. |
 | 🎮 | A real gamepad | Tested with a simulated one only. |
 | 🧭 | Safari and Firefox | Chrome only so far. |
-| ⏱️ | Speed on built in graphics | The toy draws a few hundred simple shapes and five small pictures a frame, which is light. Not measured on Leanne's laptop. |
-| 🖼️ | The art up close | Claude looked at every frame. The player's standing pose is borrowed from the walk and people do not breathe. The style is not final. |
+| ⏱️ | Speed on built in graphics | The road map stands about two hundred pictures, all from one sheet so they go to the graphics chip together. Light, but not measured on Leanne's laptop. Playtest 3 asks. |
+| 🖼️ | The art up close | Claude looked at every place in the real game. The player's standing pose is borrowed from the walk and people do not breathe. |
 
 ## How to pick this up in a new session
 
 1. Read `docs/design/The_Unbound_Arts_Game_Design.txt`, then the master plan, then `docs/PROOF_1B_DESIGN.md`, then this file.
 2. `npm install`, `npm test`, `npm run build`, serve `dist` on port 4173 and `npm run e2e`. Everything should pass before any change.
 3. Work on a stage branch. Update the feature ledger and the decision log in the same change as the code.
-4. New character art goes through `tools/pack_sprites.py`, which writes the sheets and the table the game reads.
+4. New character art goes through `tools/pack_sprites.py`. New world art goes into `art/world` and through `tools/bake_art.py`. Both write the sheets and tables the game reads. Never edit those by hand.
+5. `node test/e2e/tour.mjs` takes pictures of set places in the real game. Use it to look at art changes.
