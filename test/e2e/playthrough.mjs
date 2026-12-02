@@ -346,6 +346,39 @@ async function solveCallKeys(name) {
   await sleep(200);
 }
 
+/** Brew at the remedy bench with keys only: crush to a paste, scrape, pour to the marks, low heat, off at gold. */
+async function solveBrewKeys(name) {
+  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+  await sleep(300);
+  const pr = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);
+  let p = await pr();
+  // too soon to scrape: the game says so and nothing is lost
+  await page.keyboard.press("q");
+  await sleep(150);
+  assert.equal((await pr()).stage, "crush");
+  for (let i = 0; i < p.crush[0] + 1; i++) { await page.keyboard.press("Space"); await sleep(120); }
+  await shot(`brew_${name}_paste`);
+  await page.keyboard.press("q");
+  await sleep(250);
+  assert.equal((await pr()).stage, "pour");
+  // pour in short holds so the browser cannot overshoot, then tip back if it did
+  for (let i = 0; i < 60; i++) {
+    p = await pr();
+    if (p.stage !== "pour") break;
+    if (p.level > p.pour[1]) { await page.keyboard.press("q"); await sleep(120); continue; }
+    if (p.level >= p.pour[0]) { await page.keyboard.down("Space"); await sleep(16); await page.keyboard.up("Space"); await sleep(200); continue; }
+    await page.keyboard.down("Space"); await sleep(140); await page.keyboard.up("Space"); await sleep(60);
+  }
+  p = await pr();
+  assert.equal(p.stage, "heat", "the measure went in");
+  await shot(`brew_${name}_heat`);
+  // low heat: slow and forgiving
+  for (let i = 0; i < 400; i++) { p = await pr(); if (p.colour >= (p.window[0] + p.window[1]) / 2) break; await sleep(40); }
+  await shot(`brew_${name}_gold`);
+  await page.keyboard.press("Space");
+  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
+  await sleep(200);
+}
 process.on("uncaughtException", async (e) => {
   console.error("FAILED:", e.message);
   try {
@@ -621,7 +654,7 @@ assert.match(await saidText(8000), /^The thrum dives in/);
 await advance();
 s = await st();
 assert.ok(s.items["item.lens"] === 1 && s.flags.includes("lens.fetched"));
-assert.match((await ui()).lead, /workbench in your mill/);
+assert.match((await ui()).lead, /thrum is limping/, "the cut paw is the next thing to care about");
 
 console.log("14. panels and a hint");
 await page.keyboard.press("k");
@@ -661,6 +694,49 @@ await answer(2, /Wages/);
 assert.match(await saidText(), /Wages\. Because it is owed some/);
 await advance();
 assert.ok((await has("thrum.named")) && (await has("thrum.name.wages")));
+
+console.log("15b. M0: a cut paw, a herb, the Waylodge workroom and a salve brewed by hand");
+assert.match((await ui()).lead, /Wages is limping/);
+// the drain is closed to a limping thrum, and the game says why
+await goTo("obj.yard.drain");
+await use(/Send Wages in.*Yard drain/);
+assert.match(await saidText(), /Not on that paw/);
+await advance();
+await goTo("obj.yard.hesper");
+await use(/Talk/);
+assert.match(await hearAll(), /Greywort grows by the stream/);
+assert.ok(await has("waylodge.open"));
+await sleep(2500); // a door takes a moment to swing open
+assert.equal(await pic("obj.yard.lodge_door"), "lodge_door@open");
+await goTo("obj.yard.greywort");
+await use(/Take.*Greywort/);
+await advance();
+assert.equal((await st()).items["item.greywort"], 1);
+assert.equal(await pic("obj.yard.greywort"), "greywort@taken");
+await goTo("obj.yard.lodge_door");
+await leave("exit.waylodge_door", "alderreach.waylodge");
+await shot("waylodge_workroom");
+await goTo("obj.lodge.card");
+await use(/Look.*Recipe card/);
+assert.match(await saidText(), /GOLD, NOT BROWN/);
+await advance();
+await goTo("obj.lodge.bench");
+await use(/Brew.*Old remedy bench/);
+await solveBrewKeys("salve");
+assert.match(await saidText(), /greywort salve/);
+await advance();
+s = await st();
+assert.ok(s.items["item.salve"] === 1 && !s.items["item.greywort"] && s.flags.includes("salve.made") && s.flags.includes("salve.fine"), "a careful brew is a fine one");
+await leave("exit.out", ROAD);
+// dress the paw from the Bag
+await page.keyboard.press("b");
+await sleep(300);
+await shot("bag_with_salve");
+await page.click("text=Dress Wages's paw");
+assert.match(await saidText(), /looks at you as if this was its idea/);
+await advance();
+assert.ok(await has("thrum.paw.healed"));
+assert.match((await ui()).lead, /workbench in your mill/, "with the paw dressed, the lens is next");
 await goTo("obj.yard.drain");
 await sleep(700);
 await shot("friend_at_drain");
@@ -756,7 +832,7 @@ await page.click("text=Copy my answers and play log");
 await sleep(300);
 await shot("end_card_copied");
 const copied = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.querySelector(".end textarea[readonly]")?.value ?? ""));
-assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.3\.\d/);
+assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.4\.\d/);
 assert.match(copied, /First use of art\.artifice: after \d+ s on obj\.yard\.pump \| used on 4 things in all/);
 assert.match(copied, /First use of art\.resonance: after \d+ s on obj\.yard\.chime \| used on 3 things in all/);
 assert.match(copied, /First use of cap\.fetch: after \d+ s on obj\.cellar\.gap \| used on 3 things in all/);
@@ -768,7 +844,7 @@ assert.match(copied, /q1: Yes\nq2: Mostly\nq3: Never\nq4: Mostly\nq5: Mostly\nq6
 await page.click("text=Keep wandering");
 await sleep(300);
 s = await st();
-assert.equal(s.discovered.length, 24, "all twenty four discoveries found: " + s.discovered.join(","));
+assert.equal(s.discovered.length, 29, "all twenty nine discoveries found: " + s.discovered.join(","));
 assert.equal(new Set(s.discovered).size, s.discovered.length);
 assert.match((await ui()).lead, /everything in this toy/);
 

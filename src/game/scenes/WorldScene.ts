@@ -839,7 +839,10 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       return;
     }
     const waiting = comp.perk && !comp.moving;
-    const hop = waiting ? Math.abs(Math.sin(time / 170)) * 3 : 0;
+    const fl = this.session.state.flags;
+    // a cut paw: it hops on three legs, and does not bounce about waiting
+    const limping = fl.has("lens.fetched") && !fl.has("thrum.paw.healed");
+    const hop = limping ? (comp.moving ? (Math.floor(comp.walkMs / 85) % 4 === 0 ? 1.5 : 0) : 0) : waiting ? Math.abs(Math.sin(time / 170)) * 3 : 0;
     const frame = comp.moving ? frameOf(def.sprite, "walk", comp.facing, comp.walkMs / 85) : frameOf(def.sprite, "stand", this.visit ? comp.facing : 0, 0);
     this.gShadow.fillStyle(0x000000, 0.2 * comp.alpha);
     this.gShadow.fillEllipse(comp.x, comp.y + 5, 15, 6);

@@ -171,6 +171,31 @@ async function solveGrindTouch(name) {
   await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
   await sleep(200);
 }
+/** Brew by fingertip: tap the mortar, tap the pot to scrape, hold the jug, tap low heat, tap the pot at gold. */
+async function solveBrewTouch(name) {
+  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+  await sleep(350);
+  await assertOnScreen(".chrome button");
+  let b = await work();
+  const mortar = await toClient([222, 205]), pot = await toClient([428, 190]), jug = await toClient([320, 170]), low = await toClient([398, 268]);
+  for (let i = 0; i < b.crush[0]; i++) await tap(...mortar);
+  await shot(`brew_${name}_paste`);
+  await tap(...pot);
+  assert.equal((await work()).stage, "pour", "a tap on the pot scrapes the paste in");
+  for (let i = 0; i < 60; i++) {
+    b = await work();
+    if (b.stage !== "pour") break;
+    if (b.level > b.pour[1]) { await tap(...pot); continue; } // tip some back
+    await touch("touchStart", [jug]); await sleep(b.level >= b.pour[0] ? 16 : 120); await touch("touchEnd", []); await sleep(150);
+  }
+  assert.equal((await work()).stage, "heat", "the measure went in by finger");
+  await tap(...low);
+  for (let i = 0; i < 400; i++) { b = await work(); if (b.colour >= (b.window[0] + b.window[1]) / 2) break; await sleep(40); }
+  await shot(`brew_${name}_gold`);
+  await tap(...pot);
+  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
+  await sleep(200);
+}
 /** Call by fingertip: put a finger on the slider and follow the wandering note, slowly enough not to startle it. */
 async function solveCallTouch(name) {
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
@@ -334,6 +359,17 @@ await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p"
 await shot("lens_fetched");
 await advance();
 assert.equal((await st()).items["item.lens"], 1);
+
+console.log("8b. the remedy bench by finger");
+await skip(async () => { const s = window.__toy.session; for (const f of ["thrum.named", "thrum.name.soot", "waylodge.open", "greywort.taken"]) s.state.flags.add(f); s.state.items.set("item.greywort", 1);
+  await window.__toy.world.changeZone("alderreach.waylodge", "door"); s.state.x = 4 * 32; s.state.y = 3.5 * 32; s.state.facing = 2; s.refreshHud(); });
+await sleep(700);
+assert.match((await ui()).prompt, /Brew/);
+await tapEl(".use");
+await solveBrewTouch("salve");
+await advance();
+let fl = (await st()).flags;
+assert.ok(fl.includes("salve.made") && fl.includes("salve.fine") && (await st()).items["item.salve"] === 1, "a fine salve by finger");
 
 console.log("9. the last talk and the end card on a phone");
 await skip(async () => { const s = window.__toy.session; for (const f of ["thrum.named", "thrum.name.soot", "cellar.deed.read", "mill.mark.read", "bench.mark.read"]) s.state.flags.add(f);

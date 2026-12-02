@@ -309,36 +309,47 @@ def bake_rooms(th):
                 x += strip.width
         return im
 
-    # ---- inside the mill: pale stone gone warm indoors, a beam along the top, posts and a window with daylight in it
+    def timber_wall(FW, tint, mortar, posts, window_at):
+        """A back wall of stone with a beam along the top, posts and a window with daylight in it."""
+        W, H = FW + 28, 2 * T
+        wall = Image.new("RGBA", (W, H), (0, 0, 0, 0))
+        st = stone(W - 8, 2, tint, mortar)
+        wall.paste(st, (4, H - st.height))
+        d = ImageDraw.Draw(wall)
+        d.rectangle((4, H - 3, W - 5, H - 1), fill=(46, 34, 30, 255))  # where the wall meets the floor
+        d.rectangle((0, 1, W - 1, 10), fill=INK)  # the beam
+        d.rectangle((1, 2, W - 2, 9), fill=wood)
+        d.line((1, 2, W - 2, 2), fill=wood_light)
+        d.line((1, 9, W - 2, 9), fill=wood_dark)
+        for x0 in posts(W):
+            d.rectangle((x0, 10, x0 + 7, H - 1), fill=INK)
+            d.rectangle((x0 + 1, 10, x0 + 6, H - 2), fill=wood)
+            d.line((x0 + 1, 10, x0 + 1, H - 2), fill=wood_light)
+            d.line((x0 + 6, 10, x0 + 6, H - 2), fill=wood_dark)
+        win = load("lodge").crop((47, 90, 89, 127))  # the Waylodge's own window
+        px = win.load()
+        for y in range(6, 31):
+            for x in (0, 1, 40, 41):
+                px[x, y] = (0, 0, 0, 0)
+        for x in range(42):  # the stone under the sill
+            px[x, 36] = (0, 0, 0, 0)
+        win = remap(win, lambda p: rgb(0.13, 0.28, 0.94) if (0.5 < hsv(p)[0] < 0.72 and hsv(p)[1] > 0.12) else p)
+        wall.alpha_composite(win, (window_at, 17))
+        return wall
+
+    # ---- inside the mill: pale stone gone warm indoors
     FW, FH = 8 * T, 5 * T
-    W, H = FW + 28, 2 * T
-    wall = Image.new("RGBA", (W, H), (0, 0, 0, 0))
     warm = lambda p: rgb(hsv(p)[0] * 0.3 + 0.07 * 0.7, min(1, hsv(p)[1] + 0.10), hsv(p)[2] * 0.80, p[3])
-    st = stone(W - 8, 2, warm, (62, 52, 46, 255))
-    wall.paste(st, (4, H - st.height))
-    d = ImageDraw.Draw(wall)
-    d.rectangle((4, H - 3, W - 5, H - 1), fill=(46, 34, 30, 255))  # where the wall meets the floor
-    d.rectangle((0, 1, W - 1, 10), fill=INK)  # the beam
-    d.rectangle((1, 2, W - 2, 9), fill=wood)
-    d.line((1, 2, W - 2, 2), fill=wood_light)
-    d.line((1, 9, W - 2, 9), fill=wood_dark)
-    for x0 in (0, W // 2 - 4, W - 8):  # posts
-        d.rectangle((x0, 10, x0 + 7, H - 1), fill=INK)
-        d.rectangle((x0 + 1, 10, x0 + 6, H - 2), fill=wood)
-        d.line((x0 + 1, 10, x0 + 1, H - 2), fill=wood_light)
-        d.line((x0 + 6, 10, x0 + 6, H - 2), fill=wood_dark)
-    win = load("lodge").crop((47, 90, 89, 127))  # the Waylodge's window, borrowed
-    px = win.load()
-    for y in range(6, 31):
-        for x in (0, 1, 40, 41):
-            px[x, y] = (0, 0, 0, 0)
-    for x in range(42):  # the stone under the sill
-        for y in range(36, 37):
-            px[x, y] = (0, 0, 0, 0)
-    win = remap(win, lambda p: rgb(0.13, 0.28, 0.94) if (0.5 < hsv(p)[0] < 0.72 and hsv(p)[1] > 0.12) else p)
-    wall.alpha_composite(win, (T * 2 - 6, 17))
+    wall = timber_wall(FW, warm, (62, 52, 46, 255), lambda W: (0, W // 2 - 4, W - 8), T * 2 - 6)
     im, foot = room(FW, FH, wall, (34, 27, 25, 255), (78, 62, 52, 255), doorway=(3 * T, 5 * T))
     th.add("room_mill", im, foot)
+
+    # ---- the Waylodge workroom: the same stone, limewashed and lit by a lamp
+    LW, LH = 6 * T, 4 * T
+    lime = lambda p: rgb(0.09, max(0, hsv(p)[1] * 0.45 + 0.04), min(1, hsv(p)[2] * 0.92 + 0.06), p[3])
+    lwall = timber_wall(LW, lime, (120, 108, 92, 255), lambda W: (0, W - 8), LW - 52)
+    im, foot = room(LW, LH, lwall, (38, 30, 26, 255), (92, 74, 58, 255), doorway=(2 * T, 4 * T))
+    th.add("room_lodge", im, foot)
 
     # ---- the cellar: one low course of dark stone, and earth walls
     cs = load("wall_cellar")
@@ -602,7 +613,7 @@ def bake_variants(th):
 
 
 def bake_plain(th):
-    for name in ("tree", "tree2", "pump", "millstone", "barrels", "ladder", "chime", "sign"):
+    for name in ("tree", "tree2", "pump", "millstone", "barrels", "ladder", "chime", "sign", "stillbench", "shelf"):
         th.add(name, load(name))
     th.add("lodge", load("lodge"), (137, 149))  # foot point: the middle of its doorstep
     for name in ("drain", "hatch"):
@@ -623,6 +634,53 @@ def sources_hash():
     return h.hexdigest()
 
 
+def bake_m0(th):
+    # greywort: the generator drew it a little too green for its name, so its leaves are greyed
+    gw = remap(load("greywort"), lambda p: rgb(hsv(p)[0] + 0.03, hsv(p)[1] * 0.55, hsv(p)[2] * 1.05, p[3]) if is_green(p) and p[1] > p[0] else p)
+    th.add("greywort", gw, (16, 29))
+    picked = gw.copy()
+    px = picked.load()
+    for y in range(picked.height):
+        for x in range(picked.width):
+            p = px[x, y]
+            if p[3] and y < 25 and is_green(p):
+                px[x, y] = (0, 0, 0, 0)  # only stubs and the earth are left
+    d = ImageDraw.Draw(picked)
+    for x in (12, 15, 18, 21):
+        d.line((x, 21, x, 23), fill=(96, 112, 84, 255))
+    th.add("greywort@taken", picked, (16, 29))
+
+    # the recipe card, pinned to the wall
+    key = {"k": INK, "p": (232, 222, 196, 255), "s": (206, 194, 164, 255), "w": (96, 70, 52, 255), "r": (168, 60, 48, 255)}
+    th.add("card", pixels([
+        "..kkkkkkkkkkkk..",
+        "..kpppprpppppk..",
+        "..kpwwwwwwwppk..",
+        "..kppppppppppk..",
+        "..kpwwwwpwwwpk..",
+        "..kpwwwpwwwwpk..",
+        "..kpwwwwwwpppk..",
+        "..kppppppppppk..",
+        "..kpwwwwwwwwpk..",
+        "..kprrrrrpppsk..",
+        "..kpppppppppsk..",
+        "..kkkkkkkkkkkk..",
+    ], key), (8, 14))
+
+    # the Waylodge door standing open, on the picture of the Waylodge
+    lodge = load("lodge")
+    door = Image.new("RGBA", lodge.size, (0, 0, 0, 0))
+    d = ImageDraw.Draw(door)
+    for y in range(101, 150):
+        u = (y - 101) / 48
+        d.line((120, y, 153, y), fill=rgb(0.08, 0.5, 0.12 + 0.14 * u * u))
+    d.rectangle((120, 145, 153, 149), fill=(92, 72, 52, 255))  # lamplight on the floor inside
+    d.rectangle((150, 101, 154, 149), fill=(92, 66, 47, 255))  # the door, swung back
+    d.line((150, 101, 150, 149), fill=INK)
+    d.rectangle((118, 147, 124, 149), fill=(150, 84, 60, 255))  # the brick that props it
+    th.add("lodge_door@open", door, (137, 149))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sets = bake_ground()
@@ -633,6 +691,7 @@ def main():
     bake_rooms(th)
     bake_small(th)
     bake_variants(th)
+    bake_m0(th)
     table, size = th.pack()
     json.dump({"tile": T, "sources": sources_hash(), "ground": sets, "frames": table, "anims": th.anims}, open(os.path.join(OUT, "world.json"), "w"), separators=(",", ":"))
     print(f"ground sets: {', '.join(sets)}")

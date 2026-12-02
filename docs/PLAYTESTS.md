@@ -14,6 +14,39 @@ The same questions are built into the end card of the build, so the answers can 
 
 ---
 
+## Feel check 1: the remedy bench (M0)
+
+| | |
+|---|---|
+| 🔗 **Link** | https://unbound-arts-play.netlify.app/?try=bench on the laptop. It starts you at the bench and never touches your real save. |
+| ⏱️ **How long** | About 3 minutes (estimated) |
+| 🛑 **Where to stop** | When the salve is corked. Brew it twice if you like, once on low heat and once on high. |
+| 📅 **Asked** | 2026-12-02 |
+| 🚦 **Verdict** | Waiting |
+
+### The exact questions
+
+Asked in chat, with answers to click.
+
+| # | Question | Answer choices |
+|---|---|---|
+| 1 | Did brewing feel good to do? | Yes · It was fine · No |
+| 2 | Was it clear what to do at each step? | Yes · Mostly · No |
+| 3 | Would you want more remedies to brew at this bench? | Yes · Maybe · No |
+
+### What each answer decides
+
+| # | If the answer is | Then |
+|---|---|---|
+| 1 | Yes | The bench is kept as built. M0 part two adds more remedies with new steps. |
+| 1 | It was fine | One step is made more tactile first: Leanne is asked which. |
+| 1 | No | The bench is rebuilt around choosing and combining herbs rather than handling tools. |
+| 2 | Mostly or No | Each tool gets a short pointer the first time it is used. |
+| 3 | Yes | More remedies, each with its own twist on the steps. |
+| 3 | Maybe or No | The next slice goes to a different new activity instead. |
+
+---
+
 ## Playtest 3: the art in the playable toy (Proof 3)
 
 | | |
@@ -23,12 +56,12 @@ The same questions are built into the end card of the build, so the answers can 
 | 🛑 **Where to stop** | The end card. It comes up after you tell Hesper what the cellar wall says and name the workshop. |
 | 🆕 **Before you start** | Choose **New game**. The story is the same as Playtest 2. The world around it is new. |
 | 👀 **What to watch** | Whether everything works: walking in and out of the mill, getting stuck, finding things, keys and buttons, anything freezing. Not the looks: Leanne said function is what needs checking (D46). |
-| 📅 **Asked** | 2026-12-02 |
-| 🚦 **Verdict** | Waiting |
+| 📅 **Asked** | 2026-12-02. Withdrawn the same day (D47). |
+| 🚦 **Verdict** | **Passed on Claude's own testing.** Function, speed, doorways and art were all tested in Chrome. |
 
 ### The exact questions
 
-They are on the end card. Click an answer for each, then press **Copy my answers and play log** and paste the result to Claude.
+Kept on the end card for anyone who plays to the end. Not required.
 
 | # | Question | Answer choices |
 |---|---|---|

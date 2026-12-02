@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadPack, nameVars, t } from "../src/core/content";
 import {
-  actionsFor, beginAction, companionOf, finishAction, finishDialogueChoice, finishDialogueNode, opportunities, pickDialogueNode, sensesOn,
+  actionsFor, beginAction, companionOf, finishAction, finishDialogueChoice, finishDialogueNode, finishItemUse, itemUses, opportunities, pickDialogueNode, sensesOn,
 } from "../src/core/resolver";
 import { applyEffects, newGame } from "../src/core/state";
 import { currentLead, hintFor } from "../src/core/leads";
@@ -218,5 +218,26 @@ describe("leads and hints", () => {
     expect(s.hintsUsed).toBe(2);
     applyEffects(s, pack, [{ setFlag: "q.fetch.started" }, { setFlag: "mill.lantern.taken" }]);
     expect(currentLead(s, pack)?.id).toBe("lead.return");
+  });
+
+  it("a cut paw keeps the thrum out of the drain until it is dressed with a salve brewed at the bench", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ learnCap: "cap.fetch" }, { setFlag: "thrum.friend" }, { setFlag: "lens.fetched" }]);
+    const drain = pack.objects.get("obj.yard.drain")!;
+    const send = actionsFor(drain, s, pack).find((a) => a.rule.id === "rule.fetch")!;
+    expect(beginAction(s, pack, send)).toEqual({ kind: "blocked", key: "need.paw" });
+    // the bench is in the Waylodge, which Hesper opens. It needs greywort and gives a salve.
+    const bench = pack.objects.get("obj.lodge.bench")!;
+    const brew = actionsFor(bench, s, pack).find((a) => a.rule.id === "rule.brew")!;
+    expect(beginAction(s, pack, brew)).toEqual({ kind: "blocked", key: "need.greywort" });
+    applyEffects(s, pack, [{ give: "item.greywort" }]);
+    expect(beginAction(s, pack, brew)).toEqual({ kind: "puzzle", puzzleId: "pz.brew.salve" });
+    finishAction(s, pack, brew);
+    expect([s.items.get("item.salve"), s.items.has("item.greywort")]).toEqual([1, false]);
+    const use = itemUses(s, pack, "item.salve")[0]!;
+    finishItemUse(s, pack, use);
+    expect(s.flags.has("thrum.paw.healed")).toBe(true);
+    expect(s.items.has("item.salve")).toBe(false);
+    expect(beginAction(s, pack, send).kind).toBe("text");
   });
 });

@@ -233,3 +233,75 @@ describe("Call", () => {
     expect(run(1.6)).toBeLessThanOrEqual(run(1));
   });
 });
+
+import { brewSolvable, crush, crushWindow, heatWindow, isFine, pour, pourBand, scrape, setHeat, settle, startBrew, takeOff, tipBack, warm } from "../src/core/puzzles/brew";
+import type { BrewPuzzle } from "../src/core/schema";
+
+describe("Brew: the remedy bench", () => {
+  const def = pack.puzzles.get("pz.brew.salve") as BrewPuzzle;
+  const toPot = (st = startBrew(), strokes = def.crush[0]) => {
+    for (let i = 0; i < strokes; i++) crush(st, def);
+    scrape(st, def);
+    while (st.level < (def.pour[0] + def.pour[1]) / 2) pour(st, def, 16);
+    settle(st, def);
+    return st;
+  };
+
+  it("a careful player makes a fine remedy and a careless one still makes a plain one", () => {
+    expect(brewSolvable(def)).toEqual({ careful: true, careless: true });
+  });
+
+  it("a whole herb cannot go in the pot, and crushing past a paste makes it runny, not lost", () => {
+    const st = startBrew();
+    crush(st, def);
+    expect(scrape(st, def)).toBe("still_whole");
+    expect(st.stage).toBe("crush");
+    for (let i = 1; i <= def.crush[1]; i++) crush(st, def);
+    expect(st.runny).toBe(true);
+    expect(scrape(st, def)).toBe("paste");
+    expect(st.stage).toBe("pour");
+  });
+
+  it("pouring too much is tipped back, nothing is spilled and it can still be measured", () => {
+    const st = startBrew();
+    for (let i = 0; i < def.crush[0]; i++) crush(st, def);
+    scrape(st, def);
+    for (let t = 0; t < 5000; t += 16) pour(st, def, 16);
+    expect(st.level).toBe(1);
+    expect(settle(st, def)).toBe("too_much");
+    for (let i = 0; i < 10 && settle(st, def) !== "measured"; i++) tipBack(st);
+    expect(st.stage).toBe("heat");
+  });
+
+  it("taking it off too early does nothing, and too late scorches it but still finishes", () => {
+    const st = toPot();
+    setHeat(st, 2);
+    expect(takeOff(st, def)).toBe("not_ready");
+    expect(st.stage).toBe("heat");
+    for (let t = 0; t < 20000; t += 16) warm(st, def, 16);
+    expect(st.scorched).toBe(true);
+    expect(takeOff(st, def)).toBe("done");
+    expect(isFine(st)).toBe(false);
+  });
+
+  it("low heat gives the most time at gold, and the easier setting gives more of everything", () => {
+    const timeAtGold = (heat: 0 | 1 | 2, assist = false) => {
+      const st = toPot();
+      setHeat(st, heat);
+      const [lo, hi] = heatWindow(def, assist);
+      let ms = 0;
+      for (let t = 0; t < 60000; t += 16) {
+        warm(st, def, 16, assist);
+        if (st.colour >= lo && st.colour <= hi) ms += 16;
+      }
+      return ms;
+    };
+    expect(timeAtGold(0)).toBeGreaterThan(3500); // the slow heat is forgiving
+    expect(timeAtGold(1)).toBeGreaterThan(1800);
+    expect(timeAtGold(0)).toBeGreaterThan(timeAtGold(2) * 3);
+    expect(timeAtGold(1, true)).toBeGreaterThan(timeAtGold(1) * 1.8);
+    expect(crushWindow(def, true)[1]).toBeGreaterThan(crushWindow(def)[1]);
+    const [a, b] = pourBand(def), [c, d] = pourBand(def, true);
+    expect(d - c).toBeGreaterThan(b - a);
+  });
+});

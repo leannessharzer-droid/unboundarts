@@ -3,6 +3,7 @@
 import type { Cond, Effect } from "./schema";
 import type { Pack } from "./content";
 import { LEGEND, canReach, exitAt, zoneSize } from "./grid";
+import { brewSolvable } from "./puzzles/brew";
 import { callSolvable } from "./puzzles/call";
 import { grindSolvable } from "./puzzles/grind";
 import { mendSolvable } from "./puzzles/mend";
@@ -65,7 +66,7 @@ export function validatePack(pack: Pack): Problem[] {
       }
     }
   };
-  const puzzle = (where: string, id: string | undefined, type?: "mend" | "tune" | "grind" | "call") => {
+  const puzzle = (where: string, id: string | undefined, type?: "mend" | "tune" | "grind" | "call" | "brew") => {
     if (id === undefined) return;
     const p = pack.puzzles.get(id);
     if (!p) bad(where, `unknown puzzle ${id}`);
@@ -251,6 +252,12 @@ export function validatePack(pack: Pack): Problem[] {
       if (!grindSolvable(p)) bad(p.id, "this grind cannot be finished with a plain hold and release");
     } else if (p.type === "call") {
       if (!callSolvable(p)) bad(p.id, "a patient player could not finish this call");
+    } else if (p.type === "brew") {
+      const proof = brewSolvable(p);
+      if (!proof.careful) bad(p.id, "a careful player could not make a fine remedy");
+      if (!proof.careless) bad(p.id, "a careless player could be stuck at the bench");
+      if (!pack.items.has(p.herb)) bad(p.id, `unknown item ${p.herb}`);
+      flagsSet.add(p.fineFlag);
     } else {
       for (const b of p.bands) {
         key(p.id, b.labelKey);

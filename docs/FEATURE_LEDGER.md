@@ -2,11 +2,11 @@
 
 Every feature in the game has a row here. A feature with no row is not finished. Each row answers four questions: what the player does, what they get for it, what is saved and how it was tested.
 
-**Build:** 0.3.0, Proof 3, the art in the playable toy. **Date:** 2026-12-02.
+**Build:** 0.4.0, M0 part one: the remedy bench. **Date:** 2026-12-02.
 
 **Where the tests are**
 
-- **Unit** means `npm test`: 59 tests of the rules and the content with no screen involved.
+- **Unit** means `npm test`: 65 tests of the rules and the content with no screen involved.
 - **Bots** means the curious bot players in `test/bot.test.ts`: 300 random players must all reach the end.
 - **Laptop run** means `test/e2e/playthrough.mjs`: the whole toy played in real Chrome with real key presses and mouse drags.
 - **Phone run** means `test/e2e/phone.mjs`: a Pixel sized touch screen held sideways, no keyboard.
@@ -37,6 +37,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🌾 | Grind | Holds Space, the mouse button or a thumb to open the chute and lets go to ease it. Keeps the flow in the marked band while the bag fills. | Flour, ground by you in your own mill. | A flag. The grain becomes flour. | Unit (5 tests, with a proof that a plain player always finishes). Laptop run chokes the stones on purpose and loses nothing. Phone run by thumb. Extras (mouse, stepping away keeps the grain, the easier setting widens the band). |
 | 🎵 | Hum it out | Leaves bread by the gap, steps back and follows the creature's wandering note with the arrows, the slider or the small step buttons. | The thrum walks out of its hole in the world, eats and stays. | A flag and the new verb. | Unit (5 tests, with a proof that a patient player always finishes). Laptop run by keys. Phone run by fingertip with no flinch. Extras (a sudden jump makes it flinch back a little, stepping away leaves the bread). |
 | 🐾 | Send it in | Walks up to a gap that shows green and sends the thrum in. | It runs to the gap, vanishes, rummages and comes back with something: the lens, Hesper's ring or a dead moth. | Flags for each gap. Items. | Unit. Laptop run (all three gaps). Phone run. |
+| ⚗️ | Brew (remedy bench) | Crushes greywort to a paste, scrapes it into the pot, pours water to the marks, picks a heat and takes it off at gold. Keys, mouse, touch and gamepad. | A salve. A careful brew is a fine one: a discovery and a different word from Hesper. A careless one still works. Nothing is ever lost. | The salve, a flag for made and one for fine. | Unit (5 tests, with proofs that a careful player makes a fine salve and a careless one is never stuck). Laptop run by keys. Phone run by finger. Extras by gamepad. |
 | 🃏 | Unlock card | Learns an Art, gains a friend or gets a new tool function. | A card that answers three questions: what you can do now, where it might work and what comes next. It also lists known places worth a return trip. The friend card shows the friend. | The Art and its verbs. | Unit (granted exactly once). Laptop run checks all four cards. Phone run checks the cards fit a small screen. |
 | ✨ | Senses | Nothing. Senses are always on once learned. | Broken workings glint amber. Things with a note ring teal, even through a roof. Gaps your friend can enter show green. Lantern marks glow violet. A mark hidden under the mill floor leaks violet up through the hatch until it is read. | Nothing extra. Senses follow from what you know. | Unit ("Senses are always on and follow the world", "violet leaks up through the hatch"). Laptop run. Screenshots reviewed from all three runs. |
 
@@ -48,6 +49,9 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🏚️ | The mill becomes yours | Mends the sluice, grinds, fits the lens at the bench and reads the deed. | The wheel turns, the door stands open, the stones turn, the bench keeps its lens stand and a sign with the name you chose painted on it hangs over the door. | Flags. | Laptop run checks each change by the picture shown. Tour. |
 | 🦝 | The thief | Lifts the lantern off the crate. | A thrum darts out, takes the lens and vanishes into a gap in the wall. Two eyes watch from the gap afterward and follow you. | One flag. | Laptop run checks it is seen and not only described. |
 | 🍞 | Bread | Brings flour to Hesper once her oven shuts and her pump runs. | Two loaves. The oven stays lit and smoking for the rest of the game. One loaf pays Tam, one tempts the thrum. | A flag and items. | Unit. Laptop run. |
+| 🐾 | A cut paw | Sends the thrum for the lens. | It comes back with glass in its paw and limps. It refuses the drain until the paw is dressed with salve from the Bag. | Flags. | Unit ("a cut paw keeps the thrum out of the drain"). Laptop run. |
+| 🏠 | The Waylodge workroom | Talks to Hesper about the paw, then walks in through the Waylodge door. | A room with the remedy bench, a shelf and a recipe card that spells out the steps. | Which place you are in. | Laptop run. Phone run. Tour. |
+| 🧪 | A link to try one thing | Opens the play link with `?try=bench`. | Starts in front of the bench at the right point in the story. Never saves. | Nothing. | Checked in Chrome: lands in the workroom, writes no save. |
 | 🐕 | A friend who follows | Nothing. After it is called out, the thrum follows. | It trots beside your path, runs ahead to any gap it can enter and waits there. | Nothing extra. It follows from one flag, so it is there after a reload. | Laptop run (follows, waits at gaps, still there after a reload, gone in a new game). |
 | 💧 | The mill wakes | Mends the sluice lever. | The lever stands up, water runs the length of the race tile by tile, the wheel starts turning and throws spray, the door swings open and a stranger arrives in the yard. | One flag. Everything else follows from it. | Unit (door shut until mended). Laptop run checks the race filled to its end, the wheel frames change and the door shows open. |
 | 🏠 | Inside the mill | Walks in through the open door. | A room of its own: plank floor, stone walls, a window with daylight, the stones, the sack, your bench, a crate and barrels. | Which place you are in. | Unit (everything inside can be reached from the door). Laptop run. Tour. |

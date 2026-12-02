@@ -1,14 +1,13 @@
 # Status
 
-**Updated:** 2026-12-02. **Build:** 0.3.0. **Branch:** `proof-3-pipeline`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-02. **Build:** 0.4.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
-- **Two of the three proofs have passed.** Fun (Proof 1B) and art (Proof 2).
-- **Proof 3 is built and tested.** The whole toy is drawn in the art Leanne chose. The mill is a building you walk into, with a room inside and a cellar below. The wheel turns, water runs and the oven burns.
-- **17 more art credits were spent**, so 36 of the 150 allowed for Proofs 2 and 3.
-- **Build 0.3.0 is on the play link.** The whole story passes in Chrome against the live link.
-- **Next:** Leanne plays build 0.3.0 and answers six questions (Playtest 3). If it passes, all three proofs are done.
+- **All three proofs have passed.** Fun (Proof 1B) and art (Proof 2) by Leanne, the pipeline (Proof 3) on Claude's own testing.
+- **New rule (D47):** Claude tests looks, art, speed and function. Leanne is asked only when a human is needed: is a new mechanic fun, does it feel right.
+- **M0 part one is built:** the remedy bench. A cut paw, greywort by the stream, the Waylodge workroom and a salve brewed by hand. Every input works.
+- **Waiting on Leanne:** one 3 minute feel check of the bench.
 
 ## Where everything lives
 
@@ -20,6 +19,7 @@
 | 🗺️ | Master plan v1.1 | `docs/plan` |
 | 🔁 | Proof 1B design | `docs/PROOF_1B_DESIGN.md` |
 | 🎨 | Proof 2 art and what was learned | `docs/PROOF_2_ART.md`, with the pictures in `docs/proof2` |
+| ⚗️ | M0: the remedy bench | `docs/M0_FOUNDATION.md` |
 | 🛠️ | Proof 3: how art gets into the game | `docs/PROOF_3_PIPELINE.md`. Source art in `art/world`, baked by `tools/bake_art.py` |
 | 🧾 | Decisions and features | `docs/DECISIONS.md` and `docs/FEATURE_LEDGER.md` |
 | 🧪 | Playtest questions and reports | `docs/PLAYTESTS.md` |
@@ -30,7 +30,7 @@
 |---|---|---|
 | ✅ | Master plan v1.1, stress tested | `docs/plan` |
 | ✅ | Repository, branch rules, build and test pipeline | `README.md` |
-| ✅ | Rules engine: Senses, verbs and tags | 59 unit tests |
+| ✅ | Rules engine: Senses, verbs and tags | 65 unit tests |
 | ✅ | Content checker that refuses dead ends and loose ends | Runs in the tests and at every load |
 | ✅ | Saving with versions, copy, load and a kept version 1 save | `test/fixtures/save.v1.json` |
 | ✅ | Bot players | 300 random players all reach the end |
@@ -43,21 +43,22 @@
 | ✅ | Keyboard, mouse and touch | Laptop run and phone run |
 | ✅ | Play log and six question end card | Laptop run reads the copied text line by line |
 | ✅ | Play link on Netlify | The laptop run and the phone run both pass against the live link |
-| ✅ | **Proof 3, the art in the playable toy** | **Built and tested.** Every thing has a picture in every state, checked by a test. The whole story, a phone and the awkward corners pass in real Chrome. Waiting for Playtest 3. |
+| ✅ | **Proof 3, the art in the playable toy** | **Passed on Claude's own testing (D47).** Every thing has a picture in every state, checked by a test. The whole story, a phone and the awkward corners pass in real Chrome. |
+| ✅ | **M0 part one: the remedy bench** | Built and tested by keys, finger and gamepad. Waiting on Leanne's feel check. |
 | ✅ | Ways in and out you walk through, insides as their own places | Unit tests and the laptop run, which walks in and out five times |
 | ✅ | Old saves never load into a wall | Unit test with the exact spot the old mill floor used |
 
 ## Waiting on Leanne
 
-**Playtest 3.** About 10 minutes on the laptop. The exact questions are on the end card and in `docs/PLAYTESTS.md`.
+**Feel check 1: the remedy bench.** About 3 minutes at https://unbound-arts-play.netlify.app/?try=bench. Three questions in chat.
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🧪 | Playtest 3 | Leanne plays build 0.3.0 and answers six questions | Now |
-| 🔊 | One recorded sound | The last piece of the pipeline proof. Needs a sound source agreed. | Leanne picks a source |
-| 🌱 | M0: the foundation slice | The Waylodge, a road and the mill with real art, the first three Arts, the first profession and a creature that follows and helps. | All three proofs pass |
+| 🙋 | Feel check 1 | Does the bench feel good? | Now |
+| ⚗️ | M0 part two | Decided by her answers: more remedies with new steps or a different activity | After the check |
+| 🎯 | M1: vertical slice | A forest, an underground site, more people and creatures, three linked Arts, one fight and one restoration | After M0 |
 
 ## What Playtest 2 changed in the plan
 

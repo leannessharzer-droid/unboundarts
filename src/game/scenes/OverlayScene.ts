@@ -1,8 +1,9 @@
-// The hands on interactions, drawn over the world: Mend, Tune, Grind and Call.
+// The hands on interactions, drawn over the world: Mend, Tune, Grind, Call and Brew.
 // The rules of each live in src/core/puzzles. This file is only the hands and the eyes.
 import Phaser from "phaser";
 import { tileWalkable } from "../../core/grid";
-import type { CallPuzzle, GrindPuzzle, MendPuzzle, TunePuzzle } from "../../core/schema";
+import type { BrewPuzzle, CallPuzzle, GrindPuzzle, MendPuzzle, TunePuzzle } from "../../core/schema";
+import { crush, crushWindow, heatWindow, isFine, pour, pourBand, scrape, setHeat, settle, startBrew, takeOff, tipBack, warm, type BrewEvent, type BrewState, type Heat } from "../../core/puzzles/brew";
 import { callClose, callOff, nudgeHum, setHum, startCall, stepCall, wantedNote, type CallState } from "../../core/puzzles/call";
 import { grindBand, inBand, startGrind, stepGrind, type GrindState } from "../../core/puzzles/grind";
 import { clearSlot, mendDone, rotatePart, startMend, tryPlace, type MendState } from "../../core/puzzles/mend";
@@ -542,6 +543,323 @@ class TuneView implements View {
   }
 }
 
+// ====================================================================== Brew
+// The apothecary bench: a mortar, a measuring jug and a pot on a burner, worked left to right.
+// Every tool shows its own state, so the player reads the herb, the line on the jug and the colour, not a gauge.
+const HERB = 0x6f9a52, HERB_DARK = 0x4a6b37, PASTE = 0x7c9a48, JUICE = 0x8fae5a, LIQ = 0x9cc4c9;
+const GOLD = 0xd9a83a, SCORCH = 0x6a3f22;
+
+class BrewView implements View {
+  st: BrewState = startBrew();
+  private pointerPour = false;
+  private armed: boolean;
+  private clock = 0;
+  private doneAt: number | null = null;
+  private strokeAt = -1000;
+  private bubbles: ToneHandle;
+  private trickle: ToneHandle;
+  private say: { key: string; tone: "plain" | "good" | "warn"; until: number } | null = null;
+
+  constructor(private def: BrewPuzzle, private session: Session, private finish: (ok: boolean) => void) {
+    this.armed = !session.input.held("use");
+    this.bubbles = session.sound.tone(90, 0, "sine");
+    this.trickle = session.sound.tone(700, 0, "triangle");
+  }
+
+  private get assist(): boolean {
+    return this.session.prefs.assist;
+  }
+
+  /** For the automated playthroughs: how the work stands. */
+  get progress() {
+    const { st, def } = this;
+    return { stage: st.stage, presses: st.presses, level: st.level, heat: st.heat, colour: st.colour, runny: st.runny, scorched: st.scorched,
+      crush: crushWindow(def, this.assist), pour: pourBand(def, this.assist), window: heatWindow(def, this.assist) };
+  }
+
+  private react(ev: BrewEvent): void {
+    const { session } = this;
+    const tell = (key: string, tone: "plain" | "good" | "warn", ms = 1600) => (this.say = { key, tone, until: this.clock + ms });
+    switch (ev) {
+      case "paste": tell(this.st.stage === "pour" ? "ui.brew.scraped" : "ui.brew.paste", "good"); session.sound.play("snap"); break;
+      case "runny": tell("ui.brew.runny", "warn", 2600); break;
+      case "still_whole": tell("ui.brew.whole", "warn"); session.sound.play("wrong"); break;
+      case "too_much": tell("ui.brew.too_much", "warn", 2200); break;
+      case "measured": tell("ui.brew.measured", "good"); session.sound.play("snap"); break;
+      case "not_ready": tell("ui.brew.not_ready", "warn"); session.sound.play("wrong"); break;
+      case "ready": tell("ui.brew.ready", "good", 99999); session.sound.play("tick"); break;
+      case "scorched": tell("ui.brew.scorched", "warn", 99999); session.sound.play("wrong"); break;
+      case "done": tell(isFine(this.st) ? "ui.brew.fine" : "ui.brew.plain", "good", 99999); session.sound.play("mended"); this.doneAt = this.clock; break;
+      default: break;
+    }
+  }
+
+  private stroke(): void {
+    if (this.st.stage !== "crush") return;
+    this.strokeAt = this.clock;
+    this.session.sound.play("turn");
+    this.react(crush(this.st, this.def, this.assist));
+  }
+
+  private next(): void {
+    const { st } = this;
+    if (st.stage === "crush") this.react(scrape(st, this.def, this.assist));
+    else if (st.stage === "pour") this.react(tipBack(st));
+    else if (st.stage === "heat") this.react(takeOff(st, this.def, this.assist));
+  }
+
+  private heatBy(dir: number): void {
+    if (this.st.stage !== "heat") return;
+    const h = Math.max(0, Math.min(2, this.st.heat + dir)) as Heat;
+    if (h !== this.st.heat) this.session.sound.play("tick");
+    setHeat(this.st, h);
+  }
+
+  /** The small step buttons under the bench: tip back while pouring, turn the burner while heating. */
+  nudgeBy(dir: number): void {
+    if (this.st.stage === "pour" && dir < 0) this.react(tipBack(this.st));
+    else this.heatBy(dir);
+  }
+
+  handle(btn: Btn): void {
+    if (btn === "cancel") return this.finish(false);
+    if (this.doneAt !== null) return;
+    const { st } = this;
+    if (btn === "use") {
+      if (st.stage === "crush") this.stroke();
+      else if (st.stage === "heat") this.next();
+    } else if (btn === "look" || btn === "rotate") this.next();
+    else if (btn === "left") this.nudgeBy(-1);
+    else if (btn === "right") this.nudgeBy(1);
+  }
+
+  private hit(p: Pt): "mortar" | "jug" | "pot" | Heat | null {
+    if (Math.hypot(p.x - 222, p.y - 205) < 44) return "mortar";
+    if (p.x > 288 && p.x < 352 && p.y > 96 && p.y < 236) return "jug";
+    for (const h of [0, 1, 2] as Heat[]) if (Math.hypot(p.x - (398 + h * 30), p.y - 268) < 13) return h;
+    if (p.x > 384 && p.x < 472 && p.y > 140 && p.y < 252) return "pot";
+    return null;
+  }
+
+  down(p: Pt): void {
+    if (this.doneAt !== null) return;
+    const what = this.hit(p), { st } = this;
+    if (what === "mortar") st.stage === "crush" ? this.stroke() : null;
+    else if (what === "jug") {
+      if (st.stage === "pour") this.pointerPour = true;
+    } else if (what === "pot") {
+      if (st.stage === "crush") this.next();
+      else if (st.stage === "pour") this.react(tipBack(st));
+      else if (st.stage === "heat") this.next();
+    } else if (typeof what === "number") {
+      if (st.stage === "heat") {
+        if (what !== st.heat) this.session.sound.play("tick");
+        setHeat(st, what);
+      }
+    }
+  }
+  move(): void {}
+  up(): void {
+    if (this.pointerPour) {
+      this.pointerPour = false;
+      this.react(settle(this.st, this.def, this.assist));
+    }
+  }
+  wheel(dir: number): void {
+    this.nudgeBy(-dir);
+  }
+
+  update(dt: number): void {
+    this.clock += dt;
+    const { session, st, def } = this;
+    if (!this.armed && !session.input.held("use")) this.armed = true;
+    if (this.doneAt !== null) {
+      this.bubbles.set(90, 0);
+      this.trickle.set(700, 0);
+      session.ui.puzzleStatus(session.t(isFine(st) ? "ui.brew.fine" : "ui.brew.plain"), "good");
+      if (this.clock - this.doneAt > 1300) {
+        this.doneAt = null;
+        const fine = isFine(st);
+        if (fine) session.state.flags.add(def.fineFlag);
+        logEvent(session.state, "brew", `${fine ? "fine" : "plain"} strokes ${st.presses} tips ${st.tips} heat ${st.heat}`);
+        this.finish(true);
+      }
+      return;
+    }
+    // pouring: hold Use (keys or pad) or hold a finger on the jug
+    if (st.stage === "pour") {
+      const holding = (this.armed && session.input.held("use")) || this.pointerPour;
+      if (holding) this.react(pour(st, def, dt, this.assist));
+      else if (this.wasPouring) this.react(settle(st, def, this.assist));
+      this.wasPouring = holding;
+      this.trickle.set(620 + (1 - st.level) * 500, holding ? 0.012 : 0);
+    } else this.trickle.set(700, 0);
+    if (st.stage === "heat") {
+      this.react(warm(st, def, dt, this.assist));
+      this.bubbles.set(70 + st.heat * 30, 0.008 + st.heat * 0.008);
+    }
+    const [lo, hi] = heatWindow(def, this.assist);
+    const base = st.stage === "crush" ? (st.presses === 0 ? "ui.brew.step.crush" : st.presses < crushWindow(def, this.assist)[0] ? "ui.brew.crushing" : st.runny ? "ui.brew.runny" : "ui.brew.paste")
+      : st.stage === "pour" ? "ui.brew.step.pour"
+      : st.colour < lo ? "ui.brew.step.heat" : st.colour <= hi ? "ui.brew.ready" : "ui.brew.scorched";
+    const tone = base === "ui.brew.paste" || base === "ui.brew.ready" ? "good" : base === "ui.brew.runny" || base === "ui.brew.scorched" ? "warn" : "plain";
+    const show = this.say && this.say.until > this.clock ? this.say : { key: base, tone };
+    session.ui.puzzleStatus(session.t(show.key), show.tone as "plain" | "good" | "warn");
+  }
+  private wasPouring = false;
+
+  draw(g: G, time: number): void {
+    const { st, def } = this;
+    backdrop(g, 150, 46, 340, 252);
+    // the bench top
+    g.fillStyle(0x5a4030, 1);
+    g.fillRect(156, 236, 328, 56);
+    g.fillStyle(0x6e4f3a, 1);
+    g.fillRect(156, 236, 328, 4);
+    const active = (s: string) => (st.stage === s ? 1 : 0.55);
+    const [clo, chi] = crushWindow(def, this.assist);
+
+    // ---- the recipe card, ticking off as it goes
+    const steps = [["crush"], ["pour"], ["heat"]] as const;
+    const order = ["crush", "pour", "heat", "done"];
+    steps.forEach(([s], i) => {
+      const x = 186 + i * 104, past = order.indexOf(st.stage) > i, now = st.stage === s;
+      g.fillStyle(past ? N.moss : now ? N.amber : 0x4a403a, 1);
+      g.fillCircle(x, 64, 5);
+      if (i < 2) {
+        g.fillStyle(0x4a403a, 1);
+        g.fillRect(x + 8, 63, 88, 2);
+      }
+    });
+
+    // ---- the mortar
+    const mx = 222, my = 214, a1 = active("crush");
+    g.fillStyle(0x000000, 0.25);
+    g.fillEllipse(mx, my + 22, 92, 14);
+    g.fillStyle(N.ink, a1);
+    g.fillEllipse(mx, my - 8, 92, 30);
+    g.beginPath(); g.moveTo(mx - 46, my - 8); g.lineTo(mx - 34, my + 20); g.lineTo(mx + 34, my + 20); g.lineTo(mx + 46, my - 8); g.closePath(); g.fillPath();
+    g.fillStyle(N.stone, a1);
+    g.beginPath(); g.moveTo(mx - 43, my - 7); g.lineTo(mx - 32, my + 18); g.lineTo(mx + 32, my + 18); g.lineTo(mx + 43, my - 7); g.closePath(); g.fillPath();
+    g.fillStyle(N.stoneDark, a1);
+    g.fillEllipse(mx, my - 8, 86, 25);
+    // what is in it: a leaf, bruised leaves, a paste, a juice, or nothing once scraped
+    if (st.stage === "crush") {
+      const t = Math.min(1, st.presses / clo);
+      if (st.runny) {
+        g.fillStyle(JUICE, 1); g.fillEllipse(mx, my - 6, 64, 15);
+        g.fillStyle(0xc7dc8f, 0.8); g.fillEllipse(mx - 10, my - 8, 18, 4);
+      } else if (t >= 1) {
+        g.fillStyle(PASTE, 1); g.fillEllipse(mx, my - 6, 52, 12);
+        g.fillStyle(HERB_DARK, 1); for (let i = 0; i < 6; i++) g.fillCircle(mx - 18 + i * 7, my - 6 + ((i * 3) % 4) - 1, 1.5);
+      } else {
+        const n = 3;
+        for (let i = 0; i < n; i++) {
+          const ang = -0.6 + i * 0.6, len = 22 - t * 10, w = 9 - t * 3;
+          const lx = mx - 14 + i * 14, ly = my - 7;
+          g.fillStyle(t > 0.4 ? HERB_DARK : HERB, 1);
+          g.fillEllipse(lx + Math.cos(ang) * 3, ly, len, w);
+          g.lineStyle(1, HERB_DARK, 1);
+          g.lineBetween(lx - len / 2 + 3, ly, lx + len / 2 - 3, ly);
+        }
+      }
+      // the strokes count shown as notches on the rim: green up to a paste, then the last safe ones, then red
+      for (let i = 1; i <= chi + 1; i++) {
+        const x = mx - 40 + (i - 1) * (80 / (chi + 1)) + 3;
+        g.fillStyle(i < clo ? 0x6a5f55 : i <= chi ? N.moss : N.warn, i <= st.presses ? 1 : 0.35);
+        g.fillRect(x, my + 26, 3, 5);
+      }
+    }
+    // the pestle, which drops on a stroke
+    const lift = Math.max(0, 1 - (this.clock - this.strokeAt) / 160);
+    const px = mx + 20, py = my - 30 + lift * 10;
+    g.lineStyle(8, N.ink, a1); g.lineBetween(px, py - 24, px - 10, py + 8);
+    g.lineStyle(6, N.wood, a1); g.lineBetween(px, py - 24, px - 10, py + 8);
+
+    // ---- the measuring jug, with its two marks
+    const jx = 292, jy = 100, jw = 56, jh = 128, a2 = active("pour");
+    const [plo, phi] = pourBand(def, this.assist);
+    g.fillStyle(N.ink, a2); g.fillRoundedRect(jx - 2, jy - 2, jw + 4, jh + 4, 6);
+    g.fillStyle(0x3a4448, a2); g.fillRoundedRect(jx, jy, jw, jh, 5);
+    const lvl = st.stage === "pour" ? st.level : st.stage === "crush" ? 0 : 0;
+    if (lvl > 0) {
+      g.fillStyle(LIQ, 0.85);
+      g.fillRect(jx + 2, jy + jh - lvl * (jh - 4) - 2, jw - 4, lvl * (jh - 4));
+      g.fillStyle(0xd6eef0, 0.7);
+      g.fillRect(jx + 2, jy + jh - lvl * (jh - 4) - 2, jw - 4, 2);
+    }
+    for (const v of [plo, phi]) {
+      const y = jy + jh - v * (jh - 4) - 2;
+      g.lineStyle(2, N.moss, 0.95 * a2);
+      g.lineBetween(jx - 6, y, jx + 12, y);
+    }
+    g.fillStyle(N.moss, 0.14 * a2);
+    g.fillRect(jx + 2, jy + jh - phi * (jh - 4) - 2, jw - 4, (phi - plo) * (jh - 4));
+    // water falling in while pouring
+    if (st.stage === "pour" && (this.wasPouring || this.pointerPour)) {
+      g.fillStyle(LIQ, 0.9);
+      for (let i = 0; i < 5; i++) g.fillRect(jx + jw / 2 - 1 + Math.sin(time / 50 + i) * 1, jy - 30 + ((time / 3 + i * 9) % 30), 2, 5);
+      g.fillStyle(0x8a8f92, 1); g.fillRect(jx + jw / 2 - 12, jy - 40, 24, 10);
+    }
+
+    // ---- the pot on its burner
+    const kx = 428, ky = 214, a3 = active("heat");
+    const [hlo, hhi] = heatWindow(def, this.assist);
+    // flame size follows the dial
+    if (st.stage === "heat") {
+      const f = 0.5 + st.heat * 0.35;
+      for (let i = 0; i < 5; i++) {
+        const fl = Math.sin(time / 70 + i * 1.7) * 2;
+        g.fillStyle(0xe07a2a, 0.9); g.fillTriangle(kx - 20 + i * 10, ky + 24, kx - 14 + i * 10, ky + 24, kx - 17 + i * 10, ky + 24 - (8 + fl) * f * 1.6);
+        g.fillStyle(0xf6c453, 0.9); g.fillTriangle(kx - 19 + i * 10, ky + 24, kx - 15 + i * 10, ky + 24, kx - 17 + i * 10, ky + 24 - (5 + fl) * f);
+      }
+    }
+    g.fillStyle(N.ink, 1); g.fillRect(kx - 36, ky + 24, 72, 8);
+    g.fillStyle(N.metalDark, 1); g.fillRect(kx - 34, ky + 25, 68, 5);
+    g.fillStyle(N.ink, a3); g.fillRoundedRect(kx - 32, ky - 30, 64, 52, 8);
+    g.fillStyle(0x4a4e52, a3); g.fillRoundedRect(kx - 30, ky - 28, 60, 48, 7);
+    g.fillStyle(N.ink, a3); g.fillRect(kx - 38, ky - 32, 76, 6);
+    if (st.stage === "heat" || st.stage === "done") {
+      // green, warming to gold, then brown if left too long
+      const c = st.colour;
+      const col = c < hlo ? mix(HERB, GOLD, Math.max(0, c / hlo) * 0.7) : c <= hhi ? GOLD : mix(GOLD, SCORCH, Math.min(1, (c - hhi) / 0.25));
+      g.fillStyle(col, 1); g.fillEllipse(kx, ky - 24, 56, 10);
+      if (st.stage === "heat") for (let i = 0; i < 2 + st.heat * 2; i++) {
+        const u = ((time / (600 - st.heat * 150)) + i / (2 + st.heat * 2)) % 1;
+        g.fillStyle(0xfff3c8, (1 - u) * 0.8); g.fillCircle(kx - 20 + ((i * 13) % 40), ky - 24 - u * 6, 1.5 + u);
+      }
+      if (st.scorched) for (let i = 0; i < 3; i++) {
+        const u = ((time / 1400) + i / 3) % 1;
+        g.fillStyle(0x6a6a6a, (1 - u) * 0.5); g.fillCircle(kx - 8 + i * 8, ky - 34 - u * 30, 3 + u * 6);
+      }
+      // the colour strip on the pot's side: where gold is, and where the liquid is now
+      const sx = kx - 26, sw = 52, sy = ky + 6;
+      const xOf = (v: number) => sx + Math.min(1, v / 1.5) * sw;
+      g.fillStyle(0x1a1613, 1); g.fillRect(sx, sy, sw, 5);
+      g.fillStyle(GOLD, 0.9); g.fillRect(xOf(hlo), sy, xOf(hhi) - xOf(hlo), 5);
+      g.fillStyle(N.bone, 1); g.fillRect(xOf(c) - 1, sy - 2, 2, 9);
+    }
+    // the dial: low, medium, high
+    for (const h of [0, 1, 2] as Heat[]) {
+      const dx = 398 + h * 30, on = st.heat === h && st.stage === "heat";
+      g.fillStyle(N.ink, 1); g.fillCircle(dx, 268, 9);
+      g.fillStyle(on ? [0xd9a83a, 0xe07a2a, 0xd9422a][h]! : 0x4a403a, st.stage === "heat" ? 1 : 0.5); g.fillCircle(dx, 268, 7);
+      for (let k = 0; k <= h; k++) { g.fillStyle(N.bone, on ? 1 : 0.5); g.fillRect(dx - 3 + k * 2.4, 266, 1.4, 4); }
+    }
+    if (st.stage === "done") {
+      // the remedy, corked
+      g.fillStyle(N.ink, 1); g.fillRoundedRect(kx - 7, ky - 70, 14, 26, 4);
+      g.fillStyle(isFine(st) ? GOLD : mix(GOLD, SCORCH, 0.5), 1); g.fillRoundedRect(kx - 5, ky - 62, 10, 16, 3);
+      g.fillStyle(0x9a7b5c, 1); g.fillRect(kx - 3, ky - 72, 6, 6);
+    }
+  }
+
+  close(): void {
+    this.bubbles.stop();
+    this.trickle.stop();
+  }
+}
+
 // ====================================================================== Grind
 // Hold to open the chute, let go to ease it. The stones, the grain and the bag show the same thing the gauge does.
 class GrindView implements View {
@@ -972,6 +1290,10 @@ export class OverlayScene extends Phaser.Scene implements PuzzleRunner {
       } else if (def.type === "grind") {
         this.view = new GrindView(def, session, finish);
         session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.grind.help.pointer" : "ui.grind.help.keys"), onLeave: () => finish(false) });
+      } else if (def.type === "brew") {
+        const v = new BrewView(def, session, finish);
+        this.view = v;
+        session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.brew.help.pointer" : "ui.brew.help.keys"), onLeave: () => finish(false), nudge: (dir) => v.nudgeBy(dir) });
       } else {
         const v = new CallView(def, session, finish);
         this.view = v;

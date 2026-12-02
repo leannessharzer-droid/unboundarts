@@ -101,7 +101,7 @@ export const RuleDef = z.strictObject({
   tag: Id,
   verb: Id.nullable(), // null means anybody can do it
   kind: z.enum(["look", "take", "talk", "puzzle", "instant", "go"]),
-  puzzleType: z.enum(["mend", "tune", "grind", "call"]).optional(), // which hands on interaction a puzzle rule opens
+  puzzleType: z.enum(["mend", "tune", "grind", "call", "brew"]).optional(), // which hands on interaction a puzzle rule opens
   labelKey: Key,
   priority: z.number().int(),
 });
@@ -113,7 +113,7 @@ const Look = z.strictObject({
   shape: z.enum(["npc", "stand", "flat", "wall"]),
   labelKey: Key.optional(),
   // What kind of thing it is, where that changes how it behaves on screen: a wheel turns, an oven smokes, a gap has eyes.
-  special: z.enum(["wheel", "door", "lever", "hatch", "millstone", "pump", "chime", "ladder", "bench", "oven", "gap", "drain", "sack", "sign"]).optional(),
+  special: z.enum(["wheel", "door", "lever", "hatch", "millstone", "pump", "chime", "ladder", "bench", "oven", "gap", "drain", "sack", "sign", "herb", "stillbench"]).optional(),
   sprite: Id.optional(), // a person or creature: drawn from a character sheet
   art: Id.optional(), // a thing: drawn from the art table. Its states pick the picture, as "art@state"
   artAt: z.tuple([z.number(), z.number()]).optional(), // where the picture's foot point goes, in tiles. Default: the middle of the thing's bottom edge
@@ -246,7 +246,21 @@ export const CallPuzzle = z.strictObject({
 });
 export type CallPuzzle = z.infer<typeof CallPuzzle>;
 
-export const PuzzleDef = z.discriminatedUnion("type", [MendPuzzle, TunePuzzle, GrindPuzzle, CallPuzzle]);
+// Brew: the apothecary bench. Crush a herb, pour a measure, warm it and take it off at the right colour.
+export const BrewPuzzle = z.strictObject({
+  id: Id,
+  type: z.literal("brew"),
+  titleKey: Key,
+  herb: Id, // the item shown in the mortar. The afford's effects take it.
+  crush: z.tuple([z.number().int(), z.number().int()]), // strokes for a paste: the first that counts, the last before it runs
+  pour: z.tuple([z.number(), z.number()]), // the marks on the jug, each 0 to 1
+  readyAt: z.number(), // the colour to take it off at, 0 green to 1 gold
+  window: z.number(), // how wide the right colour is
+  fineFlag: Id, // set when the brew is careful: a paste, the measure and gold
+});
+export type BrewPuzzle = z.infer<typeof BrewPuzzle>;
+
+export const PuzzleDef = z.discriminatedUnion("type", [MendPuzzle, TunePuzzle, GrindPuzzle, CallPuzzle, BrewPuzzle]);
 export type PuzzleDef = z.infer<typeof PuzzleDef>;
 
 // ---- zones: linked maps written as text blueprints ----

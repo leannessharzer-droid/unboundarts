@@ -52,6 +52,9 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D44 | 2026-12-02 | A save whose spot is now inside a wall, a thing or a doorway is moved to the nearest named spot of the same place when it loads. | Maps will keep changing between builds. A player must never load into a wall. | Cheap. | ✅ |
 | D45 | 2026-12-02 | The end card's questions belong to the playtest, not to the game. Each build asks what its own proof needs. | Playtest 3 asks about art in play, not about the chain. | Cheap. The questions are a list of string keys. | ✅ |
 | D46 | 2026-12-02 | Playtest 3 checks function only: speed, doorways, getting stuck, finding things, controls and anything breaking. The look is not asked about again. | Leanne said the look does not need assessing, function does. She already passed the style in Proof 2. | Cheap. | ✅ |
+| D47 | 2026-12-02 | Human playtests are only for what needs a human: whether a new mechanic is fun, feels right or reads clearly. Looks, art, speed and function are tested by Claude with code and automated play. Proof 3 passed on that basis. | Leanne: "Extensive playtests should only be needed for human aspect needed testing. Everything else you could do with code and your own AI testing." | Cheap. | ✅ |
+| D48 | 2026-12-02 | The apothecary bench is four tool steps (crush, scrape, pour, warm). Only the heat step is timed. The player picks how tight. Mistakes cost the "fine" mark, never the herb. | The design document's crafting rules, and D35: lean away from dexterity. | Cheap. The rules are one file with proofs. | 💡 |
+| D49 | 2026-12-02 | A practice link (`?try=bench`) drops the player in front of one new thing, plays the real game from a set point and never saves. | A feel check should cost Leanne three minutes, not a full play. | Cheap. | ✅ |
 
 ## Still open
 

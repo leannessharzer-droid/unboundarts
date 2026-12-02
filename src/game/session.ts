@@ -122,8 +122,11 @@ export class Session implements UiModel {
     }
   }
 
+  /** A practice run (the "try" link) never touches the real save on the device. */
+  practice = false;
+
   saveNow(): void {
-    if (!this.started) return;
+    if (!this.started || this.practice) return;
     if (this.saveTimer !== null) {
       clearTimeout(this.saveTimer);
       this.saveTimer = null;

@@ -1,72 +1,401 @@
 {
   "items": [
-    { "id": "item.lantern_damaged", "nameKey": "item.lantern_damaged.name", "descKey": "item.lantern_damaged.desc", "light": 74 },
-    { "id": "item.lantern", "nameKey": "item.lantern.name", "descKey": "item.lantern.desc", "light": 104 },
-    { "id": "item.lantern_lensed", "nameKey": "item.lantern_lensed.name", "descKey": "item.lantern_lensed.desc", "light": 118 },
-    { "id": "item.cog", "nameKey": "item.cog.name", "descKey": "item.cog.desc" },
-    { "id": "item.pin", "nameKey": "item.pin.name", "descKey": "item.pin.desc" },
-    { "id": "item.grain", "nameKey": "item.grain.name", "descKey": "item.grain.desc" },
-    { "id": "item.flour", "nameKey": "item.flour.name", "descKey": "item.flour.desc" },
-    { "id": "item.bread", "nameKey": "item.bread.name", "descKey": "item.bread.desc" },
-    { "id": "item.lens", "nameKey": "item.lens.name", "descKey": "item.lens.desc" },
-    { "id": "item.ring", "nameKey": "item.ring.name", "descKey": "item.ring.desc" }
+    {
+      "id": "item.lantern_damaged",
+      "nameKey": "item.lantern_damaged.name",
+      "descKey": "item.lantern_damaged.desc",
+      "light": 74
+    },
+    {
+      "id": "item.lantern",
+      "nameKey": "item.lantern.name",
+      "descKey": "item.lantern.desc",
+      "light": 104
+    },
+    {
+      "id": "item.lantern_lensed",
+      "nameKey": "item.lantern_lensed.name",
+      "descKey": "item.lantern_lensed.desc",
+      "light": 118
+    },
+    {
+      "id": "item.cog",
+      "nameKey": "item.cog.name",
+      "descKey": "item.cog.desc"
+    },
+    {
+      "id": "item.pin",
+      "nameKey": "item.pin.name",
+      "descKey": "item.pin.desc"
+    },
+    {
+      "id": "item.grain",
+      "nameKey": "item.grain.name",
+      "descKey": "item.grain.desc"
+    },
+    {
+      "id": "item.flour",
+      "nameKey": "item.flour.name",
+      "descKey": "item.flour.desc"
+    },
+    {
+      "id": "item.bread",
+      "nameKey": "item.bread.name",
+      "descKey": "item.bread.desc"
+    },
+    {
+      "id": "item.lens",
+      "nameKey": "item.lens.name",
+      "descKey": "item.lens.desc"
+    },
+    {
+      "id": "item.ring",
+      "nameKey": "item.ring.name",
+      "descKey": "item.ring.desc"
+    },
+    {
+      "id": "item.greywort",
+      "nameKey": "item.greywort.name",
+      "descKey": "item.greywort.desc"
+    },
+    {
+      "id": "item.salve",
+      "nameKey": "item.salve.name",
+      "descKey": "item.salve.desc",
+      "uses": [
+        {
+          "id": "use.salve.paw",
+          "when": [
+            {
+              "flag": "thrum.friend"
+            },
+            {
+              "flag": "lens.fetched"
+            },
+            {
+              "notFlag": "thrum.paw.healed"
+            }
+          ],
+          "labelKey": "use.salve.paw",
+          "effects": [
+            {
+              "take": "item.salve"
+            },
+            {
+              "setFlag": "thrum.paw.healed"
+            },
+            {
+              "say": "done.paw"
+            }
+          ]
+        }
+      ]
+    }
   ],
   "caps": [
-    { "id": "cap.mend", "nameKey": "cap.mend.name", "descKey": "cap.mend.desc" },
-    { "id": "cap.tune", "nameKey": "cap.tune.name", "descKey": "cap.tune.desc" },
-    { "id": "cap.fetch", "nameKey": "cap.fetch.name", "descKey": "cap.fetch.desc" },
-    { "id": "cap.reveal", "nameKey": "cap.reveal.name", "descKey": "cap.reveal.desc" }
+    {
+      "id": "cap.mend",
+      "nameKey": "cap.mend.name",
+      "descKey": "cap.mend.desc"
+    },
+    {
+      "id": "cap.tune",
+      "nameKey": "cap.tune.name",
+      "descKey": "cap.tune.desc"
+    },
+    {
+      "id": "cap.fetch",
+      "nameKey": "cap.fetch.name",
+      "descKey": "cap.fetch.desc"
+    },
+    {
+      "id": "cap.reveal",
+      "nameKey": "cap.reveal.name",
+      "descKey": "cap.reveal.desc"
+    }
   ],
   "senses": [
-    { "id": "sense.workings", "nameKey": "sense.workings.name", "descKey": "sense.workings.desc", "grantedBy": "cap.mend", "tags": ["aff.broken_workings"], "colour": "amber" },
-    { "id": "sense.tone", "nameKey": "sense.tone.name", "descKey": "sense.tone.desc", "grantedBy": "cap.tune", "tags": ["aff.resonant", "aff.echoing", "aff.callable"], "colour": "teal" },
-    { "id": "sense.burrows", "nameKey": "sense.burrows.name", "descKey": "sense.burrows.desc", "grantedBy": "cap.fetch", "tags": ["aff.gap"], "colour": "moss" },
-    { "id": "sense.marks", "nameKey": "sense.marks.name", "descKey": "sense.marks.desc", "grantedBy": "cap.reveal", "tags": ["aff.hidden_marking", "aff.marked_below"], "colour": "violet" }
+    {
+      "id": "sense.workings",
+      "nameKey": "sense.workings.name",
+      "descKey": "sense.workings.desc",
+      "grantedBy": "cap.mend",
+      "tags": [
+        "aff.broken_workings"
+      ],
+      "colour": "amber"
+    },
+    {
+      "id": "sense.tone",
+      "nameKey": "sense.tone.name",
+      "descKey": "sense.tone.desc",
+      "grantedBy": "cap.tune",
+      "tags": [
+        "aff.resonant",
+        "aff.echoing",
+        "aff.callable"
+      ],
+      "colour": "teal"
+    },
+    {
+      "id": "sense.burrows",
+      "nameKey": "sense.burrows.name",
+      "descKey": "sense.burrows.desc",
+      "grantedBy": "cap.fetch",
+      "tags": [
+        "aff.gap"
+      ],
+      "colour": "moss"
+    },
+    {
+      "id": "sense.marks",
+      "nameKey": "sense.marks.name",
+      "descKey": "sense.marks.desc",
+      "grantedBy": "cap.reveal",
+      "tags": [
+        "aff.hidden_marking",
+        "aff.marked_below"
+      ],
+      "colour": "violet"
+    }
   ],
   "arts": [
     {
-      "id": "art.artifice", "nameKey": "art.artifice.name", "blurbKey": "art.artifice.blurb", "caps": ["cap.mend"],
+      "id": "art.artifice",
+      "nameKey": "art.artifice.name",
+      "blurbKey": "art.artifice.blurb",
+      "caps": [
+        "cap.mend"
+      ],
       "nodes": [
-        { "id": "node.artifice.mend", "nameKey": "node.artifice.mend.name", "descKey": "node.artifice.mend.desc", "cap": "cap.mend" },
-        { "id": "node.artifice.fit", "nameKey": "node.artifice.fit.name", "descKey": "node.artifice.fit.desc", "needKey": "node.artifice.fit.need" }
+        {
+          "id": "node.artifice.mend",
+          "nameKey": "node.artifice.mend.name",
+          "descKey": "node.artifice.mend.desc",
+          "cap": "cap.mend"
+        },
+        {
+          "id": "node.artifice.fit",
+          "nameKey": "node.artifice.fit.name",
+          "descKey": "node.artifice.fit.desc",
+          "needKey": "node.artifice.fit.need"
+        }
       ]
     },
     {
-      "id": "art.resonance", "nameKey": "art.resonance.name", "blurbKey": "art.resonance.blurb", "caps": ["cap.tune"],
+      "id": "art.resonance",
+      "nameKey": "art.resonance.name",
+      "blurbKey": "art.resonance.blurb",
+      "caps": [
+        "cap.tune"
+      ],
       "nodes": [
-        { "id": "node.resonance.tune", "nameKey": "node.resonance.tune.name", "descKey": "node.resonance.tune.desc", "cap": "cap.tune" },
-        { "id": "node.resonance.answer", "nameKey": "node.resonance.answer.name", "descKey": "node.resonance.answer.desc", "needKey": "node.resonance.answer.need" }
+        {
+          "id": "node.resonance.tune",
+          "nameKey": "node.resonance.tune.name",
+          "descKey": "node.resonance.tune.desc",
+          "cap": "cap.tune"
+        },
+        {
+          "id": "node.resonance.answer",
+          "nameKey": "node.resonance.answer.name",
+          "descKey": "node.resonance.answer.desc",
+          "needKey": "node.resonance.answer.need"
+        }
       ]
     }
   ],
   "unlocks": [
-    { "id": "art.artifice", "kind": "art", "titleKey": "unlock.artifice.title", "senseKey": "unlock.artifice.sense", "nowKey": "unlock.artifice.now", "whereKey": "unlock.artifice.where", "nextKey": "unlock.artifice.next" },
-    { "id": "art.resonance", "kind": "art", "titleKey": "unlock.resonance.title", "senseKey": "unlock.resonance.sense", "nowKey": "unlock.resonance.now", "whereKey": "unlock.resonance.where", "nextKey": "unlock.resonance.next" },
-    { "id": "cap.fetch", "kind": "friend", "titleKey": "unlock.fetch.title", "senseKey": "unlock.fetch.sense", "nowKey": "unlock.fetch.now", "whereKey": "unlock.fetch.where", "nextKey": "unlock.fetch.next" },
-    { "id": "cap.reveal", "kind": "tool", "titleKey": "unlock.reveal.title", "senseKey": "unlock.reveal.sense", "nowKey": "unlock.reveal.now", "whereKey": "unlock.reveal.where", "nextKey": "unlock.reveal.next" }
-  ],
-  "rules": [
-    { "id": "rule.look", "tag": "aff.lookable", "verb": null, "kind": "look", "labelKey": "verb.look", "priority": 10 },
-    { "id": "rule.take", "tag": "aff.takeable", "verb": null, "kind": "take", "labelKey": "verb.take", "priority": 50 },
-    { "id": "rule.talk", "tag": "aff.talkable", "verb": null, "kind": "talk", "labelKey": "verb.talk", "priority": 60 },
-    { "id": "rule.go", "tag": "aff.passage", "verb": null, "kind": "go", "labelKey": "verb.go", "priority": 70 },
-    { "id": "rule.leave", "tag": "aff.lure_spot", "verb": null, "kind": "instant", "labelKey": "verb.leave", "priority": 80 },
-    { "id": "rule.grind", "tag": "aff.grindable", "verb": null, "kind": "puzzle", "puzzleType": "grind", "labelKey": "verb.grind", "priority": 85 },
-    { "id": "rule.mend", "tag": "aff.broken_workings", "verb": "cap.mend", "kind": "puzzle", "puzzleType": "mend", "labelKey": "verb.mend", "priority": 90 },
-    { "id": "rule.tune", "tag": "aff.resonant", "verb": "cap.tune", "kind": "puzzle", "puzzleType": "tune", "labelKey": "verb.tune", "priority": 88 },
-    { "id": "rule.call", "tag": "aff.callable", "verb": "cap.tune", "kind": "puzzle", "puzzleType": "call", "labelKey": "verb.hum", "priority": 92 },
-    { "id": "rule.fetch", "tag": "aff.gap", "verb": "cap.fetch", "kind": "instant", "labelKey": "verb.fetch", "priority": 93 },
-    { "id": "rule.reveal", "tag": "aff.hidden_marking", "verb": "cap.reveal", "kind": "instant", "labelKey": "verb.reveal", "priority": 95 }
-  ],
-  "companions": [{ "id": "comp.thrum", "sprite": "thrum", "when": [{ "flag": "thrum.friend" }], "perksAt": ["aff.gap"] }],
-  "names": [
     {
-      "id": "thrum", "defaultKey": "name.thrum.default",
-      "options": [{ "flag": "thrum.name.pip", "key": "name.thrum.pip" }, { "flag": "thrum.name.soot", "key": "name.thrum.soot" }, { "flag": "thrum.name.wages", "key": "name.thrum.wages" }]
+      "id": "art.artifice",
+      "kind": "art",
+      "titleKey": "unlock.artifice.title",
+      "senseKey": "unlock.artifice.sense",
+      "nowKey": "unlock.artifice.now",
+      "whereKey": "unlock.artifice.where",
+      "nextKey": "unlock.artifice.next"
     },
     {
-      "id": "workshop", "defaultKey": "name.workshop.default",
-      "options": [{ "flag": "sign.hum", "key": "name.workshop.hum" }, { "flag": "sign.works", "key": "name.workshop.works" }, { "flag": "sign.mistake", "key": "name.workshop.mistake" }]
+      "id": "art.resonance",
+      "kind": "art",
+      "titleKey": "unlock.resonance.title",
+      "senseKey": "unlock.resonance.sense",
+      "nowKey": "unlock.resonance.now",
+      "whereKey": "unlock.resonance.where",
+      "nextKey": "unlock.resonance.next"
+    },
+    {
+      "id": "cap.fetch",
+      "kind": "friend",
+      "titleKey": "unlock.fetch.title",
+      "senseKey": "unlock.fetch.sense",
+      "nowKey": "unlock.fetch.now",
+      "whereKey": "unlock.fetch.where",
+      "nextKey": "unlock.fetch.next"
+    },
+    {
+      "id": "cap.reveal",
+      "kind": "tool",
+      "titleKey": "unlock.reveal.title",
+      "senseKey": "unlock.reveal.sense",
+      "nowKey": "unlock.reveal.now",
+      "whereKey": "unlock.reveal.where",
+      "nextKey": "unlock.reveal.next"
+    }
+  ],
+  "rules": [
+    {
+      "id": "rule.look",
+      "tag": "aff.lookable",
+      "verb": null,
+      "kind": "look",
+      "labelKey": "verb.look",
+      "priority": 10
+    },
+    {
+      "id": "rule.take",
+      "tag": "aff.takeable",
+      "verb": null,
+      "kind": "take",
+      "labelKey": "verb.take",
+      "priority": 50
+    },
+    {
+      "id": "rule.talk",
+      "tag": "aff.talkable",
+      "verb": null,
+      "kind": "talk",
+      "labelKey": "verb.talk",
+      "priority": 60
+    },
+    {
+      "id": "rule.go",
+      "tag": "aff.passage",
+      "verb": null,
+      "kind": "go",
+      "labelKey": "verb.go",
+      "priority": 70
+    },
+    {
+      "id": "rule.leave",
+      "tag": "aff.lure_spot",
+      "verb": null,
+      "kind": "instant",
+      "labelKey": "verb.leave",
+      "priority": 80
+    },
+    {
+      "id": "rule.grind",
+      "tag": "aff.grindable",
+      "verb": null,
+      "kind": "puzzle",
+      "puzzleType": "grind",
+      "labelKey": "verb.grind",
+      "priority": 85
+    },
+    {
+      "id": "rule.brew",
+      "tag": "aff.brewable",
+      "verb": null,
+      "kind": "puzzle",
+      "puzzleType": "brew",
+      "labelKey": "verb.brew",
+      "priority": 86
+    },
+    {
+      "id": "rule.mend",
+      "tag": "aff.broken_workings",
+      "verb": "cap.mend",
+      "kind": "puzzle",
+      "puzzleType": "mend",
+      "labelKey": "verb.mend",
+      "priority": 90
+    },
+    {
+      "id": "rule.tune",
+      "tag": "aff.resonant",
+      "verb": "cap.tune",
+      "kind": "puzzle",
+      "puzzleType": "tune",
+      "labelKey": "verb.tune",
+      "priority": 88
+    },
+    {
+      "id": "rule.call",
+      "tag": "aff.callable",
+      "verb": "cap.tune",
+      "kind": "puzzle",
+      "puzzleType": "call",
+      "labelKey": "verb.hum",
+      "priority": 92
+    },
+    {
+      "id": "rule.fetch",
+      "tag": "aff.gap",
+      "verb": "cap.fetch",
+      "kind": "instant",
+      "labelKey": "verb.fetch",
+      "priority": 93
+    },
+    {
+      "id": "rule.reveal",
+      "tag": "aff.hidden_marking",
+      "verb": "cap.reveal",
+      "kind": "instant",
+      "labelKey": "verb.reveal",
+      "priority": 95
+    }
+  ],
+  "companions": [
+    {
+      "id": "comp.thrum",
+      "sprite": "thrum",
+      "when": [
+        {
+          "flag": "thrum.friend"
+        }
+      ],
+      "perksAt": [
+        "aff.gap"
+      ]
+    }
+  ],
+  "names": [
+    {
+      "id": "thrum",
+      "defaultKey": "name.thrum.default",
+      "options": [
+        {
+          "flag": "thrum.name.pip",
+          "key": "name.thrum.pip"
+        },
+        {
+          "flag": "thrum.name.soot",
+          "key": "name.thrum.soot"
+        },
+        {
+          "flag": "thrum.name.wages",
+          "key": "name.thrum.wages"
+        }
+      ]
+    },
+    {
+      "id": "workshop",
+      "defaultKey": "name.workshop.default",
+      "options": [
+        {
+          "flag": "sign.hum",
+          "key": "name.workshop.hum"
+        },
+        {
+          "flag": "sign.works",
+          "key": "name.workshop.works"
+        },
+        {
+          "flag": "sign.mistake",
+          "key": "name.workshop.mistake"
+        }
+      ]
     }
   ]
 }

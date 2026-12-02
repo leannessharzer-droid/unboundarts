@@ -436,6 +436,33 @@ await sleep(150);
 await page.evaluate(() => { window.__pad.buttons[1].pressed = false; });
 await sleep(200);
 assert.equal((await ui()).modal, false, "B closes it");
+// the remedy bench with the pad only: A to crush, X to scrape, hold A to pour, d pad for heat, A to take it off
+await skip(async () => { const { session, world } = window.__toy, s = session.state;
+  for (const f of ["waylodge.open", "lens.fetched", "thrum.friend"]) s.flags.add(f); s.flags.delete("salve.made"); s.items.set("item.greywort", 1);
+  await world.changeZone("alderreach.waylodge", "door"); s.x = 4 * 32; s.y = 3.5 * 32; s.facing = 2; session.refreshHud(); });
+const btn = async (i, ms = 90) => { await page.evaluate((k) => { window.__pad.buttons[k].pressed = true; }, i); await sleep(ms); await page.evaluate((k) => { window.__pad.buttons[k].pressed = false; }, i); await sleep(110); };
+await btn(0);
+await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+await sleep(300);
+let b = await work();
+for (let i = 0; i < b.crush[0]; i++) await btn(0);
+await btn(2);
+assert.equal((await work()).stage, "pour", "X scrapes the paste into the pot");
+for (let i = 0; i < 60; i++) {
+  b = await work();
+  if (b.stage !== "pour") break;
+  if (b.level > b.pour[1]) { await btn(2); continue; }
+  await btn(0, b.level >= b.pour[0] ? 20 : 150);
+}
+assert.equal((await work()).stage, "heat", "holding A pours");
+await btn(15); // d pad right: medium heat
+assert.equal((await work()).heat, 1, "the d pad turns the burner");
+for (let i = 0; i < 400; i++) { b = await work(); if (b.colour >= (b.window[0] + b.window[1]) / 2) break; await sleep(40); }
+await btn(0);
+await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
+assert.ok((await st()).flags.includes("salve.made"), "a salve brewed with a gamepad");
+await sleep(300);
+await page.keyboard.press("Space"); await sleep(200);
 await page.evaluate(() => { navigator.getGamepads = () => []; });
 await page.keyboard.press("ArrowLeft");
 await sleep(100);

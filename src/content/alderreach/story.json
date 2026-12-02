@@ -87,6 +87,30 @@
      ]
     },
     {
+     "id": "hesper.paw",
+     "when": [
+      {
+       "flag": "lens.fetched"
+      },
+      {
+       "notFlag": "waylodge.open"
+      },
+      {
+       "notFlag": "thrum.paw.healed"
+      }
+     ],
+     "lines": [
+      "hesper.paw.1",
+      "hesper.paw.2",
+      "hesper.paw.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "waylodge.open"
+      }
+     ]
+    },
+    {
      "id": "hesper.done",
      "when": [
       {
@@ -352,6 +376,44 @@
      ],
      "afterLines": [
       "hesper.deed.after"
+     ]
+    },
+    {
+     "id": "hesper.salve.fine",
+     "when": [
+      {
+       "flag": "salve.fine"
+      },
+      {
+       "notFlag": "chat.hesper.salve"
+      }
+     ],
+     "lines": [
+      "hesper.salve.fine"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.hesper.salve"
+      }
+     ]
+    },
+    {
+     "id": "hesper.salve.plain",
+     "when": [
+      {
+       "flag": "salve.made"
+      },
+      {
+       "notFlag": "chat.hesper.salve"
+      }
+     ],
+     "lines": [
+      "hesper.salve.plain"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.hesper.salve"
+      }
      ]
     },
     {
@@ -1237,6 +1299,23 @@
     3.5
    ],
    "sprite": "thrum"
+  },
+  {
+   "id": "pz.brew.salve",
+   "type": "brew",
+   "titleKey": "pz.brew.salve.title",
+   "herb": "item.greywort",
+   "crush": [
+    5,
+    9
+   ],
+   "pour": [
+    0.42,
+    0.62
+   ],
+   "readyAt": 0.62,
+   "window": 0.28,
+   "fineFlag": "salve.fine"
   }
  ],
  "discoveries": [
@@ -1479,6 +1558,56 @@
      "flag": "mill.yours"
     }
    ]
+  },
+  {
+   "id": "disc.waylodge",
+   "size": "medium",
+   "nameKey": "disc.waylodge",
+   "when": [
+    {
+     "flag": "seen.waylodge"
+    }
+   ]
+  },
+  {
+   "id": "disc.greywort",
+   "size": "small",
+   "nameKey": "disc.greywort",
+   "when": [
+    {
+     "flag": "greywort.taken"
+    }
+   ]
+  },
+  {
+   "id": "disc.salve",
+   "size": "medium",
+   "nameKey": "disc.salve",
+   "when": [
+    {
+     "flag": "salve.made"
+    }
+   ]
+  },
+  {
+   "id": "disc.careful",
+   "size": "small",
+   "nameKey": "disc.careful",
+   "when": [
+    {
+     "flag": "salve.fine"
+    }
+   ]
+  },
+  {
+   "id": "disc.paw",
+   "size": "small",
+   "nameKey": "disc.paw",
+   "when": [
+    {
+     "flag": "thrum.paw.healed"
+    }
+   ]
   }
  ],
  "leads": [
@@ -1620,6 +1749,20 @@
     "hint.lens.1",
     "hint.lens.2",
     "hint.lens.3"
+   ]
+  },
+  {
+   "id": "lead.paw",
+   "doneWhen": [
+    {
+     "flag": "thrum.paw.healed"
+    }
+   ],
+   "leadKey": "lead.paw",
+   "hints": [
+    "hint.paw.1",
+    "hint.paw.2",
+    "hint.paw.3"
    ]
   },
   {

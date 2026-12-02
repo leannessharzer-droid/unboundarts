@@ -41,6 +41,10 @@
     "mill_door": [
      8,
      10
+    ],
+    "waylodge_door": [
+     17.5,
+     20
     ]
    },
    "raceFlag": "mill.sluice.mended",
@@ -104,6 +108,27 @@
      "when": [
       {
        "flag": "mill.sluice.mended"
+      }
+     ]
+    },
+    {
+     "id": "exit.waylodge_door",
+     "at": [
+      17,
+      19
+     ],
+     "size": [
+      2,
+      1
+     ],
+     "to": {
+      "zone": "alderreach.waylodge",
+      "spawn": "door"
+     },
+     "face": 2,
+     "when": [
+      {
+       "flag": "waylodge.open"
       }
      ]
     }
@@ -205,6 +230,78 @@
      "at": [
       8.5,
       7
+     ]
+    }
+   ]
+  },
+  {
+   "id": "alderreach.waylodge",
+   "nameKey": "zone.waylodge",
+   "rows": [
+    "########",
+    "########",
+    "#ffffff#",
+    "#ffffff#",
+    "#ffffff#",
+    "#ffffff#",
+    "###ff###"
+   ],
+   "spawns": {
+    "door": [
+     3.5,
+     5
+    ]
+   },
+   "inside": true,
+   "dark": 0.15,
+   "areas": [
+    {
+     "id": "area.waylodge",
+     "rect": [
+      1,
+      2,
+      6,
+      4
+     ],
+     "onEnter": [
+      {
+       "setFlag": "seen.waylodge"
+      }
+     ]
+    }
+   ],
+   "exits": [
+    {
+     "id": "exit.out",
+     "at": [
+      3,
+      6
+     ],
+     "size": [
+      2,
+      1
+     ],
+     "to": {
+      "zone": "alderreach.mill_road",
+      "spawn": "waylodge_door"
+     },
+     "face": 0
+    }
+   ],
+   "scenery": [
+    {
+     "art": "room_lodge",
+     "at": [
+      1,
+      2
+     ],
+     "flat": true
+    },
+    {
+     "art": "shelf",
+     "at": [
+      1.6,
+      2.95
      ]
     }
    ]
@@ -606,7 +703,15 @@
       {
        "setFlag": "ring.fetched"
       }
-     ]
+     ],
+     "requires": {
+      "when": [
+       {
+        "flag": "thrum.paw.healed"
+       }
+      ],
+      "missingKey": "need.paw"
+     }
     }
    ]
   },
@@ -694,16 +799,39 @@
    "look": {
     "shape": "wall",
     "special": "door",
-    "labelKey": "label.lodge"
+    "labelKey": "label.lodge",
+    "art": "lodge_door",
+    "artAt": [
+     18,
+     20
+    ]
    },
    "affords": [
     {
      "tag": "aff.lookable",
      "text": [
       {
+       "when": [
+        {
+         "flag": "waylodge.open"
+        }
+       ],
+       "key": "look.lodge.open"
+      },
+      {
        "key": "look.lodge"
       }
      ]
+    }
+   ],
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "waylodge.open"
+      }
+     ],
+     "state": "open"
     }
    ]
   },
@@ -1936,6 +2064,182 @@
      "text": [
       {
        "key": "look.barrels"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.yard.greywort",
+   "zone": "alderreach.mill_road",
+   "loc": "loc.mill",
+   "at": [
+    14,
+    12
+   ],
+   "solid": false,
+   "look": {
+    "shape": "stand",
+    "special": "herb",
+    "art": "greywort",
+    "labelKey": "label.greywort"
+   },
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "greywort.taken"
+      }
+     ],
+     "state": "taken"
+    }
+   ],
+   "affords": [
+    {
+     "tag": "aff.takeable",
+     "when": [
+      {
+       "notFlag": "greywort.taken"
+      }
+     ],
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "waylodge.open"
+        }
+       ],
+       "key": "take.greywort.known"
+      },
+      {
+       "key": "take.greywort"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.greywort"
+      },
+      {
+       "setFlag": "greywort.taken"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "greywort.taken"
+        }
+       ],
+       "key": "look.greywort.taken"
+      },
+      {
+       "when": [
+        {
+         "flag": "waylodge.open"
+        }
+       ],
+       "key": "look.greywort.known"
+      },
+      {
+       "key": "look.greywort"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.lodge.bench",
+   "zone": "alderreach.waylodge",
+   "loc": "loc.yard",
+   "at": [
+    3,
+    2
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "look": {
+    "shape": "stand",
+    "special": "stillbench",
+    "art": "stillbench",
+    "labelKey": "label.stillbench"
+   },
+   "affords": [
+    {
+     "tag": "aff.brewable",
+     "when": [
+      {
+       "notFlag": "salve.made"
+      }
+     ],
+     "requires": {
+      "when": [
+       {
+        "has": "item.greywort"
+       }
+      ],
+      "missingKey": "need.greywort"
+     },
+     "puzzle": "pz.brew.salve",
+     "effects": [
+      {
+       "take": "item.greywort"
+      },
+      {
+       "give": "item.salve"
+      },
+      {
+       "setFlag": "salve.made"
+      }
+     ],
+     "doneKey": "done.salve"
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "salve.made"
+        }
+       ],
+       "key": "look.stillbench.used"
+      },
+      {
+       "key": "look.stillbench"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.lodge.card",
+   "zone": "alderreach.waylodge",
+   "loc": "loc.yard",
+   "at": [
+    5,
+    1
+   ],
+   "solid": false,
+   "anchor": [
+    5.5,
+    2.1
+   ],
+   "look": {
+    "shape": "wall",
+    "art": "card",
+    "labelKey": "label.card"
+   },
+   "affords": [
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "key": "look.card"
       }
      ]
     }
