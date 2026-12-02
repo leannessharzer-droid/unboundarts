@@ -42,7 +42,7 @@ npm test           # 36 tests of the rules, the content, saving and the bot play
 npm run e2e        # three runs in real Chrome: the whole toy, a phone and the awkward corners
 ```
 
-`npm run e2e` needs the built game served on port 4173 first: `npm run build`, then `python3 -m http.server 4173 --directory dist` in a second window.
+`npm run e2e` needs the built game served on port 4173 first: `npm run build`, then `python3 -m http.server 4173 --directory dist` in a second window. To test the live play link instead, put `TOY_URL=https://unbound-arts-play.netlify.app/` in front of any one of the three runs.
 
 ## How the code is laid out
 

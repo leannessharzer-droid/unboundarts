@@ -31,7 +31,7 @@
 | ✅ | The mill toy: 2 maps, 17 things, 2 people, 2 Arts, 1 tool function, 7 hands on interactions, 16 discoveries, 10 leads with 3 hints each | Played start to finish in real Chrome |
 | ✅ | Keyboard, mouse and touch | Laptop run and phone run |
 | ✅ | Play log and five question end card | Laptop run reads the copied text |
-| ✅ | Play link on Netlify | Opened and checked after the deploy |
+| ✅ | Play link on Netlify | The laptop run and the phone run both pass against the live link |
 
 ## Waiting on Leanne
 

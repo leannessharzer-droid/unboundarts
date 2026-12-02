@@ -15,7 +15,9 @@ const { chromium } = require("playwright");
 
 const URL_ = process.env.TOY_URL ?? "http://localhost:4173/";
 const out = new URL("./out/", import.meta.url).pathname;
-const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"] });
+// Against the live play link, go out through the session's web proxy. Against localhost, go direct.
+const proxy = !/localhost|127\.0\.0\.1/.test(URL_) && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined;
+const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist", "--autoplay-policy=no-user-gesture-required"], proxy });
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
 await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
 const page = await ctx.newPage();
