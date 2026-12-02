@@ -1,0 +1,89 @@
+// A bot player. It knows nothing about the intended route.
+// It walks to anything it can reach and tries anything the rules allow, in a random order.
+// If the bot can always finish, a player can never be stuck for good.
+import type { Pack } from "./content";
+import { reachableTiles, withinReach } from "./grid";
+import { seeded } from "./puzzles/mend";
+import { actionsFor, beginAction, finishAction, finishDialogueNode, finishItemUse, itemUses, pickDialogueNode, type Action } from "./resolver";
+import { applyEffects, placeAt, TILE, type GameEvent, type GameState } from "./state";
+
+export interface BotResult {
+  ended: boolean;
+  steps: number;
+  trail: string[];
+}
+
+function tileOf(s: GameState): [number, number] {
+  return [Math.floor(s.x / TILE), Math.floor(s.y / TILE)];
+}
+
+function follow(s: GameState, pack: Pack, events: GameEvent[]): void {
+  for (const e of events) if (e.type === "goto") placeAt(s, pack, e.zone, e.spawn);
+}
+
+/** Fire the "entered an area" effects for every area the bot can currently walk into. */
+function visitAreas(s: GameState, pack: Pack, tiles: Set<string>): void {
+  const zone = pack.zones.get(s.zone)!;
+  for (const area of zone.areas ?? []) {
+    const [c, r, w, h] = area.rect;
+    let inside = false;
+    for (let row = r; row < r + h && !inside; row++) for (let col = c; col < c + w; col++) if (tiles.has(`${col},${row}`)) { inside = true; break; }
+    if (inside) follow(s, pack, applyEffects(s, pack, area.onEnter));
+  }
+}
+
+type Move = { label: string; run: () => void };
+
+function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string>): Move[] {
+  const moves: Move[] = [];
+  for (const o of pack.objectsByZone.get(s.zone) ?? []) {
+    const acts = actionsFor(o, s, pack);
+    if (!acts.length || !withinReach(o, tiles)) continue;
+    s.seen.add(o.id);
+    for (const a of acts) {
+      moves.push({ label: `${a.rule.id}@${o.id}`, run: () => doAction(s, pack, a, done) });
+    }
+  }
+  for (const itemId of s.items.keys()) {
+    for (const use of itemUses(s, pack, itemId)) {
+      moves.push({ label: `use:${use.useId}`, run: () => follow(s, pack, finishItemUse(s, pack, use)) });
+    }
+  }
+  return moves;
+}
+
+function doAction(s: GameState, pack: Pack, a: Action, done: Set<string>): void {
+  const out = beginAction(s, pack, a);
+  if (out.kind === "puzzle") follow(s, pack, finishAction(s, pack, a).events);
+  else if (out.kind === "dialogue") {
+    const { node } = pickDialogueNode(s, pack, out.dialogueId);
+    done.add(`talk:${node.id}`);
+    follow(s, pack, finishDialogueNode(s, pack, out.dialogueId, node.id));
+  } else if (out.kind === "text" || out.kind === "none") follow(s, pack, out.events);
+}
+
+/** Play until the toy ends or the step budget runs out. Prefers moves it has not tried in this exact world state. */
+export function runBot(s: GameState, pack: Pack, seed: string, maxSteps = 400): BotResult {
+  const rnd = seeded(seed);
+  const trail: string[] = [];
+  const tried = new Map<string, number>();
+  const done = new Set<string>();
+  let steps = 0;
+  while (!s.ended && steps < maxSteps) {
+    const zone = pack.zones.get(s.zone)!;
+    const tiles = reachableTiles(zone, s, pack, tileOf(s));
+    visitAreas(s, pack, tiles);
+    const moves = movesNow(s, pack, done, tiles);
+    if (!moves.length) break;
+    // Least tried first, ties broken at random. This is a curious player, not a clever one.
+    let best = Infinity;
+    for (const m of moves) best = Math.min(best, tried.get(m.label) ?? 0);
+    const pool = moves.filter((m) => (tried.get(m.label) ?? 0) === best);
+    const pick = pool[Math.floor(rnd() * pool.length)]!;
+    tried.set(pick.label, (tried.get(pick.label) ?? 0) + 1);
+    trail.push(pick.label);
+    pick.run();
+    steps += 1;
+  }
+  return { ended: s.ended, steps, trail };
+}

@@ -1,0 +1,269 @@
+// Content schemas. Every piece of content is plain data checked here.
+// This file and everything under src/core has no graphics code at all.
+import { z } from "zod";
+
+const Id = z.string().regex(/^[a-z0-9_.]+$/, "ids are lower case with dots and underscores");
+const Key = z.string().min(1); // a string table key
+
+// ---- conditions: plain typed data, no scripting language ----
+export const Cond = z.union([
+  z.strictObject({ flag: Id }),
+  z.strictObject({ notFlag: Id }),
+  z.strictObject({ has: Id, count: z.number().int().positive().optional() }),
+  z.strictObject({ lacks: Id }),
+  z.strictObject({ knows: Id }),
+  z.strictObject({ notKnows: Id }),
+]);
+export type Cond = z.infer<typeof Cond>;
+
+// ---- effects ----
+export const Effect = z.union([
+  z.strictObject({ setFlag: Id }),
+  z.strictObject({ give: Id, count: z.number().int().positive().optional() }),
+  z.strictObject({ take: Id, count: z.number().int().positive().optional() }),
+  z.strictObject({ learnArt: Id }),
+  z.strictObject({ learnCap: Id }),
+  z.strictObject({ say: Key }),
+  z.strictObject({ goto: z.strictObject({ zone: Id, spawn: Id }) }),
+  z.strictObject({ end: z.literal(true) }),
+]);
+export type Effect = z.infer<typeof Effect>;
+
+const Variant = z.strictObject({ when: z.array(Cond).optional(), key: Key });
+
+// ---- items ----
+export const ItemDef = z.strictObject({
+  id: Id,
+  nameKey: Key,
+  descKey: Key,
+  light: z.number().optional(), // how far it lights a dark place, in pixels
+  uses: z
+    .array(
+      z.strictObject({
+        id: Id,
+        when: z.array(Cond),
+        labelKey: Key,
+        puzzle: Id.optional(),
+        effects: z.array(Effect),
+        doneKey: Key.optional(),
+      }),
+    )
+    .optional(),
+});
+export type ItemDef = z.infer<typeof ItemDef>;
+
+// ---- capabilities (verbs), senses, arts ----
+export const CapDef = z.strictObject({ id: Id, nameKey: Key, descKey: Key });
+export type CapDef = z.infer<typeof CapDef>;
+
+export const SenseDef = z.strictObject({
+  id: Id,
+  nameKey: Key,
+  descKey: Key,
+  grantedBy: Id, // a capability
+  tags: z.array(Id).min(1),
+  colour: z.enum(["amber", "teal", "violet"]),
+});
+export type SenseDef = z.infer<typeof SenseDef>;
+
+export const ArtDef = z.strictObject({
+  id: Id,
+  nameKey: Key,
+  blurbKey: Key,
+  caps: z.array(Id).min(1),
+  nodes: z.array(
+    z.strictObject({
+      id: Id,
+      nameKey: Key,
+      descKey: Key,
+      cap: Id.optional(), // learned when the player knows this capability
+      needKey: Key.optional(), // shown on a revealed but locked node
+    }),
+  ),
+});
+export type ArtDef = z.infer<typeof ArtDef>;
+
+// Every unlock must answer three questions: what now, where, what next.
+export const UnlockDef = z.strictObject({
+  id: Id, // an art id or a capability id
+  kind: z.enum(["art", "tool"]),
+  titleKey: Key,
+  senseKey: Key.optional(),
+  nowKey: Key,
+  whereKey: Key,
+  nextKey: Key,
+});
+export type UnlockDef = z.infer<typeof UnlockDef>;
+
+// ---- rules: a verb meets a tag ----
+export const RuleDef = z.strictObject({
+  id: Id,
+  tag: Id,
+  verb: Id.nullable(), // null means anybody can do it
+  kind: z.enum(["look", "take", "talk", "puzzle", "instant", "go"]),
+  puzzleType: z.enum(["mend", "tune"]).optional(), // which hands on interaction a puzzle rule opens
+  labelKey: Key,
+  priority: z.number().int(),
+});
+export type RuleDef = z.infer<typeof RuleDef>;
+
+// ---- objects in the world ----
+const Look = z.strictObject({
+  shape: z.enum(["box", "npc", "plate", "disc", "wallplate", "heap", "post", "none"]),
+  w: z.number().optional(),
+  h: z.number().optional(),
+  tone: z.enum(["neutral", "wood", "metal", "stone", "cloth", "hesper", "tam", "dark"]).optional(),
+  labelKey: Key.optional(),
+  special: z.enum(["wheel", "door", "lever", "hatch", "millstone", "pump", "chime", "ladder", "bench"]).optional(),
+});
+export type Look = z.infer<typeof Look>;
+
+export const Afford = z.strictObject({
+  tag: Id,
+  when: z.array(Cond).optional(),
+  text: z.array(Variant).optional(),
+  requires: z.strictObject({ when: z.array(Cond), missingKey: Key }).optional(),
+  puzzle: Id.optional(),
+  dialogue: Id.optional(),
+  effects: z.array(Effect).optional(),
+  doneKey: Key.optional(),
+  labelKey: Key.optional(),
+});
+export type Afford = z.infer<typeof Afford>;
+
+export const ObjectDef = z.strictObject({
+  id: Id,
+  zone: Id,
+  loc: Id.optional(),
+  at: z.tuple([z.number(), z.number()]), // tile coordinates of the top left tile
+  size: z.tuple([z.number(), z.number()]).optional(), // in tiles, default 1 by 1
+  solid: z.boolean().optional(), // default true
+  anchor: z.tuple([z.number(), z.number()]).optional(), // interaction point in tile space
+  reach: z.number().optional(),
+  look: Look,
+  states: z.array(z.strictObject({ when: z.array(Cond), labelKey: Key.optional(), state: z.string().optional() })).optional(),
+  visibleWhen: z.array(Cond).optional(),
+  note: z.number().optional(), // the pitch this thing hums at, in Hz
+  affords: z.array(Afford),
+});
+export type ObjectDef = z.infer<typeof ObjectDef>;
+
+// ---- dialogue ----
+export const DialogueDef = z.strictObject({
+  id: Id,
+  speakerKey: Key,
+  nodes: z
+    .array(
+      z.strictObject({
+        id: Id,
+        when: z.array(Cond).optional(),
+        lines: z.array(Key).min(1),
+        puzzle: Id.optional(),
+        effects: z.array(Effect).optional(),
+        afterLines: z.array(Key).optional(),
+      }),
+    )
+    .min(1),
+});
+export type DialogueDef = z.infer<typeof DialogueDef>;
+
+// ---- puzzles: the hands on interactions ----
+export const MendShape = z.enum(["cog", "pin", "pane", "shutter", "ring", "wick", "lens", "arm", "spring"]);
+export type MendShape = z.infer<typeof MendShape>;
+
+export const MendPuzzle = z.strictObject({
+  id: Id,
+  type: z.literal("mend"),
+  titleKey: Key,
+  slots: z
+    .array(
+      z.strictObject({
+        id: Id,
+        shape: MendShape,
+        x: z.number(), // board position, 0 to 1
+        y: z.number(),
+        rot: z.number().int().min(0).max(3),
+        broken: z.boolean().optional(), // starts jammed with a broken part to pull out first
+      }),
+    )
+    .min(1),
+  parts: z.array(z.strictObject({ id: Id, shape: MendShape, item: Id.optional() })).min(1),
+});
+export type MendPuzzle = z.infer<typeof MendPuzzle>;
+
+export const TunePuzzle = z.strictObject({
+  id: Id,
+  type: z.literal("tune"),
+  titleKey: Key,
+  low: z.number(), // slider range in Hz
+  high: z.number(),
+  bands: z.array(z.strictObject({ target: z.number(), start: z.number(), labelKey: Key.optional() })).min(1),
+  toleranceCents: z.number(),
+  holdMs: z.number(),
+});
+export type TunePuzzle = z.infer<typeof TunePuzzle>;
+
+export const PuzzleDef = z.discriminatedUnion("type", [MendPuzzle, TunePuzzle]);
+export type PuzzleDef = z.infer<typeof PuzzleDef>;
+
+// ---- zones: linked maps written as text blueprints ----
+export const ZoneDef = z.strictObject({
+  id: Id,
+  nameKey: Key,
+  rows: z.array(z.string()).min(1),
+  spawns: z.record(Id, z.tuple([z.number(), z.number()])),
+  dark: z.boolean().optional(),
+  raceFlag: Id.optional(), // the mill race carries water once this flag is set
+  dynamicTiles: z.array(z.strictObject({ at: z.tuple([z.number(), z.number()]), when: z.array(Cond), as: z.string().length(1) })).optional(),
+  areas: z
+    .array(
+      z.strictObject({
+        id: Id,
+        rect: z.tuple([z.number(), z.number(), z.number(), z.number()]), // col, row, width, height in tiles
+        onEnter: z.array(Effect).optional(),
+        dark: z.boolean().optional(),
+        roof: z.boolean().optional(),
+      }),
+    )
+    .optional(),
+});
+export type ZoneDef = z.infer<typeof ZoneDef>;
+
+export const LocationDef = z.strictObject({ id: Id, nameKey: Key, seenFlag: Id, key: z.boolean().optional() });
+export type LocationDef = z.infer<typeof LocationDef>;
+
+export const DiscoveryDef = z.strictObject({
+  id: Id,
+  size: z.enum(["small", "medium", "major"]),
+  nameKey: Key,
+  when: z.array(Cond).min(1),
+});
+export type DiscoveryDef = z.infer<typeof DiscoveryDef>;
+
+export const LeadDef = z.strictObject({
+  id: Id,
+  doneWhen: z.array(Cond).min(1),
+  leadKey: Key,
+  hints: z.tuple([Key, Key, Key]), // nudge, area, explicit
+});
+export type LeadDef = z.infer<typeof LeadDef>;
+
+export const ContentPack = z.strictObject({
+  id: Id,
+  start: z.strictObject({ zone: Id, spawn: Id }),
+  items: z.array(ItemDef),
+  caps: z.array(CapDef),
+  senses: z.array(SenseDef),
+  arts: z.array(ArtDef),
+  unlocks: z.array(UnlockDef),
+  rules: z.array(RuleDef),
+  objects: z.array(ObjectDef),
+  dialogues: z.array(DialogueDef),
+  puzzles: z.array(PuzzleDef),
+  zones: z.array(ZoneDef),
+  locations: z.array(LocationDef),
+  discoveries: z.array(DiscoveryDef),
+  leads: z.array(LeadDef),
+  strings: z.record(z.string(), z.string()),
+});
+export type ContentPack = z.infer<typeof ContentPack>;

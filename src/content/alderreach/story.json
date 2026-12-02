@@ -1,0 +1,119 @@
+{
+  "dialogues": [
+    {
+      "id": "dlg.hesper", "speakerKey": "name.hesper",
+      "nodes": [
+        { "id": "hesper.end", "when": [{ "flag": "mill.mark.read" }], "lines": ["hesper.end.1", "hesper.end.2"] },
+        { "id": "hesper.hum", "when": [{ "knows": "cap.tune" }], "lines": ["hesper.hum.1", "hesper.hum.2"] },
+        { "id": "hesper.wheel", "when": [{ "flag": "mill.sluice.mended" }], "lines": ["hesper.wheel.1", "hesper.wheel.2"] },
+        { "id": "hesper.mill", "when": [{ "knows": "cap.mend" }], "lines": ["hesper.mill.1", "hesper.mill.2"] },
+        {
+          "id": "hesper.lesson_early", "when": [{ "has": "item.lantern_damaged" }, { "notFlag": "q.fetch.started" }],
+          "lines": ["hesper.early.1", "hesper.back.2", "hesper.back.3"],
+          "puzzle": "pz.mend.lantern",
+          "effects": [{ "setFlag": "q.fetch.started" }, { "take": "item.lantern_damaged" }, { "give": "item.lantern" }, { "learnArt": "art.artifice" }],
+          "afterLines": ["hesper.after.1", "hesper.after.2"]
+        },
+        {
+          "id": "hesper.lesson", "when": [{ "has": "item.lantern_damaged" }],
+          "lines": ["hesper.back.1", "hesper.back.2", "hesper.back.3"],
+          "puzzle": "pz.mend.lantern",
+          "effects": [{ "take": "item.lantern_damaged" }, { "give": "item.lantern" }, { "learnArt": "art.artifice" }],
+          "afterLines": ["hesper.after.1", "hesper.after.2"]
+        },
+        { "id": "hesper.remind", "when": [{ "flag": "q.fetch.started" }], "lines": ["hesper.remind.1"] },
+        { "id": "hesper.intro", "lines": ["hesper.intro.1", "hesper.intro.2", "hesper.intro.3"], "effects": [{ "setFlag": "q.fetch.started" }] }
+      ]
+    },
+    {
+      "id": "dlg.tam", "speakerKey": "name.tam",
+      "nodes": [
+        { "id": "tam.end", "when": [{ "flag": "mill.mark.read" }], "lines": ["tam.end.1", "tam.end.2"] },
+        { "id": "tam.cellar", "when": [{ "flag": "mill.stone.tuned" }], "lines": ["tam.cellar.1"] },
+        { "id": "tam.go", "when": [{ "knows": "cap.tune" }], "lines": ["tam.go.1", "tam.go.2"] },
+        {
+          "id": "tam.lesson", "when": [{ "has": "item.fork" }],
+          "lines": ["tam.fork.1", "tam.fork.2", "tam.fork.3"],
+          "puzzle": "pz.tune.lantern",
+          "effects": [{ "setFlag": "tam.met" }, { "learnArt": "art.resonance" }],
+          "afterLines": ["tam.after.1", "tam.after.2"]
+        },
+        { "id": "tam.remind", "when": [{ "flag": "tam.met" }], "lines": ["tam.remind.1"] },
+        { "id": "tam.intro", "lines": ["tam.intro.1", "tam.intro.2"], "effects": [{ "setFlag": "tam.met" }] }
+      ]
+    }
+  ],
+  "puzzles": [
+    {
+      "id": "pz.mend.lantern", "type": "mend", "titleKey": "pz.mend.lantern.title",
+      "slots": [
+        { "id": "s.shutter", "shape": "shutter", "x": 0.27, "y": 0.4, "rot": 0 },
+        { "id": "s.pane", "shape": "pane", "x": 0.73, "y": 0.4, "rot": 0 },
+        { "id": "s.wick", "shape": "wick", "x": 0.5, "y": 0.68, "rot": 0 }
+      ],
+      "parts": [{ "id": "p.wick", "shape": "wick" }, { "id": "p.shutter", "shape": "shutter" }, { "id": "p.pane", "shape": "pane" }]
+    },
+    {
+      "id": "pz.mend.pump", "type": "mend", "titleKey": "pz.mend.pump.title",
+      "slots": [{ "id": "s.arm", "shape": "arm", "x": 0.36, "y": 0.45, "rot": 1 }, { "id": "s.spring", "shape": "spring", "x": 0.68, "y": 0.55, "rot": 0 }],
+      "parts": [{ "id": "p.spring", "shape": "spring" }, { "id": "p.arm", "shape": "arm" }]
+    },
+    {
+      "id": "pz.mend.lever", "type": "mend", "titleKey": "pz.mend.lever.title",
+      "slots": [
+        { "id": "s.cog", "shape": "cog", "x": 0.3, "y": 0.5, "rot": 0, "broken": true },
+        { "id": "s.pin", "shape": "pin", "x": 0.56, "y": 0.34, "rot": 1 },
+        { "id": "s.arm", "shape": "arm", "x": 0.74, "y": 0.64, "rot": 2 }
+      ],
+      "parts": [{ "id": "p.arm", "shape": "arm" }, { "id": "p.cog", "shape": "cog", "item": "item.cog" }, { "id": "p.pin", "shape": "pin", "item": "item.pin" }]
+    },
+    {
+      "id": "pz.mend.lens", "type": "mend", "titleKey": "pz.mend.lens.title",
+      "slots": [{ "id": "s.lens", "shape": "lens", "x": 0.38, "y": 0.5, "rot": 1 }, { "id": "s.spring", "shape": "spring", "x": 0.72, "y": 0.5, "rot": 1 }],
+      "parts": [{ "id": "p.spring", "shape": "spring" }, { "id": "p.lens", "shape": "lens", "item": "item.lens" }]
+    },
+    {
+      "id": "pz.tune.lantern", "type": "tune", "titleKey": "pz.tune.lantern.title", "low": 196, "high": 784,
+      "bands": [{ "target": 440, "start": 290, "labelKey": "pz.tune.lantern.band" }], "toleranceCents": 30, "holdMs": 800
+    },
+    {
+      "id": "pz.tune.chime", "type": "tune", "titleKey": "pz.tune.chime.title", "low": 196, "high": 784,
+      "bands": [{ "target": 523.25, "start": 700, "labelKey": "pz.tune.chime.band" }], "toleranceCents": 26, "holdMs": 800
+    },
+    {
+      "id": "pz.tune.stone", "type": "tune", "titleKey": "pz.tune.stone.title", "low": 130.81, "high": 523.25,
+      "bands": [{ "target": 261.63, "start": 400, "labelKey": "pz.tune.stone.band1" }, { "target": 196, "start": 320, "labelKey": "pz.tune.stone.band2" }],
+      "toleranceCents": 22, "holdMs": 900
+    }
+  ],
+  "discoveries": [
+    { "id": "disc.lantern", "size": "small", "nameKey": "disc.lantern", "when": [{ "flag": "mill.lantern.taken" }] },
+    { "id": "disc.scrap", "size": "small", "nameKey": "disc.scrap", "when": [{ "flag": "mill.scrap.taken" }] },
+    { "id": "disc.artifice", "size": "major", "nameKey": "disc.artifice", "when": [{ "knows": "cap.mend" }] },
+    { "id": "disc.pump", "size": "small", "nameKey": "disc.pump", "when": [{ "flag": "yard.pump.mended" }] },
+    { "id": "disc.sluice", "size": "medium", "nameKey": "disc.sluice", "when": [{ "flag": "mill.sluice.mended" }] },
+    { "id": "disc.inside", "size": "medium", "nameKey": "disc.inside", "when": [{ "flag": "seen.mill_inside" }] },
+    { "id": "disc.fork", "size": "small", "nameKey": "disc.fork", "when": [{ "flag": "mill.fork.taken" }] },
+    { "id": "disc.tam", "size": "small", "nameKey": "disc.tam", "when": [{ "flag": "tam.met" }] },
+    { "id": "disc.resonance", "size": "major", "nameKey": "disc.resonance", "when": [{ "knows": "cap.tune" }] },
+    { "id": "disc.chime", "size": "small", "nameKey": "disc.chime", "when": [{ "flag": "yard.chime.tuned" }] },
+    { "id": "disc.hatch", "size": "medium", "nameKey": "disc.hatch", "when": [{ "flag": "mill.stone.tuned" }] },
+    { "id": "disc.cellar", "size": "medium", "nameKey": "disc.cellar", "when": [{ "flag": "seen.cellar" }] },
+    { "id": "disc.lens", "size": "small", "nameKey": "disc.lens", "when": [{ "flag": "cellar.lens.taken" }] },
+    { "id": "disc.reveal", "size": "medium", "nameKey": "disc.reveal", "when": [{ "knows": "cap.reveal" }] },
+    { "id": "disc.note", "size": "small", "nameKey": "disc.note", "when": [{ "flag": "cellar.note.read" }] },
+    { "id": "disc.mark", "size": "medium", "nameKey": "disc.mark", "when": [{ "flag": "mill.mark.read" }] }
+  ],
+  "leads": [
+    { "id": "lead.meet", "doneWhen": [{ "flag": "q.fetch.started" }], "leadKey": "lead.meet", "hints": ["hint.meet.1", "hint.meet.2", "hint.meet.3"] },
+    { "id": "lead.fetch", "doneWhen": [{ "flag": "mill.lantern.taken" }], "leadKey": "lead.fetch", "hints": ["hint.fetch.1", "hint.fetch.2", "hint.fetch.3"] },
+    { "id": "lead.return", "doneWhen": [{ "knows": "cap.mend" }], "leadKey": "lead.return", "hints": ["hint.return.1", "hint.return.2", "hint.return.3"] },
+    { "id": "lead.sluice", "doneWhen": [{ "flag": "mill.sluice.mended" }], "leadKey": "lead.sluice", "hints": ["hint.sluice.1", "hint.sluice.2", "hint.sluice.3"] },
+    { "id": "lead.fork", "doneWhen": [{ "flag": "mill.fork.taken" }], "leadKey": "lead.fork", "hints": ["hint.fork.1", "hint.fork.2", "hint.fork.3"] },
+    { "id": "lead.tam", "doneWhen": [{ "knows": "cap.tune" }], "leadKey": "lead.tam", "hints": ["hint.tam.1", "hint.tam.2", "hint.tam.3"] },
+    { "id": "lead.stone", "doneWhen": [{ "flag": "mill.stone.tuned" }], "leadKey": "lead.stone", "hints": ["hint.stone.1", "hint.stone.2", "hint.stone.3"] },
+    { "id": "lead.lens", "doneWhen": [{ "flag": "cellar.lens.taken" }], "leadKey": "lead.lens", "hints": ["hint.lens.1", "hint.lens.2", "hint.lens.3"] },
+    { "id": "lead.fit", "doneWhen": [{ "knows": "cap.reveal" }], "leadKey": "lead.fit", "hints": ["hint.fit.1", "hint.fit.2", "hint.fit.3"] },
+    { "id": "lead.mark", "doneWhen": [{ "flag": "mill.mark.read" }], "leadKey": "lead.mark", "hints": ["hint.mark.1", "hint.mark.2", "hint.mark.3"] }
+  ]
+}

@@ -1,0 +1,219 @@
+# THE UNBOUND ARTS
+## Dream game design blueprint | Concept v0.1
+
+**Status:** Proposed original game concept based on a 60-question preference interview and ten final design approvals. The title, setting names, mechanics, counts and implementation suggestions are proposals, not decisions already approved by the player. This is a preproduction design, not an implemented or tested game.
+
+**Pitch:** An open-ended magical role-playing game in which acquiring knowledge, mastering skills and inventing tools continually opens entirely new ways to interact with a living world. Return to places you already know and find new civilizations, professions, creatures and possibilities. Build your own identity without classes or permanent exclusions. Your growing magical practice changes both what you can do and what the world becomes.
+
+## 1. Player promise and design hierarchy
+
+The first priority is meaningful discovery throughout the entire game. A new system is not simply a new item tier: it lets the player do something fundamentally different. A discovery should be immediately useful or provide a concrete, achievable next step. A large unlock should begin with one useful action, not a wall of new menus.
+
+Second, the player should interact with a physical world, not spend most of their time operating abstract dashboards. Crafting, investigation, magic, combat and invention need readable animations, objects to manipulate and satisfying feedback. Third, the world should reward curiosity and change as a result of the player's activity. Fourth, choice and depth must not turn into compulsory management, time pressure or permanent loss.
+
+### Confirmed priorities from the interview
+
+- Skyrim, The Witcher, Breath of the Wild, Red Dead Redemption 2 and Graveyard Keeper are key references; Kingdom Come: Deliverance's hands-on skills and perks are also important. Fallout 4 and Kenshi inspired an interest in visible world development.
+- Loot chiefly for practical uses and knowledge, not decoration or rarity. Avoid restrictive carry weight. Provide expandable, well-organized, connected storage.
+- Prioritize discoveries and breadth of progression over bigger numbers. The preferred target is a noticeable discovery roughly every 15–30 minutes of active, varied play, and larger mechanical breakthroughs every few hours, from early game to endgame. This is a design target to test, not a guarantee.
+- Discover through use, research, clues, teachers and unusual requirements. Visible trees grow over time. Hidden professions and capabilities remain discoverable. All disciplines should be learnable by one character with effort; conflicts between disciplines should be solvable.
+- Magic everywhere, with distinct cultural practices and substantial noncombat uses. Inventions, awakened objects, personalized transformations, new magical species and companions with initiative are especially appealing.
+- Hands-on, readable crafting; precision matters, but failures should be recoverable and sometimes produce interesting alternatives. Avoid brute-force experimentation and obligatory automation.
+- Real-time combat with magic, skill and research/preparation; alternative social and magical solutions. Avoid heavy reliance on physics puzzles and mandatory combat avoidance.
+- Explore new territories AND revisit familiar places with new capabilities. NPCs and creatures should have personality, functions and stories. The world may produce opportunities independently, but should not routinely resolve them before the player can participate.
+- Story emerges through professions, decisions, discovery and activities; a compelling optional authored main narrative is welcome. Avoid a chosen-one or amnesia premise and overly elaborate nested mysteries.
+- Multiple starting backgrounds, optional romance, customizable appearance, fast travel, optional hints, meaningful dialogue, regional cultures, random encounters without compulsory urgency and endgame discovery were explicitly approved.
+- Detailed, mature, readable pixel art: Graveyard Keeper and Eastward are the strongest visual references, with some interest in Octopath Traveler II's atmosphere. Expressive sprites rather than its proportionate character sprites. Earthy and rich colour, magical accents and warm interiors; not pastel, exaggerated gothic cartoon, heavily cinematic or cluttered. Exact camera remains undecided; practical default is top-down 2D.
+- Visible completion measures, expanding technology trees, unlock notifications, silhouettes/question marks and a discovery tracker. Avoid an illustrated journal as the main interface, manual objective micromanagement, huge reward cascades and distant teases without immediate payoff.
+
+## 2. Proposed premise and world
+
+In the realm of Veyr (working name), magic is as ordinary as carpentry. A baker can keep bread warm with an enchantment; a ferryman uses a current charm; an apothecary treats magical illnesses. But practical magical knowledge is fragmented across regions, occupations, creatures and old infrastructure. People know the uses they were taught, not all the possibilities their craft contains.
+
+You are not a prophesied hero. Choose an initial background and enter the world as an ordinary person with unusual freedom to learn. A modest workshop becomes a place to practise, research and invent. As your discoveries spread, specialists begin to visit, communities change and the player may establish a network of magical practitioners. This is an opportunity, never a compulsory management game.
+
+**Optional main narrative: The Common Arts.** Long ago, practitioners exchanged techniques across the realm. Modern guilds have isolated their knowledge, and old services are failing as the necessary expertise becomes scarce. Investigate why, learn from the competing communities and decide whether to restore shared institutions, support independent traditions or create something new. Advance this story through actual mechanical discoveries and practical projects, not a forced sequence of cutscenes. Finishing the story does not end the sandbox.
+
+### Example regions (proposed, not a final map)
+
+| Region | Identity | Example mechanical discoveries |
+|---|---|---|
+| Alderreach | Agricultural villages, forests, warm workshops | Apothecary, botany, magical creature care |
+| The Emberworks | Mountain towns, artisan guilds, ancient kilns | Resonance, enchanting, living instruments |
+| Stillwater | Canals, wetlands, ferries, flood-prone communities | Dreamcraft, water charms, magical transport |
+| The Underbough | Hidden subterranean society in root networks | Fungal symbiosis, scale-changing, living architecture |
+| The High Weald | Ruins, elevated settlements, strange migratory creatures | Transformation, aerial travel, spatial arts |
+
+Each region needs authored characters, local resources, accessible interiors, ordinary life, a distinctive magic tradition, dangers and mysteries. Do not make new regions merely palette swaps. Known places gain affordances as skills expand. A small map with sufficient interaction density is preferable to a large empty one, but later regions should genuinely extend the world.
+
+## 3. Player loop and discovery cadence
+
+**Minute-to-minute:** explore → inspect/interact → gather or encounter → use a skill → receive a useful result or clue.
+
+**Session loop:** follow a quest or curiosity → acquire knowledge/resources → practise or invent → unlock a new possibility → try it immediately → choose another direction.
+
+**Long-term loop:** master disciplines → combine discoveries → unlock professions and regions → establish new services or influence communities → revisit earlier locations with fresh capabilities.
+
+Every major unlock should answer three questions: What can I do right now? Where might it work? What can I learn next? The game may expose an adjacent locked node but should not dump an entire late-game feature list at once.
+
+Discovery tiers (initial targets):
+- Small: technique, resource use, recipe, creature interaction or tool component; frequent.
+- Medium: new action, perk, accessible location, meaningful quest branch, upgraded tool function; regularly.
+- Major: new discipline, substantial gameplay system or society; spaced by a few hours, with a guided first action.
+
+No forced timers for these targets. Unlock timing should follow play, not a clock. The game tracks recent activity to offer varied opportunities, without silently changing rules or handing out unearned rewards. A player repeatedly performing one narrow task may progress within that task rather than discover every unrelated system.
+
+## 4. Skill trees, professions and the discovery graph
+
+Use a directed graph of capabilities and dependencies, not a single level gate. A skill node can require one or more of: practical experience, points, a demonstrated action, a teacher, discovered knowledge, a tool, a location, a prerequisite or a cross-discipline milestone. Where appropriate, offer alternate paths. The player may eventually master all paths; a temporary conflict can introduce a quest or technique to reconcile it. Never lock an entire profession forever because of a starting background.
+
+Trees have visible learned nodes, reachable nodes, a small number of silhouettes and fully hidden clusters. A new cluster appears when its discovery occurs. Each discipline has meaningful perks, including new actions rather than predominantly percentage bonuses. Progression uses both character mastery and player proficiency. The UI should make prerequisites clear once a node is revealed; it should never require guessing an arbitrary hidden combination.
+
+### Illustrative discipline network
+
+| Foundation | Example accessible action | Later breakthrough | New activity opened |
+|---|---|---|---|
+| Apothecary | Physically prepare remedies | Distill living essences | Cultivate magical species |
+| Botany | Grow and graft plants | Recognize plant communication | Tend and negotiate with sentient flora |
+| Enchanting | Bind a charm to a tool | Awaken a crafted object | Develop an object companion |
+| Artifice | Assemble functional components | Build responsive instruments | Invent and test magical devices |
+| Resonance | Tune an instrument to a material | Communicate through vibrations | Restore old magical infrastructure |
+| Creature care | Observe, treat and befriend wildlife | Learn creature-specific language | Animal societies and cooperative professions |
+| Dreamcraft | Enter an individual's dream with permission | Shape dream environments | Craft or explore dream spaces |
+| Metamorphosis | Adopt a reversible form | Combine compatible traits | Develop and practise custom forms |
+| Spatial arts | Use known magical routes | Stabilize a portable threshold | Create a travelling workshop entrance |
+| Memory arts | Read a residual impression | Preserve a meaningful memory | Repair memory-bearing items and reveal new interactions |
+| Warding | Identify and stabilize curses | Construct area protections | Offer protection services and open hazardous places |
+| Civic craft | Organize a local restoration | Recruit practitioners and suppliers | Establish community services or new industries |
+
+These twelve are a concept library, NOT a minimum launch scope. Each deserves distinct interactions, not identical minigames with different labels. Some may be deferred or removed following playtests.
+
+### Example discovery chain: ordinary lantern to living instrument
+
+1. Loot a damaged lantern early in the game and use it as a reliable light source.
+2. Learn a basic repair technique. Fit an interchangeable lens at a physical workbench.
+3. Discover a lens that reveals a second layer of markings. Return to the tavern cellar and read a hidden sign.
+4. Learn resonance from a practitioner. Tune the lantern at a workshop; discover that it responds to a particular tone.
+5. Unlock object awakening through the relevant knowledge and a demonstrated ritual. The lantern develops a personality and can point out nearby anomalies.
+6. Choose its development perks; allow it to suggest investigations, without imposing errands or stealing inventory.
+7. Combine its learned functions with spatial knowledge to create a portable doorway or a separate instrument. Keep the original form available.
+
+The player gets genuine value at steps 1–3, not only at step 7. Its biography may add flavour, but lengthy lore research is not the primary gate.
+
+### Example discovery chain: botany and creature care
+
+Pick a common herb, learn a hands-on graft from a teacher, obtain compatible traits displayed through visual clues, grow a luminous hybrid, encounter moths attracted to it, learn a moth-specific interaction, discover a hidden pollinator habitat, then unlock a new magical cultivation practice. Use guided, predictable trait rules, not blind combination grinding. A new species can aid potion brewing and reveal access routes, without requiring the player to simulate an entire ecosystem.
+
+## 5. Physical interaction and crafting
+
+For alchemy, open a dedicated visual workbench scene. Pick up herbs, crush them, pour measured liquids, control temperature and finish a potion. Use readable tool states, visible ingredient feedback and generous default timing. Recipes become available through discovery and demonstrate their steps; advanced techniques create new results. Skilled characters gain tolerance or additional methods, not automatic success that removes interaction.
+
+Failure: a mistimed step can produce a weaker result, salvageable residue or a deliberately authored alternative. Never require a rare ingredient to be lost permanently because the controls were unclear. Optional accessibility settings simplify timing or input without eliminating progression.
+
+Other crafts need equally tangible but distinct verbs: enchanting traces a simple pattern on a chosen object; artifice snaps visible components into meaningful slots; resonance tunes audible/visual signals; botany performs grafting, planting and care in the environment. Avoid making every action a repetitive precision challenge. Familiar actions can become quicker via improved tools or learned technique, but keep manual play satisfying. Delegation is for optional logistics and town projects, not mandatory replacement of fun crafting.
+
+## 6. Magic and invention
+
+Magic is part of exploration, social interaction, professions and combat. Model capabilities as explicit effects and target affordances. A light-revealing effect works on supported hidden markings wherever they occur; a shrink effect supports tagged passages; a translation effect can be used on eligible creatures or texts. Provide clear feedback when a target cannot respond. Avoid claiming unlimited freeform magic that cannot actually be simulated.
+
+Spell construction is proposed as a visual modular workshop: select a known effect, delivery method and eligible target/trigger; valid combinations are shown immediately. Each has bounded costs and meaningful differences. New components appear through mastery and discoveries. Enchanting attaches supported functions to objects. Invention combines capabilities with components to create actual tools: a lens that reveals invisible marks, a seed case that supports unusual growth, a bell that calls compatible creatures, or a portable threshold device.
+
+Use a limited, tested compatibility matrix initially. Expand through authored modules. NPCs may later adopt an invention, propose a related technique or start a service, but do not simulate unlimited independent inventions.
+
+## 7. World interaction, quests and rewards
+
+Design props with purpose: usable ingredients, tools, salvage, readable clues, or environmental affordances. Not every chair needs its own mechanic, but interactive objects should be clearly differentiated. Avoid vast quantities of meaningless junk. Storage uses tabs, stacking, search and connected workshop stock; new storage enhancements unlock identification, preservation and transformation functions. No punitive carry weight. Expand capacity early if required; make overflow safe and obvious.
+
+Quests can be investigations, character problems, magical commissions, dangerous expeditions, local development projects and emergent opportunities. Each substantial quest should contribute at least one meaningful result: knowledge, new action, relationship, place, tool, or world change. Use multiple authored approaches where logical. A locked cellar might respond to permission, lockpicking, scale-changing or a discovered alternate entrance. Offer progressive hints (nudge → area → explicit solution) on request. Do not force the player to consult a wiki or keep a paper notebook.
+
+Locations carry layered affordances. An abandoned mill initially holds loot and a repairable tool; later resonance reveals a mechanism; an awakened lantern exposes a hidden channel; a local project returns it to service. A later encounter may introduce a creature colony under the wheel. The mill remains a place, not an infinite randomly resetting dungeon. Provide map markers or a discovery tracker for newly relevant known locations, without an overwhelming notification flood.
+
+## 8. Combat, creatures and forms
+
+Real-time top-down combat is the proposed practical implementation. Use readable telegraphs, dodging, positioning, weapon styles, magical effects and active preparation. Creature research reveals behaviours and vulnerabilities. Noncombat approaches such as a disguise, dialogue, compatible wards or creature communication should exist where sensible, but combat remains rewarding and substantial. Avoid compulsory physics contraptions, punitive loss of loot or permanent character damage. Offer difficulty and input options.
+
+Creatures have distinctive silhouettes, animated habits, an authored ecological purpose, folklore and individual personalities where appropriate. Some are threats, some can be treated or befriended, and some become relevant to a later profession. Creature companionship is not a demand to constantly feed or manage a collection. Give companions controlled perk choices, useful automatic behaviours and optional suggestions. Their independent discoveries go into a visible inbox or storage, not a burdensome pile of new tasks.
+
+Transformations are unlockable, reversible forms, with their own skills and opportunities. A small form opens tiny passages; another enables communication with a particular society. Use safe switching or a reversible ritual, not consumable upkeep. Later custom forms combine approved compatible traits. No permanent form lock or mandatory appearance changes. Design alternate content to remain accessible through other routes where appropriate.
+
+## 9. NPCs, communities, economy and the home base
+
+NPCs should have distinct voices, personal stories, relationships and routines. Store meaningful relationship flags and remembered events. Knowledge and skills open dialogue choices. Romance is optional, reciprocal and does not require daily maintenance. NPCs can teach skills, learn from the player, change jobs or reveal unexpected interests. Hidden identities should be occasional, not a twist applied to every character.
+
+The workshop is a functional hub, with upgradeable physical stations and connected storage. Discover additional rooms and specialized facilities through play. A portable entrance and fast travel reduce return friction. Visiting scholars, creatures and merchants gradually establish services at the hub; avoid mandatory building placement or decoration.
+
+Community projects emphasize facilitation: identify a local need, recruit an appropriate specialist, solve supply or knowledge obstacles, and see a concrete change. Example: restore a mill by finding a carpenter, identifying its magical fault, sourcing replacement components and negotiating a supplier. On completion, it runs, employs NPCs and introduces a service. Delegate maintenance. Local crises may arise independently, but major opportunities remain recoverable and do not silently expire. The player is not automatically mayor of every settlement.
+
+Earn money from exploration, magical commissions and services. Optional businesses should be light to operate. New inventions may create authored demand and visible world changes. Regional markets can differ, but a complex price simulator is not a priority. No obligatory shop schedules or constantly falling profits.
+
+## 10. Narrative, replayability and endgame
+
+Starting backgrounds are beginnings, not classes. Examples: an apprentice herbalist, a travelling artisan, an unemployed courier or a novice guild researcher. Each begins in a different setting with a few capabilities, introductions and early opportunities. Every major system remains reachable through alternative discovery routes. Use authored variations and seeded encounter/resource placement within suitable zones; preserve memorable landmarks and coherent stories. Don't make every map fully procedural just to increase replayability.
+
+The main story advances through discoveries, community changes and optional investigation. Side stories are authored and meaningful. The player's activity produces a personalized narrative: a lantern expert who becomes a spatial inventor will have a different sequence of opportunities from a herbalist who becomes a creature specialist. NPC changes should be understandable and largely reversible, with advance notice for unusually consequential choices.
+
+Endgame includes advanced disciplines, deeper applications of completed trees, custom tools, transformations, interregional knowledge, inventions and substantial authored discoveries. Completed trees remain visibly completed while new related clusters may appear. Preserve finite achievements and optional story conclusions. Avoid promising infinite genuinely novel content: sustained discovery requires a sufficiently large authored content pool plus carefully tested combinations. Replayability also comes from different starts, routes and world states, not arbitrary permanent skill locks.
+
+## 11. Visual identity, interface and sound
+
+Proposed default: top-down 2D tile-based world with a consistent three-quarter sprite perspective. Detailed but readable pixel art, medium-density props, warm interiors, moss greens and earth tones, jewel-toned magical accents. Distinct silhouettes, expressive sprite animation and optional dialogue portraits. Avoid cartoon-gothic exaggeration, pastel palettes, overly busy cinematic particles and unreadable clutter. The exact art dimensions and camera are still open; test a small playable environment before locking them. Consistent art assets matter more than elaborate rendering.
+
+Core menus: Inventory, Skills, Map, Quests; later tabs appear only when a new system needs them. Skill trees show learned states, visible prerequisites, branch expansion and some silhouettes. A Discovery panel separates new usable discoveries from revisitable opportunities. Show completion measures for known sections without revealing all hidden content; distinguish revealed progress from overall authored discovery totals. A skill unlock should have a satisfying sound and visual cue, visible tree expansion and a short explanation. Major unlocks provide one immediate action. Do not interrupt play with long celebratory screens or multiple simultaneous pop-ups. No illustrated journal is required as a primary interface.
+
+Audio is proposed, not established: gentle environmental sound, memorable musical motifs by region, distinct workbench feedback and short unlock sounds. Provide separate music/effects controls and reduced motion/flashing options.
+
+## 12. First playable hour (illustrative)
+
+- Choose the apprentice herbalist start; learn movement, interaction and simple gathering through an ordinary errand.
+- Collect a herb and a damaged lantern in a nearby abandoned building. Inspect a strange mark but do not require a solution yet.
+- At the herbalist's bench, crush the herb and brew a remedy. A mistake is recoverable. Deliver it to a character who tells you about a missing creature.
+- Learn a repair technique from a local artisan, repair the lantern and reveal a mark nearby. Unlock the first visible branch of artifice or enchanting.
+- Follow a creature clue into a short encounter, with an alternate way to resolve it using the remedy or a learned technique.
+- Return to your workshop with a new tool function, an optional lead and a visibly expanded skill tree. The player can now choose several directions; nothing requires immediate attendance.
+
+Actual timing depends on playtests. This is an example, not a mandatory tutorial script for all backgrounds.
+
+## 13. Implementation blueprint for Claude or another coding agent
+
+A full-scale dream game is not a single-prompt project. Build a coherent vertical slice and expand from tested reusable systems. Proposed target: desktop-first single-player 2D; if browser distribution is important, TypeScript + a mature 2D framework and a data-driven architecture are a practical candidate. Engine, platform, art pipeline and existing codebase are not yet confirmed. Avoid selecting a stack before inspecting the actual project if one exists.
+
+### Architecture requirements
+
+- Stable IDs and versioned data for item definitions, capabilities, skills, professions, recipes, NPCs, creatures, locations, quest stages, flags and discoveries.
+- Shared interaction resolver: target affordances + known capabilities + conditions → action/result. Use explicit tested rules, not hard-coded one-off scripts everywhere or pretend AI autonomy.
+- Discovery graph with alternative prerequisites and validated reachable nodes. Grant unlocks once; reconcile UI and save state consistently. Separate discovery from visibility.
+- World state and persistent changes: repaired structures, opened doors, relationships, companion choices and discovered routes. Events use conditions and recoverable states.
+- Workbench scenes with input feedback and accessibility controls; shared inventory and storage service; consistent combat/quest integration.
+- Save/load, schema migrations, deterministic seeded variation where useful, and test fixtures. Test missing definitions, impossible prerequisites, duplicate unlocks, inventory overflow and save/reload around discoveries.
+- Data validation and content authoring utilities. A new profession should not require rewriting the entire engine. Reuse interaction primitives but provide distinct player experiences.
+
+### Milestones (proposed scope, subject to playtest)
+
+**M0 – Interaction prototype.** One small village, movement, readable collisions, pick up/inspect/use objects, inventory and persistence. One visual crafting station. Verify the interaction feel before expanding.
+
+**M1 – Vertical slice.** One village, workshop, nearby forest, one underground site, six to eight distinctive NPCs, two or three creature types, three linked disciplines (apothecary, botany, artifice/enchanting), one evolving lantern, one alternative access puzzle, one simple combat encounter and one visible restoration project. Target 45–90 minutes of satisfying play, with at least one truly new activity unlocked after the player understands the first. Optional hints and save/load are mandatory. Do not promise a huge world yet.
+
+**M2 – Expand depth.** New companion behaviour, more crafting interactions, one hidden location, extra discovery pathways, additional region, second starting background, better UI and content validation. Establish that a second start changes the experience without breaking reachability.
+
+**M3 – Expand breadth.** Regional magical traditions, more professions, modular inventions, transformations, community services, optional relationship stories and sustained late-game progression. Add only when their gameplay is distinct and integration is tested.
+
+### Acceptance tests for the first slice
+
+1. A new player learns core controls without an external guide and can recover from an incorrect crafting step.
+2. Every collectible in the slice has a practical use, a clear clue purpose or understandable trade value; the inventory remains readable.
+3. At least one skill unlock adds an actual new interaction or activity, not merely a stat increase.
+4. A previously visited place gains a useful new affordance after a later discovery.
+5. One obstacle has two functioning solutions, with understandable feedback.
+6. The lantern's first upgraded function is visible, usable and persists after saving/loading.
+7. A village project produces a visible world change without ongoing upkeep.
+8. Optional hints prevent a progression blocker. No irreversible choice or missed timed quest is required for completion.
+9. Save/load reproduces inventory, discovery state, unlocked nodes, relationships and project outcomes; no duplicate rewards or orphaned dependencies.
+10. All advertised slice features function; placeholder buttons and cosmetic-only promises are excluded from the playable build.
+
+### Scope risks and design guardrails
+
+Unlimited spell combinations, autonomous NPC simulations, every object being interactive and constant hand-authored novelty are expensive design and testing problems. Start with explicit supported interactions, authored NPC reactions and carefully bounded combinations. Expand their coverage only after confirming they are fun. Discovery cadence must be tested with real players, not measured solely by how many unlock notifications appear. Avoid making the progression graph a dense dependency maze. Complexity should live in possibilities, not administration. The chosen perspective, platform, final names, content quantities and story are proposals; the player has not selected a specific engine or approved this original fiction yet.
+
+## 14. Next instruction for the coding agent
+
+Use this document as the design source of truth for a proposed game, but distinguish confirmed player preferences from speculative content and untested numerical targets. First inspect any existing repository and list what is already implemented. If starting fresh, propose a small, testable 2D architecture and implement M0 before M1. Do not generate a giant feature checklist with placeholder mechanics. For each implemented feature, state what the player actually does, the observable reward, the persistent state change and how it was tested. Preserve future extensibility without overengineering. The defining experience is that a useful discovery creates a new way to play. Never trade that for a larger map, a more elaborate graphical effect or another percentage bonus.

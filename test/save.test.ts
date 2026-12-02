@@ -1,0 +1,88 @@
+import { describe, expect, it } from "vitest";
+import { existsSync, readFileSync, writeFileSync } from "node:fs";
+import { loadPack } from "../src/core/content";
+import { runBot } from "../src/core/bot";
+import { actionsFor } from "../src/core/resolver";
+import { deserialize, SaveError, serialize } from "../src/core/save";
+import { applyEffects, newGame } from "../src/core/state";
+import { playLogText, summarize } from "../src/core/playlog";
+import { rawPack, BUILD } from "../src/content";
+
+const pack = loadPack(rawPack);
+const when = new Date("2026-12-02T12:00:00Z");
+
+describe("saving", () => {
+  it("a save and load gives back exactly the same game", () => {
+    const s = newGame(pack);
+    runBot(s, pack, "save-round-trip", 25);
+    s.playMs = 123456;
+    const text = serialize(s, BUILD, when);
+    const back = deserialize(text, pack);
+    expect(serialize(back, BUILD, when)).toBe(text);
+    for (const o of pack.objects.values()) {
+      expect(actionsFor(o, back, pack).map((a) => a.rule.id), o.id).toEqual(actionsFor(o, s, pack).map((a) => a.rule.id));
+    }
+  });
+
+  it("loading never hands out a reward twice", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ learnArt: "art.artifice" }, { setFlag: "mill.sluice.mended" }]);
+    const back = deserialize(serialize(s, BUILD, when), pack);
+    expect(back.discovered).toEqual(s.discovered);
+    expect(applyEffects(back, pack, [{ learnArt: "art.artifice" }])).toEqual([]);
+  });
+
+  it("drops things the content no longer knows instead of leaving orphans", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
+    const file = JSON.parse(serialize(s, BUILD, when));
+    file.state.items["item.removed_long_ago"] = 3;
+    file.state.caps.push("cap.gone");
+    file.state.discovered.push("disc.gone");
+    file.state.zone = "zone.gone";
+    const back = deserialize(JSON.stringify(file), pack);
+    expect(back.items.has("item.removed_long_ago")).toBe(false);
+    expect(back.caps.has("cap.gone")).toBe(false);
+    expect(back.discovered).not.toContain("disc.gone");
+    expect(back.zone).toBe(pack.raw.start.zone);
+  });
+
+  it("refuses nonsense politely", () => {
+    expect(() => deserialize("hello", pack)).toThrow(SaveError);
+    expect(() => deserialize("{}", pack)).toThrow(SaveError);
+    expect(() => deserialize(JSON.stringify({ format: "unboundarts-save", v: 99 }), pack)).toThrow(/newer build/);
+    expect(() => deserialize(JSON.stringify({ format: "unboundarts-save", v: 1, state: {} }), pack)).toThrow(/damaged/);
+  });
+
+  // Every released save version stays here for good. If this test fails, an update broke somebody's save.
+  it("still loads the version 1 save kept from the first toy build", () => {
+    const path = "test/fixtures/save.v1.json";
+    if (!existsSync(path)) {
+      const s = newGame(pack);
+      runBot(s, pack, "fixture-v1", 60);
+      s.playMs = 754321;
+      writeFileSync(path, serialize(s, BUILD, when));
+    }
+    const s = deserialize(readFileSync(path, "utf8"), pack);
+    expect(s.caps.has("cap.mend")).toBe(true);
+    expect(s.discovered.length).toBeGreaterThan(3);
+    expect(s.playMs).toBe(754321);
+  });
+});
+
+describe("play log", () => {
+  it("measures the run back to the mill after each Art", () => {
+    const s = newGame(pack);
+    s.playMs = 60_000;
+    applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
+    s.playMs = 71_000;
+    s.log.push({ t: 71, e: "enter", d: "area.mill_front" });
+    s.playMs = 200_000;
+    applyEffects(s, pack, [{ learnArt: "art.resonance" }]);
+    const sum = summarize(s);
+    expect(sum.runBack).toEqual([{ art: "art.artifice", seconds: 11 }, { art: "art.resonance", seconds: null }]);
+    const text = playLogText(s, BUILD, { q1: "Yes" });
+    expect(text).toContain("Run back after art.artifice: 11 s");
+    expect(text).toContain("q1: Yes");
+  });
+});

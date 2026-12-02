@@ -1,0 +1,63 @@
+import { describe, expect, it } from "vitest";
+import { loadPack } from "../src/core/content";
+import { runBot } from "../src/core/bot";
+import { currentLead } from "../src/core/leads";
+import { deserialize, serialize } from "../src/core/save";
+import { newGame } from "../src/core/state";
+import { rawPack, BUILD } from "../src/content";
+
+const pack = loadPack(rawPack);
+
+describe("bot players", () => {
+  it("a curious bot always reaches the end, whatever order it tries things in", () => {
+    const steps: number[] = [];
+    for (let i = 0; i < 300; i++) {
+      const s = newGame(pack);
+      const r = runBot(s, pack, `seed-${i}`);
+      expect(r.ended, `seed-${i} got stuck after: ${r.trail.slice(-8).join(" > ")}`).toBe(true);
+      expect(s.discovered.length, `seed-${i}`).toBeGreaterThanOrEqual(pack.discoveries.length - 2); // pump and chime are optional
+      expect(currentLead(s, pack)).toBeUndefined();
+      steps.push(r.steps);
+    }
+    expect(Math.max(...steps)).toBeLessThan(400);
+  });
+
+  it("every discovery can be found", () => {
+    const found = new Set<string>();
+    for (let i = 0; i < 300; i++) {
+      const s = newGame(pack);
+      runBot(s, pack, `all-${i}`, 600);
+      // keep playing after the end so optional things get found too
+      s.ended = false;
+      runBot(s, pack, `more-${i}`, 60);
+      s.discovered.forEach((d) => found.add(d));
+    }
+    expect(pack.discoveries.map((d) => d.id).filter((d) => !found.has(d))).toEqual([]);
+  });
+
+  it("saving and loading at any point never changes how the game plays out", () => {
+    for (let i = 0; i < 40; i++) {
+      const a = newGame(pack);
+      const b0 = newGame(pack);
+      const cut = 5 + (i * 7) % 60;
+      runBot(a, pack, `cut-${i}`, cut);
+      runBot(b0, pack, `cut-${i}`, cut);
+      const b = deserialize(serialize(b0, BUILD), pack);
+      const ra = runBot(a, pack, `rest-${i}`);
+      const rb = runBot(b, pack, `rest-${i}`);
+      expect(rb.trail).toEqual(ra.trail);
+      expect(b.discovered).toEqual(a.discovered);
+      expect([...b.items.entries()]).toEqual([...a.items.entries()]);
+    }
+  });
+
+  it("nothing is ever handed out twice", () => {
+    for (let i = 0; i < 100; i++) {
+      const s = newGame(pack);
+      runBot(s, pack, `dupe-${i}`, 600);
+      expect(new Set(s.discovered).size).toBe(s.discovered.length);
+      for (const [id, n] of s.items) expect(n, `${id} in dupe-${i}`).toBe(1);
+      expect(s.items.has("item.lantern_damaged") && s.items.has("item.lantern")).toBe(false);
+    }
+  });
+});

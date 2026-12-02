@@ -1,0 +1,666 @@
+// Every menu, card, prompt and message on screen. Plain HTML laid over the game, so text stays sharp
+// and the same buttons work with a mouse, a finger, a keyboard or a gamepad.
+import type { Btn, Input } from "../game/input";
+import type { Sound } from "../game/audio";
+
+type Child = HTMLElement | string | null | undefined | false;
+
+export function h<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string | boolean | ((e: Event) => void)> = {}, ...kids: Child[]): HTMLElementTagNameMap[K] {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(attrs)) {
+    if (typeof v === "function") el.addEventListener(k.replace(/^on/, ""), v);
+    else if (v === true) el.setAttribute(k, "");
+    else if (v !== false) el.setAttribute(k, v);
+  }
+  for (const kid of kids) if (kid) el.append(kid);
+  return el;
+}
+
+/** Replace everything inside an element, skipping anything empty. */
+function fill(el: HTMLElement, ...kids: Child[]): void {
+  el.replaceChildren(...kids.filter((k): k is HTMLElement | string => !!k));
+}
+
+export interface BagEntry {
+  id: string;
+  name: string;
+  desc: string;
+  uses: { label: string; run: () => void }[];
+}
+export interface ArtEntry {
+  name: string;
+  blurb: string;
+  sense?: { name: string; desc: string; colour: string };
+  nodes: { name: string; desc: string; learned: boolean; need?: string }[];
+}
+export interface TrackerData {
+  places: { name: string; count: number }[];
+  found: { name: string; size: string }[];
+  total: number;
+}
+export interface UnlockData {
+  title: string;
+  sense?: string;
+  colour: string;
+  now: string;
+  where: string;
+  next: string;
+  places?: string;
+}
+export interface EndData {
+  minutes: number;
+  found: number;
+  total: number;
+  copy: (answers: Record<string, string>) => string;
+}
+
+export interface UiModel {
+  t(key: string, vars?: Record<string, string | number>): string;
+  bag(): BagEntry[];
+  arts(): ArtEntry[];
+  tracker(): TrackerData;
+  hint(level: 0 | 1 | 2): string | undefined;
+  settings(): { volume: number; assist: boolean };
+  setVolume(v: number): void;
+  setAssist(on: boolean): void;
+  exportSave(): string;
+  importSave(text: string): string | null; // returns an error message or null
+  reset(): void;
+  playLog(): string;
+  build: string;
+}
+
+type PanelKind = "bag" | "arts" | "tracker" | "menu";
+
+export class UI {
+  private root: HTMLElement;
+  private lead: HTMLElement;
+  private tabs: Record<PanelKind, HTMLButtonElement>;
+  private toasts: HTMLElement;
+  private prompt: HTMLElement;
+  private sayBox: HTMLElement;
+  private layer: HTMLElement; // holds whichever modal is open
+  private chrome: HTMLElement;
+  private chromeStatus!: HTMLElement;
+  private touch: HTMLElement;
+  private useBtn!: HTMLButtonElement;
+  private lookBtn!: HTMLButtonElement;
+
+  private navItems: HTMLElement[] = [];
+  private navIndex = 0;
+  private onCancel: (() => void) | null = null;
+  private sayAdvance: (() => void) | null = null;
+  private panel: PanelKind | null = null;
+  private toastQueue: { text: string; kind: string }[] = [];
+  private toastBusy = false;
+  private modalCount = 0;
+
+  constructor(private model: UiModel, private input: Input, private sound: Sound) {
+    const t = model.t;
+    this.root = document.getElementById("ui")!;
+    this.lead = h("div", { class: "lead", hidden: true });
+    const tab = (kind: PanelKind, key: string, label: string) =>
+      h("button", { class: "tab", hidden: kind !== "menu", "data-tab": kind, click: () => this.togglePanel(kind) }, h("span", { class: "tab-label" }, label), h("kbd", {}, key)) as HTMLButtonElement;
+    this.tabs = {
+      bag: tab("bag", "B", t("ui.bag")),
+      arts: tab("arts", "K", t("ui.arts")),
+      tracker: tab("tracker", "J", t("ui.discoveries")),
+      menu: tab("menu", "Esc", t("ui.menu")),
+    };
+    this.toasts = h("div", { class: "toasts" });
+    this.prompt = h("div", { class: "prompt", hidden: true });
+    this.sayBox = h("div", { class: "say", hidden: true, click: () => this.sayAdvance?.() });
+    this.layer = h("div", { class: "layer", hidden: true });
+    this.chrome = h("div", { class: "chrome", hidden: true });
+    this.touch = this.buildTouch();
+    this.root.append(
+      h("div", { class: "top" }, this.lead, h("div", { class: "tabs" }, this.tabs.bag, this.tabs.arts, this.tabs.tracker, this.tabs.menu)),
+      this.toasts, this.prompt, this.sayBox, this.chrome, this.touch, this.layer,
+      h("div", { class: "rotate" }, h("div", {}, t("ui.rotate"))),
+    );
+  }
+
+  // ------------------------------------------------------------------ state
+  /** True while something on screen wants the player's full attention. The world waits. */
+  get modal(): boolean {
+    return this.modalCount > 0 || this.sayAdvance !== null;
+  }
+
+  setDevice(device: "keys" | "touch" | "pad"): void {
+    this.root.dataset.device = device;
+  }
+
+  // ------------------------------------------------------------------ buttons from any device
+  handle(btn: Btn): boolean {
+    if (this.sayAdvance) {
+      if (btn === "use" || btn === "cancel") this.sayAdvance();
+      return true;
+    }
+    if (this.modalCount > 0) {
+      if (btn === "cancel" || (this.panel && btn === this.panel)) {
+        if (this.onCancel) this.onCancel();
+      } else if (btn === "down" || btn === "right") this.moveNav(1, btn);
+      else if (btn === "up" || btn === "left") this.moveNav(-1, btn);
+      else if (btn === "use") this.navItems[this.navIndex]?.click();
+      else if (this.panel && (btn === "bag" || btn === "arts" || btn === "tracker" || btn === "menu")) this.togglePanel(btn);
+      return true;
+    }
+    if (btn === "bag" || btn === "arts" || btn === "tracker") {
+      if (!this.tabs[btn].hidden) this.togglePanel(btn);
+      return true;
+    }
+    if (btn === "menu" || btn === "cancel") {
+      this.togglePanel("menu");
+      return true;
+    }
+    return false;
+  }
+
+  private moveNav(by: number, btn: Btn): void {
+    const cur = this.navItems[this.navIndex];
+    if (cur instanceof HTMLInputElement && cur.type === "range" && (btn === "left" || btn === "right")) {
+      cur.value = String(Math.min(100, Math.max(0, Number(cur.value) + by * 10)));
+      cur.dispatchEvent(new Event("input"));
+      return;
+    }
+    if (!this.navItems.length) return;
+    this.navIndex = (this.navIndex + by + this.navItems.length) % this.navItems.length;
+    this.showNav();
+    this.sound.play("tick");
+  }
+
+  private showNav(): void {
+    this.navItems.forEach((el, i) => el.classList.toggle("nav", i === this.navIndex));
+    this.navItems[this.navIndex]?.scrollIntoView({ block: "nearest" });
+  }
+
+  private openLayer(content: HTMLElement, onCancel: (() => void) | null, wide = false): void {
+    this.layer.replaceChildren(content);
+    this.layer.hidden = false;
+    this.layer.classList.toggle("wide", wide);
+    this.modalCount = 1;
+    this.onCancel = onCancel;
+    this.navItems = [...content.querySelectorAll<HTMLElement>("[data-nav]")];
+    this.navIndex = Math.max(0, this.navItems.findIndex((el) => el.hasAttribute("data-first")));
+    this.showNav();
+    this.prompt.hidden = true;
+  }
+
+  private closeLayer(): void {
+    this.layer.hidden = true;
+    this.layer.replaceChildren();
+    this.modalCount = 0;
+    this.onCancel = null;
+    this.navItems = [];
+    this.panel = null;
+    for (const b of Object.values(this.tabs)) b.classList.remove("on");
+  }
+
+  // ------------------------------------------------------------------ heads up display
+  setLead(text: string | null): void {
+    if (!text) {
+      this.lead.hidden = true;
+      return;
+    }
+    const changed = this.lead.dataset.text !== text;
+    this.lead.dataset.text = text;
+    this.lead.replaceChildren(h("span", { class: "lead-tag" }, this.model.t("ui.lead")), text);
+    this.lead.hidden = false;
+    if (changed) {
+      this.lead.classList.remove("flash");
+      void this.lead.offsetWidth;
+      this.lead.classList.add("flash");
+    }
+  }
+
+  /** Tabs appear only once the player has something to put in them. */
+  showTabs(show: { bag: boolean; arts: boolean; tracker: boolean }): void {
+    for (const kind of ["bag", "arts", "tracker"] as const) {
+      const btn = this.tabs[kind];
+      if (btn.hidden && show[kind]) {
+        btn.hidden = false;
+        btn.classList.add("fresh");
+        setTimeout(() => btn.classList.remove("fresh"), 2400);
+      }
+    }
+  }
+
+  setPrompt(primary: { verb: string; target: string } | null, canLook: boolean): void {
+    if (this.modal || !primary) {
+      this.prompt.hidden = true;
+      this.useBtn.textContent = "";
+      this.useBtn.classList.remove("ready");
+      this.lookBtn.hidden = true;
+      return;
+    }
+    const sig = `${primary.verb}|${primary.target}|${canLook}`;
+    if (this.prompt.dataset.sig !== sig) {
+      this.prompt.dataset.sig = sig;
+      fill(this.prompt,
+        h("span", { class: "key" }, this.model.t("ui.prompt.use")), h("b", {}, primary.verb), h("span", { class: "target" }, primary.target),
+        canLook ? h("span", { class: "sep" }) : null,
+        canLook ? h("span", { class: "key" }, this.model.t("ui.prompt.look")) : null,
+        canLook ? h("span", {}, this.model.t("verb.look")) : null,
+      );
+      this.useBtn.textContent = primary.verb;
+    }
+    this.useBtn.classList.add("ready");
+    this.lookBtn.hidden = !canLook;
+    this.prompt.hidden = false;
+  }
+
+  toast(text: string, kind = "plain"): void {
+    this.toastQueue.push({ text, kind });
+    if (!this.toastBusy) this.nextToast();
+  }
+
+  private nextToast(): void {
+    const item = this.toastQueue.shift();
+    if (!item) {
+      this.toastBusy = false;
+      return;
+    }
+    this.toastBusy = true;
+    const el = h("div", { class: `toast ${item.kind}` }, item.text);
+    this.toasts.append(el);
+    const hold = this.toastQueue.length > 2 ? 1300 : 2400; // hurry up a little when several are waiting
+    setTimeout(() => el.classList.add("out"), hold);
+    setTimeout(() => {
+      el.remove();
+      this.nextToast();
+    }, hold + 300);
+  }
+
+  // ------------------------------------------------------------------ words at the bottom of the screen
+  /** Show one piece of text and wait for the player. The first press finishes the typing, the next one moves on. */
+  say(text: string, speaker?: string): Promise<void> {
+    return new Promise((resolve) => {
+      const body = h("p", {});
+      fill(this.sayBox, speaker ? h("div", { class: "speaker" }, speaker) : null, body, h("div", { class: "more" }, this.model.t("ui.next")));
+      this.sayBox.hidden = false;
+      this.sayBox.classList.remove("ready");
+      this.prompt.hidden = true;
+      let shown = 0;
+      let done = false;
+      const finish = () => {
+        done = true;
+        body.textContent = text;
+        this.sayBox.classList.add("ready");
+      };
+      const timer = setInterval(() => {
+        shown += 3;
+        if (shown >= text.length) {
+          clearInterval(timer);
+          finish();
+        } else body.textContent = text.slice(0, shown);
+      }, 22);
+      this.sayAdvance = () => {
+        if (!done) {
+          clearInterval(timer);
+          finish();
+          return;
+        }
+        this.sayAdvance = null;
+        this.sayBox.hidden = true;
+        this.sound.play("page");
+        resolve();
+      };
+    });
+  }
+
+  async sayAll(lines: string[], speaker?: string): Promise<void> {
+    for (const line of lines) await this.say(line, speaker);
+  }
+
+  choose(title: string, options: string[]): Promise<number | null> {
+    return new Promise((resolve) => {
+      const pick = (i: number | null) => {
+        this.closeLayer();
+        resolve(i);
+      };
+      const box = h("div", { class: "card small" }, h("h2", {}, title),
+        ...options.map((o, i) => h("button", { class: "btn", "data-nav": true, click: () => pick(i) }, o)));
+      this.openLayer(box, () => pick(null));
+    });
+  }
+
+  /** The unlock card. Short on purpose: a title, a Sense and the three answers. */
+  unlockCard(d: UnlockData): Promise<void> {
+    return new Promise((resolve) => {
+      const t = this.model.t;
+      const close = () => {
+        this.closeLayer();
+        resolve();
+      };
+      const row = (label: string, text: string) => h("div", { class: "answer" }, h("div", { class: "answer-label" }, label), h("div", {}, text));
+      const card = h("div", { class: `card unlock ${d.colour}` },
+        h("h2", {}, d.title),
+        d.sense ? h("p", { class: "sense" }, d.sense) : null,
+        row(t("ui.unlock.now"), d.now),
+        row(t("ui.unlock.where"), d.where),
+        d.places ? h("p", { class: "places" }, d.places) : null,
+        row(t("ui.unlock.next"), d.next),
+        h("button", { class: "btn primary", "data-nav": true, click: close }, t("ui.gotit")),
+      );
+      this.openLayer(card, close);
+      this.sound.play("unlock");
+    });
+  }
+
+  // ------------------------------------------------------------------ panels
+  togglePanel(kind: PanelKind): void {
+    if (this.sayAdvance) return;
+    if (this.panel === kind) {
+      this.closeLayer();
+      return;
+    }
+    if (this.modalCount > 0 && !this.panel) return; // a card or a choice is open, leave it alone
+    this.sound.play("tick");
+    this.openPanel(kind);
+  }
+
+  private openPanel(kind: PanelKind): void {
+    const t = this.model.t;
+    const body = kind === "bag" ? this.bagBody() : kind === "arts" ? this.artsBody() : kind === "tracker" ? this.trackerBody() : this.menuBody();
+    const title = kind === "bag" ? t("ui.bag") : kind === "arts" ? t("ui.arts") : kind === "tracker" ? t("ui.discoveries") : t("ui.menu");
+    const panel = h("div", { class: `card panel ${kind}` },
+      h("div", { class: "panel-head" }, h("h2", {}, title), h("button", { class: "btn quiet", click: () => this.closeLayer() }, t("ui.close"))),
+      body);
+    this.openLayer(panel, () => this.closeLayer(), true);
+    this.panel = kind;
+    for (const [k, b] of Object.entries(this.tabs)) b.classList.toggle("on", k === kind);
+  }
+
+  private bagBody(): HTMLElement {
+    const t = this.model.t;
+    const items = this.model.bag();
+    if (!items.length) return h("p", { class: "muted" }, t("ui.bag.empty"));
+    return h("div", { class: "list" }, ...items.map((it) =>
+      h("div", { class: "row" },
+        h("div", { class: "row-main" }, h("b", {}, it.name), h("p", {}, it.desc)),
+        ...it.uses.map((u) => h("button", { class: "btn primary", "data-nav": true, click: () => { this.closeLayer(); u.run(); } }, u.label)),
+      )));
+  }
+
+  private artsBody(): HTMLElement {
+    const t = this.model.t;
+    const arts = this.model.arts();
+    if (!arts.length) return h("p", { class: "muted" }, t("ui.arts.empty"));
+    return h("div", { class: "list" }, ...arts.map((a) =>
+      h("div", { class: `art ${a.sense?.colour ?? ""}` },
+        h("h3", {}, a.name), h("p", { class: "muted" }, a.blurb),
+        a.sense ? h("p", { class: "sense" }, h("b", {}, `${t("ui.arts.sense")}: ${a.sense.name}. `), a.sense.desc) : null,
+        h("div", { class: "nodes" }, ...a.nodes.map((n) =>
+          h("div", { class: `node ${n.learned ? "learned" : "locked"}` },
+            h("div", { class: "dot" }, n.learned ? "" : "?"),
+            h("div", {}, h("b", {}, n.name), h("p", {}, n.desc), n.learned ? null : h("p", { class: "need" }, `${t("ui.arts.locked")}. ${n.need ?? ""}`)))))),
+    ));
+  }
+
+  private trackerBody(): HTMLElement {
+    const t = this.model.t;
+    const d = this.model.tracker();
+    return h("div", { class: "list" },
+      h("h3", {}, t("ui.disc.new")),
+      d.places.length
+        ? h("div", {}, ...d.places.map((p) => h("div", { class: "row place" }, h("b", {}, p.name), h("span", {}, t(p.count === 1 ? "ui.disc.things" : "ui.disc.things_many", { n: p.count })))))
+        : h("p", { class: "muted" }, t("ui.disc.none")),
+      h("h3", {}, `${t("ui.disc.found")}: ${t("ui.disc.count", { n: d.found.length, total: d.total })}`),
+      h("div", { class: "found" }, ...d.found.map((f) => h("span", { class: `chip ${f.size}` }, f.name))),
+    );
+  }
+
+  private menuBody(): HTMLElement {
+    const t = this.model.t;
+    const s = this.model.settings();
+    // Each group of buttons answers in a box right beneath it, so the reply is never off screen.
+    const answerBox = () => {
+      const out = h("div", { class: "out", hidden: true });
+      const show = (...kids: Child[]) => {
+        out.replaceChildren(...kids.filter((k): k is HTMLElement | string => !!k));
+        out.hidden = false;
+        out.scrollIntoView({ block: "nearest" });
+      };
+      return { out, show };
+    };
+    const { out, show } = answerBox();
+    const { out: saveOut, show: showSave } = answerBox();
+    const copy = async (text: string, say: (...kids: Child[]) => void) => {
+      try {
+        await navigator.clipboard.writeText(text);
+        say(h("p", { class: "ok" }, t("ui.menu.copied")));
+      } catch {
+        const ta = h("textarea", { rows: "5", readonly: true }) as HTMLTextAreaElement;
+        ta.value = text;
+        say(h("p", {}, t("ui.menu.copy_failed")), ta);
+        ta.select();
+      }
+    };
+    let hintLevel = 0;
+    const hintBtn = h("button", { class: "btn", "data-nav": true, click: () => {
+      const text = this.model.hint(Math.min(2, hintLevel) as 0 | 1 | 2);
+      show(h("b", {}, t("ui.menu.hint.title")), h("p", {}, text ?? t("ui.menu.hint.none")));
+      if (text && hintLevel < 2) {
+        hintLevel += 1;
+        hintBtn.textContent = t("ui.menu.hint.more");
+      }
+    } }, t("ui.menu.hint"));
+    const volume = h("input", { type: "range", min: "0", max: "100", step: "5", "data-nav": true, input: () => this.model.setVolume(Number(volume.value) / 100) }) as HTMLInputElement;
+    volume.value = String(Math.round(s.volume * 100));
+    const assist = h("input", { type: "checkbox", change: () => this.model.setAssist(assist.checked) }) as HTMLInputElement;
+    assist.checked = s.assist;
+    const assistRow = h("label", { class: "check", "data-nav": true, click: (e) => { if (e.target !== assist) { e.preventDefault(); assist.checked = !assist.checked; this.model.setAssist(assist.checked); } } },
+      assist, h("span", {}, h("b", {}, t("ui.menu.assist")), h("small", {}, t("ui.menu.assist.note"))));
+    const importBox = h("textarea", { rows: "3", placeholder: t("ui.menu.import.prompt") }) as HTMLTextAreaElement;
+    const loadBtn: HTMLElement = h("button", { class: "btn primary", click: () => {
+      const err = this.model.importSave(importBox.value);
+      // a save that will not load says why, and the box and the button stay so it can be tried again
+      if (err) showSave(h("p", { class: "bad" }, t("ui.menu.import.bad", { why: err })), importBox, loadBtn);
+      else this.closeLayer();
+    } }, t("ui.menu.import.go"));
+    return h("div", { class: "list" },
+      h("button", { class: "btn primary", "data-nav": true, "data-first": true, click: () => this.closeLayer() }, t("ui.menu.resume")),
+      hintBtn,
+      h("button", { class: "btn", "data-nav": true, click: () => void copy(this.model.playLog(), show) }, t("ui.menu.log")),
+      h("p", { class: "muted small" }, t("ui.menu.log.note")),
+      out,
+      h("h3", {}, t("ui.menu.settings")),
+      h("label", { class: "slider" }, h("span", {}, t("ui.menu.volume")), volume),
+      assistRow,
+      h("button", { class: "btn", "data-nav": true, click: () => this.fullscreen(!((document as any).fullscreenElement ?? (document as any).webkitFullscreenElement)) }, t("ui.menu.fullscreen")),
+      h("h3", {}, t("ui.menu.save")),
+      h("p", { class: "muted small" }, t("ui.menu.autosave")),
+      h("button", { class: "btn", "data-nav": true, click: () => void copy(this.model.exportSave(), showSave) }, t("ui.menu.export")),
+      h("button", { class: "btn", "data-nav": true, click: () => showSave(importBox, loadBtn) }, t("ui.menu.import")),
+      h("button", { class: "btn", "data-nav": true, click: () => showSave(h("p", {}, t("ui.menu.reset.sure")), h("button", { class: "btn danger", click: () => { this.closeLayer(); this.model.reset(); } }, t("ui.menu.reset.yes"))) }, t("ui.menu.reset")),
+      saveOut,
+      h("h3", {}, t("ui.menu.controls")),
+      h("p", { class: "muted small" }, t("ui.controls.keys")),
+      h("p", { class: "muted small" }, t("ui.controls.touch")),
+      h("p", { class: "muted small" }, t("ui.controls.pad")),
+      h("p", { class: "muted small" }, t("ui.build", { build: this.model.build })),
+    );
+  }
+
+  // ------------------------------------------------------------------ the frame around a hands on interaction
+  puzzleChrome(opts: { title: string; help: string; onLeave: () => void; nudge?: (dir: -1 | 1) => void } | null): void {
+    if (!opts) {
+      this.chrome.hidden = true;
+      this.chrome.replaceChildren();
+      this.root.classList.remove("in-puzzle");
+      return;
+    }
+    this.chromeStatus = h("div", { class: "chrome-status" });
+    this.chrome.replaceChildren(
+      h("div", { class: "chrome-top" }, h("h2", {}, opts.title), h("button", { class: "btn quiet", click: opts.onLeave }, this.model.t("ui.leave"))),
+      this.chromeStatus,
+      h("div", { class: "chrome-bottom" },
+        opts.nudge ? h("button", { class: "btn nudge", pointerdown: (e) => { e.preventDefault(); opts.nudge!(-1); } }, "◀") : null,
+        h("p", {}, opts.help),
+        opts.nudge ? h("button", { class: "btn nudge", pointerdown: (e) => { e.preventDefault(); opts.nudge!(1); } }, "▶") : null),
+    );
+    this.chrome.hidden = false;
+    this.root.classList.add("in-puzzle");
+    this.prompt.hidden = true;
+  }
+
+  puzzleStatus(text: string, tone: "plain" | "good" | "warn" = "plain"): void {
+    if (!this.chromeStatus) return;
+    if (this.chromeStatus.textContent === text) return;
+    this.chromeStatus.textContent = text;
+    this.chromeStatus.className = `chrome-status ${tone}`;
+  }
+
+  // ------------------------------------------------------------------ touch controls
+  private buildTouch(): HTMLElement {
+    const knob = h("div", { class: "knob" });
+    const base = h("div", { class: "stick-base", hidden: true }, knob);
+    const zone = h("div", { class: "stick-zone" }, base);
+    let id: number | null = null, ox = 0, oy = 0;
+    const end = () => {
+      id = null;
+      base.hidden = true;
+      this.input.setStick(0, 0);
+    };
+    zone.addEventListener("pointerdown", (e) => {
+      if (id !== null) return;
+      id = e.pointerId;
+      ox = e.clientX;
+      oy = e.clientY;
+      zone.setPointerCapture(e.pointerId);
+      base.style.left = `${ox}px`;
+      base.style.top = `${oy}px`;
+      knob.style.transform = "translate(0px, 0px)";
+      base.hidden = false;
+      this.input.noteTouch();
+    });
+    zone.addEventListener("pointermove", (e) => {
+      if (e.pointerId !== id) return;
+      const max = 44;
+      let dx = e.clientX - ox, dy = e.clientY - oy;
+      const len = Math.hypot(dx, dy);
+      if (len > max) {
+        dx = (dx / len) * max;
+        dy = (dy / len) * max;
+      }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const dead = 8;
+      this.input.setStick(len < dead ? 0 : dx / max, len < dead ? 0 : dy / max);
+    });
+    zone.addEventListener("pointerup", end);
+    zone.addEventListener("pointercancel", end);
+    this.useBtn = h("button", { class: "use", pointerdown: (e) => { e.preventDefault(); this.input.touchPress("use"); } }) as HTMLButtonElement;
+    this.lookBtn = h("button", { class: "look", hidden: true, pointerdown: (e) => { e.preventDefault(); this.input.touchPress("look"); } }, this.model.t("verb.look")) as HTMLButtonElement;
+    return h("div", { class: "touch" }, zone, this.lookBtn, this.useBtn);
+  }
+
+  /**
+   * Fill the screen, and on a phone hold it sideways. Browsers only allow this straight after a tap or a key,
+   * and are free to say no. If they do, the game carries on in the window it has.
+   */
+  fullscreen(on: boolean): void {
+    const doc = document as any, el = document.documentElement as any;
+    const isOn = !!(doc.fullscreenElement ?? doc.webkitFullscreenElement);
+    if (on === isOn) return;
+    try {
+      if (on) {
+        const req = el.requestFullscreen ?? el.webkitRequestFullscreen;
+        if (!req) return;
+        Promise.resolve(req.call(el, { navigationUI: "hide" }))
+          .then(() => (screen.orientation as any)?.lock?.("landscape"))
+          .catch(() => {});
+      } else {
+        const exit = doc.exitFullscreen ?? doc.webkitExitFullscreen;
+        Promise.resolve(exit?.call(doc)).catch(() => {});
+      }
+    } catch {
+      /* not allowed here: nothing to do */
+    }
+  }
+
+  // ------------------------------------------------------------------ title and end
+  title(hasSave: boolean): Promise<"new" | "continue"> {
+    return new Promise((resolve) => {
+      const t = this.model.t;
+      const go = (what: "new" | "continue") => {
+        if (this.root.dataset.device === "touch") this.fullscreen(true);
+        this.closeLayer();
+        this.root.classList.remove("at-title");
+        resolve(what);
+      };
+      // With a save on the device, a new game has to be asked for twice. One slip must not wipe an evening's play.
+      const sure = h("div", { class: "out", hidden: true }, h("p", {}, t("ui.menu.reset.sure")),
+        h("button", { class: "btn danger", click: () => go("new") }, t("ui.menu.reset.yes")));
+      const askNew = () => {
+        if (!hasSave || !sure.hidden) return go("new");
+        sure.hidden = false;
+      };
+      const card = h("div", { class: "card title" },
+        h("h1", {}, t("ui.title")),
+        h("p", { class: "sub" }, t("ui.subtitle")),
+        h("p", {}, t("ui.title.note")),
+        h("div", { class: "title-buttons" },
+          hasSave ? h("button", { class: "btn primary", "data-nav": true, "data-first": true, click: () => go("continue") }, t("ui.continue")) : null,
+          h("button", { class: `btn ${hasSave ? "" : "primary"}`, "data-nav": true, click: askNew }, t("ui.new"))),
+        sure,
+        h("p", { class: "muted small keys-only" }, t("ui.controls.keys")),
+        h("p", { class: "muted small touch-only" }, t("ui.controls.touch")),
+        h("p", { class: "muted small" }, t("ui.sound.note")),
+        h("p", { class: "muted small" }, t("ui.build", { build: this.model.build })),
+      );
+      this.root.classList.add("at-title");
+      this.openLayer(card, null);
+    });
+  }
+
+  end(d: EndData): Promise<void> {
+    return new Promise((resolve) => {
+      const t = this.model.t;
+      const answers: Record<string, string> = {};
+      const q = (id: string, text: string, options: string[]) => {
+        const row = h("div", { class: "options" });
+        options.forEach((o) => row.append(h("button", { class: "btn opt", "data-nav": true, click: (e) => {
+          answers[id] = o;
+          row.querySelectorAll(".opt").forEach((b) => b.classList.remove("picked"));
+          (e.currentTarget as HTMLElement).classList.add("picked");
+        } }, o)));
+        return h("div", { class: "question" }, h("p", {}, text), row);
+      };
+      const note = h("textarea", { rows: "2" }) as HTMLTextAreaElement;
+      const out = h("div", { class: "out", hidden: true });
+      const close = () => {
+        this.closeLayer();
+        resolve();
+      };
+      const card = h("div", { class: "card end" },
+        h("h2", {}, t("ui.end.title")),
+        h("p", {}, t("ui.end.body")),
+        h("p", { class: "muted" }, t("ui.end.stats", { minutes: d.minutes, found: d.found, total: d.total })),
+        h("p", { class: "muted" }, t("ui.end.questions")),
+        q("q1", t("ui.end.q1"), [t("ui.end.a.yes"), t("ui.end.a.abit"), t("ui.end.a.no")]),
+        q("q2", t("ui.end.q2"), [t("ui.end.a.more"), t("ui.end.a.same"), t("ui.end.a.less"), t("ui.end.a.no")]),
+        q("q3", t("ui.end.q3"), [t("ui.end.a.mend"), t("ui.end.a.tune"), t("ui.end.a.both"), t("ui.end.a.neither")]),
+        q("q4", t("ui.end.q4"), [t("ui.end.a.yes"), t("ui.end.a.somewhat"), t("ui.end.a.no")]),
+        h("div", { class: "question" }, h("p", {}, t("ui.end.q5")), note),
+        out,
+        h("div", { class: "title-buttons" },
+          h("button", { class: "btn primary", "data-nav": true, click: async () => {
+            if (note.value.trim()) answers.q5 = note.value.trim();
+            const text = d.copy(answers);
+            try {
+              await navigator.clipboard.writeText(text);
+              out.replaceChildren(h("p", { class: "ok" }, t("ui.menu.copied")));
+            } catch {
+              const ta = h("textarea", { rows: "5", readonly: true }) as HTMLTextAreaElement;
+              ta.value = text;
+              out.replaceChildren(h("p", {}, t("ui.menu.copy_failed")), ta);
+              ta.select();
+            }
+            out.hidden = false;
+          } }, t("ui.end.copy")),
+          h("button", { class: "btn", "data-nav": true, click: close }, t("ui.end.keep"))),
+      );
+      this.openLayer(card, close, true);
+    });
+  }
+}
