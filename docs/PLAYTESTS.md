@@ -38,7 +38,7 @@ The same questions are built into the end card of the build, so the answers can 
 |---|---|
 | It belongs together and she likes it | Proof 2 passes. The art goes into the playable toy (Proof 3). |
 | Mostly | What she names gets fixed and shown again. |
-| No on belonging, or the look is not for her | A different style is tried and two are shown side by side. |
+| She says No on belonging or the look is not for her | A different style is tried and two are shown side by side. |
 
 ### What this decided
 
