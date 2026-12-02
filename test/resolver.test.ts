@@ -1,26 +1,37 @@
 import { describe, expect, it } from "vitest";
-import { loadPack } from "../src/core/content";
-import { actionsFor, beginAction, finishAction, finishDialogueNode, itemUses, finishItemUse, opportunities, pickDialogueNode, sensesOn } from "../src/core/resolver";
+import { loadPack, nameVars, t } from "../src/core/content";
+import {
+  actionsFor, beginAction, companionOf, finishAction, finishDialogueChoice, finishDialogueNode, opportunities, pickDialogueNode, sensesOn,
+} from "../src/core/resolver";
 import { applyEffects, newGame } from "../src/core/state";
 import { currentLead, hintFor } from "../src/core/leads";
 import { rawPack } from "../src/content";
 
 const pack = loadPack(rawPack);
 const obj = (id: string) => pack.objects.get(id)!;
-const labels = (id: string, s: ReturnType<typeof newGame>) => actionsFor(obj(id), s, pack).map((a) => a.rule.id);
+const rules = (id: string, s: ReturnType<typeof newGame>) => actionsFor(obj(id), s, pack).map((a) => a.rule.id);
+const act = (id: string, rule: string, s: ReturnType<typeof newGame>) => actionsFor(obj(id), s, pack).find((a) => a.rule.id === rule)!;
 
 describe("verbs meet tags", () => {
   it("a known place gains new actions as the player learns new verbs", () => {
     const s = newGame(pack);
-    expect(labels("obj.mill.lever", s)).toEqual(["rule.look"]);
+    expect(rules("obj.mill.lever", s)).toEqual(["rule.look"]);
     applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
-    expect(labels("obj.mill.lever", s)).toEqual(["rule.mend", "rule.look"]);
-    expect(labels("obj.mill.stone", s)).toEqual(["rule.look"]);
-    applyEffects(s, pack, [{ learnArt: "art.resonance" }]);
-    expect(labels("obj.mill.stone", s)).toEqual(["rule.tune", "rule.look"]);
-    expect(labels("obj.mill.mark", s)).toEqual(["rule.look"]);
+    expect(rules("obj.mill.lever", s)).toEqual(["rule.mend", "rule.look"]);
+    expect(rules("obj.mill.stone", s)).toEqual(["rule.look"]);
+    applyEffects(s, pack, [{ setFlag: "mill.sluice.mended" }, { learnArt: "art.resonance" }]);
+    expect(rules("obj.mill.stone", s)).toEqual(["rule.tune", "rule.grind", "rule.look"]);
+    expect(rules("obj.mill.mark", s)).toEqual(["rule.look"]);
     applyEffects(s, pack, [{ learnCap: "cap.reveal" }]);
-    expect(labels("obj.mill.mark", s)).toEqual(["rule.reveal", "rule.look"]);
+    expect(rules("obj.mill.mark", s)).toEqual(["rule.reveal", "rule.look"]);
+  });
+
+  it("each power has at least three different things that answer it", () => {
+    for (const verb of ["cap.mend", "cap.tune", "cap.fetch", "cap.reveal"]) {
+      const answering = new Set<string>();
+      for (const o of pack.objects.values()) for (const a of o.affords) if ((pack.rulesByTag.get(a.tag) ?? []).some((r) => r.verb === verb)) answering.add(o.id);
+      expect(answering.size, verb).toBeGreaterThanOrEqual(3);
+    }
   });
 
   it("Senses are always on and follow the world as it changes", () => {
@@ -28,17 +39,22 @@ describe("verbs meet tags", () => {
     expect(sensesOn(obj("obj.mill.lever"), s, pack)).toEqual([]);
     applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
     expect(sensesOn(obj("obj.mill.lever"), s, pack).map((x) => x.id)).toEqual(["sense.workings"]);
+    expect(sensesOn(obj("obj.yard.oven"), s, pack).map((x) => x.id)).toEqual(["sense.workings"]);
     applyEffects(s, pack, [{ setFlag: "mill.sluice.mended" }]);
     expect(sensesOn(obj("obj.mill.lever"), s, pack)).toEqual([]);
     applyEffects(s, pack, [{ learnArt: "art.resonance" }]);
     expect(sensesOn(obj("obj.mill.hatch"), s, pack).map((x) => x.id)).toEqual(["sense.tone"]);
     expect(actionsFor(obj("obj.mill.hatch"), s, pack).some((a) => a.rule.verb)).toBe(false);
+    expect(sensesOn(obj("obj.cellar.gap"), s, pack).map((x) => x.id)).toEqual(["sense.tone"]);
+    applyEffects(s, pack, [{ setFlag: "thrum.friend" }, { learnCap: "cap.fetch" }]);
+    expect(sensesOn(obj("obj.cellar.gap"), s, pack).map((x) => x.id)).toEqual(["sense.burrows"]);
+    expect(sensesOn(obj("obj.yard.drain"), s, pack).map((x) => x.id)).toEqual(["sense.burrows"]);
   });
 
   it("says plainly what is missing instead of failing silently", () => {
     const s = newGame(pack);
     applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
-    const mend = actionsFor(obj("obj.mill.lever"), s, pack)[0]!;
+    const mend = act("obj.mill.lever", "rule.mend", s);
     expect(beginAction(s, pack, mend)).toEqual({ kind: "blocked", key: "need.lever" });
     applyEffects(s, pack, [{ give: "item.cog" }, { give: "item.pin" }]);
     expect(beginAction(s, pack, mend)).toEqual({ kind: "puzzle", puzzleId: "pz.mend.lever" });
@@ -46,6 +62,8 @@ describe("verbs meet tags", () => {
     expect(done.key).toBe("done.lever");
     expect(s.flags.has("mill.sluice.mended")).toBe(true);
     expect(s.items.has("item.cog")).toBe(false);
+    // the stones turn but the hopper is empty
+    expect(beginAction(s, pack, act("obj.mill.stone", "rule.grind", s))).toEqual({ kind: "blocked", key: "need.grain" });
   });
 
   it("grants every unlock and discovery exactly once", () => {
@@ -68,33 +86,116 @@ describe("verbs meet tags", () => {
     applyEffects(s, pack, [{ setFlag: "yard.pump.mended" }]);
     expect(opportunities(s, pack).map((o) => o.locId)).toEqual(["loc.mill"]);
   });
+});
 
-  it("people say different things as the world changes", () => {
+describe("the chain: each reward is the key to the next want", () => {
+  it("grain becomes flour, flour becomes bread, bread buys a lesson and a friend", () => {
     const s = newGame(pack);
-    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.intro");
-    applyEffects(s, pack, finishDialogueNode(s, pack, "dlg.hesper", "hesper.intro").length ? [] : []);
-    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.remind");
-    applyEffects(s, pack, [{ give: "item.lantern_damaged" }]);
-    const { node } = pickDialogueNode(s, pack, "dlg.hesper");
-    expect(node.id).toBe("hesper.lesson");
-    finishDialogueNode(s, pack, "dlg.hesper", node.id);
-    expect(s.caps.has("cap.mend")).toBe(true);
-    expect(s.items.get("item.lantern")).toBe(1);
-    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.mill");
-  });
-
-  it("the lens can be fitted from the bag once the player can mend", () => {
-    const s = newGame(pack);
-    applyEffects(s, pack, [{ give: "item.lens" }, { give: "item.lantern" }]);
-    expect(itemUses(s, pack, "item.lens")).toEqual([]);
-    applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
-    const use = itemUses(s, pack, "item.lens")[0]!;
-    expect(use.puzzle).toBe("pz.mend.lens");
-    finishItemUse(s, pack, use);
+    applyEffects(s, pack, [{ learnArt: "art.artifice" }, { setFlag: "mill.sluice.mended" }]);
+    const take = act("obj.mill.sack", "rule.take", s);
+    beginAction(s, pack, take);
+    expect(s.items.get("item.grain")).toBe(1);
+    const grind = act("obj.mill.stone", "rule.grind", s);
+    expect(beginAction(s, pack, grind)).toEqual({ kind: "puzzle", puzzleId: "pz.grind.flour" });
+    finishAction(s, pack, grind);
+    expect([...s.items.keys()]).toEqual(["item.flour"]);
+    expect(rules("obj.mill.stone", s)).toEqual(["rule.look"]); // one sack, one grind: nothing to grind twice
+    // Hesper will not bake until her oven shuts and her pump runs, and she says which one is missing
+    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.bake_oven");
+    applyEffects(s, pack, [{ setFlag: "yard.oven.mended" }]);
+    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.bake_pump");
+    applyEffects(s, pack, [{ setFlag: "yard.pump.mended" }]);
+    const bake = pickDialogueNode(s, pack, "dlg.hesper").node;
+    expect(bake.id).toBe("hesper.bake");
+    finishDialogueNode(s, pack, "dlg.hesper", bake.id);
+    expect(s.items.get("item.bread")).toBe(2);
+    // one loaf buys the lesson
+    const lesson = pickDialogueNode(s, pack, "dlg.tam").node;
+    expect(lesson.id).toBe("tam.lesson");
+    finishDialogueNode(s, pack, "dlg.tam", lesson.id);
+    expect(s.caps.has("cap.tune")).toBe(true);
+    expect(s.items.get("item.bread")).toBe(1);
+    // the other loaf is for whatever lives under the mill
+    expect(rules("obj.cellar.gap", s)).toEqual(["rule.leave", "rule.look"]);
+    beginAction(s, pack, act("obj.cellar.gap", "rule.leave", s));
+    expect(s.items.has("item.bread")).toBe(false);
+    expect(rules("obj.cellar.gap", s)).toEqual(["rule.call", "rule.look"]);
+    const call = act("obj.cellar.gap", "rule.call", s);
+    expect(beginAction(s, pack, call)).toEqual({ kind: "puzzle", puzzleId: "pz.call.thrum" });
+    const events = finishAction(s, pack, call).events;
+    expect(events.some((e) => e.type === "cap" && e.id === "cap.fetch")).toBe(true);
+    expect(companionOf(s, pack)?.sprite).toBe("thrum");
+    // the friend fetches the lens it stole, and the lens fits at the bench in the mill
+    expect(rules("obj.cellar.gap", s)).toEqual(["rule.fetch", "rule.look"]);
+    beginAction(s, pack, act("obj.cellar.gap", "rule.fetch", s));
+    expect(s.items.get("item.lens")).toBe(1);
+    expect(rules("obj.mill.bench", s)).toEqual(["rule.look"]); // no lantern in hand in this test yet
+    applyEffects(s, pack, [{ give: "item.lantern" }]);
+    const fit = act("obj.mill.bench", "rule.mend", s);
+    expect(fit.labelKey).toBe("verb.fit_lens");
+    finishAction(s, pack, fit);
     expect(s.caps.has("cap.reveal")).toBe(true);
     expect([...s.items.keys()]).toEqual(["item.lantern_lensed"]);
   });
 
+  it("without bread the thing in the gap stays where it is, and the game says why", () => {
+    const s = newGame(pack);
+    expect(beginAction(s, pack, act("obj.cellar.gap", "rule.leave", s))).toEqual({ kind: "blocked", key: "need.bread" });
+    expect(companionOf(s, pack)).toBeNull();
+  });
+});
+
+describe("people", () => {
+  it("say different things as the world changes, and remember how you answered", () => {
+    const s = newGame(pack);
+    const intro = pickDialogueNode(s, pack, "dlg.hesper").node;
+    expect(intro.id).toBe("hesper.intro");
+    expect(intro.choice?.options).toHaveLength(3);
+    const picked = finishDialogueChoice(s, pack, "dlg.hesper", intro.id, 2);
+    expect(picked.lines).toEqual(["hesper.voice.greedy"]);
+    expect(s.flags.has("voice.greedy")).toBe(true);
+    finishDialogueNode(s, pack, "dlg.hesper", intro.id);
+    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.remind");
+    applyEffects(s, pack, [{ give: "item.lantern_damaged" }]);
+    const lesson = pickDialogueNode(s, pack, "dlg.hesper").node;
+    expect(lesson.id).toBe("hesper.lesson");
+    finishDialogueNode(s, pack, "dlg.hesper", lesson.id);
+    expect(s.caps.has("cap.mend")).toBe(true);
+    expect(s.items.get("item.lantern")).toBe(1);
+    // much later, at the deed, she quotes the answer back
+    applyEffects(s, pack, [{ setFlag: "thrum.friend" }, { setFlag: "thrum.named" }, { setFlag: "cellar.deed.read" }]);
+    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.deed.greedy");
+  });
+
+  it("talking again brings something new before it repeats", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ setFlag: "q.fetch.started" }, { learnArt: "art.artifice" }]);
+    const seen: string[] = [];
+    for (let i = 0; i < 4; i++) {
+      const node = pickDialogueNode(s, pack, "dlg.hesper").node;
+      seen.push(node.id);
+      finishDialogueNode(s, pack, "dlg.hesper", node.id);
+    }
+    expect(seen).toEqual(["hesper.mill", "hesper.mill.b", "hesper.mill.c", "hesper.mill.c"]);
+  });
+
+  it("names the player chose show up wherever the words use them", () => {
+    const s = newGame(pack);
+    expect(t(pack, "verb.fetch", nameVars(pack, s.flags))).toBe("Send the thrum in");
+    applyEffects(s, pack, [{ setFlag: "thrum.name.wages" }, { setFlag: "sign.mistake" }]);
+    const vars = nameVars(pack, s.flags);
+    expect(t(pack, "verb.fetch", vars)).toBe("Send Wages in");
+    expect(t(pack, "label.sign", vars)).toBe("Hesper's Mistake");
+  });
+
+  it("the thrum is always named before the toy can end", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ setFlag: "voice.kind" }, { setFlag: "thrum.friend" }, { setFlag: "cellar.deed.read" }]);
+    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.name");
+  });
+});
+
+describe("leads and hints", () => {
   it("leads move on by themselves and hints come in three strengths", () => {
     const s = newGame(pack);
     expect(currentLead(s, pack)?.id).toBe("lead.meet");

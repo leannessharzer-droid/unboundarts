@@ -76,7 +76,12 @@ kbd, .key {
 .say { pointer-events: auto !important; cursor: pointer; position: absolute; left: 50%; transform: translateX(-50%);
   bottom: max(12%, env(safe-area-inset-bottom)); width: min(50rem, 92vw); min-height: 5.6rem;
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.85rem 1.2rem 1.7rem; font-size: 1.32rem; }
-.say p { margin: 0; line-height: 1.45; }
+.say { display: flex; gap: 1rem; align-items: flex-start; }
+.say .words { flex: 1; min-width: 0; }
+.say p, .ask p { margin: 0; line-height: 1.45; }
+/* a face for whoever is talking. Pixel art, so it is scaled with hard edges. */
+.face { flex: none; width: 6rem; height: 6rem; image-rendering: pixelated; border-radius: 8px; border: 1px solid var(--line); background: #29231f; user-select: none; -webkit-user-drag: none; }
+@media (max-height: 520px) { .face { width: 4.4rem; height: 4.4rem; } }
 .say .speaker { font: 700 1.15rem var(--serif); color: var(--amber); margin-bottom: 0.25rem; }
 .say .more { position: absolute; right: 0.9rem; bottom: 0.4rem; display: flex; align-items: center; gap: 0.4em; font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); animation: bob 1s ease-in-out infinite; }
 .say .more .key { margin-left: 0; text-transform: none; letter-spacing: 0; }
@@ -95,6 +100,14 @@ kbd, .key {
   border-radius: 12px; padding: 1.1rem 1.25rem; box-shadow: 0 12px 40px rgba(0, 0, 0, 0.5); }
 .layer.wide .card { width: min(38rem, 100%); }
 .card.small { width: min(20rem, 100%); display: flex; flex-direction: column; gap: 0.5rem; }
+/* a question from someone: it sits low, where the words sit, and the world stays in view behind it */
+.layer.low { align-items: flex-end; background: rgba(12, 10, 9, 0.25); padding-bottom: max(6%, env(safe-area-inset-bottom)); }
+.card.ask { width: min(50rem, 100%); font-size: 1.32rem; padding: 0.85rem 1.2rem 1rem; animation: line-in 0.14s ease-out; }
+.ask-head { display: flex; gap: 1rem; align-items: flex-start; }
+.ask .speaker { font: 700 1.15rem var(--serif); color: var(--amber); margin-bottom: 0.25rem; }
+.ask-hint { font: 700 0.68rem var(--sans); letter-spacing: 0.08em; text-transform: uppercase; color: var(--moss); margin: 0.7rem 0 0.35rem; }
+.ask-options { display: flex; flex-wrap: wrap; gap: 0.5rem; }
+.ask-options .btn { flex: 1 1 11rem; font-size: 1.05rem; padding: 0.6rem 0.9rem; text-align: left; }
 .card h2 { font-size: 1.35rem; margin-bottom: 0.4rem; }
 .card h3 { font-size: 1.02rem; margin: 0.9rem 0 0.3rem; color: var(--moss); }
 .btn { pointer-events: auto; cursor: pointer; font: 600 0.95rem var(--sans); color: var(--text); background: #332c26; border: 1px solid var(--line);
@@ -131,6 +144,10 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
 .unlock { border-top: 5px solid var(--amber); animation: rise 0.35s ease-out; }
 .unlock.teal { border-top-color: var(--teal); }
 .unlock.violet { border-top-color: var(--violet); }
+.unlock.moss { border-top-color: var(--moss); }
+.unlock.moss .sense { color: var(--moss); }
+.unlock-frame { height: 108px; display: grid; place-items: center; margin-bottom: 0.3rem; overflow: hidden; }
+.unlock-picture { image-rendering: pixelated; transform: scale(3); transform-origin: center 60%; }
 @keyframes rise { from { opacity: 0; transform: translateY(14px) scale(0.98); } }
 .unlock .sense { font-weight: 600; color: var(--amber); }
 .unlock.teal .sense { color: var(--teal); }
@@ -143,6 +160,8 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
 /* ---- arts ---- */
 .art { background: #29231f; border: 1px solid #3a322b; border-left: 4px solid var(--amber); border-radius: 8px; padding: 0.6rem 0.8rem; }
 .art.teal { border-left-color: var(--teal); }
+.art.moss { border-left-color: var(--moss); }
+.art.violet { border-left-color: var(--violet); }
 .art h3 { margin: 0; color: var(--text); font-size: 1.1rem; }
 .art .sense { font-size: 0.9rem; }
 .nodes { display: flex; flex-direction: column; gap: 0.4rem; margin-top: 0.5rem; }
@@ -197,4 +216,12 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
 @media (orientation: portrait) and (pointer: coarse) {
   .rotate { pointer-events: auto !important; display: grid; place-items: center; position: absolute; inset: 0; z-index: 50; background: var(--bg);
     font: 700 1.3rem var(--serif); text-align: center; padding: 2rem; }
+}
+
+/* ---- a phone held sideways is short: keep cards inside it ---- */
+@media (max-height: 520px) {
+  .unlock-frame { float: right; width: 96px; height: 62px; margin: 0 0 0.2rem 0.6rem; }
+  .unlock-picture { transform: scale(2); }
+  /* the status of a hands on screen moves to the corner, off the work itself */
+  .chrome-status { top: 0.7rem; left: 0.7rem; }
 }

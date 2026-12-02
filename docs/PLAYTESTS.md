@@ -10,7 +10,63 @@ Every playtest request must state five things:
 4. **The exact questions**, with answer choices.
 5. **What each answer decides.**
 
-The same questions are built into the end card of the build, so the answers can be clicked in the game and copied with one button. The play log that copies with them already records minutes played, hints used, how fast she went back to the mill after each Art and any hands on screen she stepped away from. She never has to remember those.
+The same questions are built into the end card of the build, so the answers can be clicked in the game and copied with one button. The play log that copies with them already records minutes played, hints used, how soon each new power was first used and on how many things, how long each hands on screen took, which answers she picked in talk and any hands on screen she stepped away from. She never has to remember those.
+
+---
+
+## Playtest 2: the mill, second attempt (Proof 1B)
+
+| | |
+|---|---|
+| 🔗 **Link** | https://unbound-arts-play.netlify.app on the laptop, in Chrome, sound on |
+| ⏱️ **How long** | About 20 to 25 minutes (estimated) |
+| 🛑 **Where to stop** | The end card. It comes up after you tell Hesper what the cellar wall says and choose a name for the workshop. |
+| 🆕 **Before you start** | Choose **New game**. Your finished save from the first toy is not used. |
+| 📅 **Asked** | 2026-12-02 |
+| 📥 **Answers** | Waiting |
+
+### The exact questions
+
+They are on the end card. Click an answer for each, then press **Copy my answers and play log** and paste the result to Claude.
+
+| # | Question | Answer choices |
+|---|---|---|
+| 1 | When you learned Mend, did you want to go and use it? | Yes · A bit · No |
+| 2 | When you learned Tune, did you want to go and use it? | Yes · A bit · No |
+| 3 | Did you care what happened to the thrum? | Yes · A bit · No |
+| 4 | Did the mill, the bread and the thrum feel like real rewards? | Yes · Some of them · No |
+| 5 | Which new thing to do did you like most? | Grinding · Humming it out · Sending it into gaps · None of them |
+| 6 | Did the people feel like people? | Yes · A bit · No |
+| 7 | Anything confusing, annoying or great? | Optional. A few words. |
+
+### What each answer decides
+
+**Proof 1B passes if questions 1 and 2 are both Yes and neither question 3 nor question 4 is No.**
+
+| # | If the answer is | Then |
+|---|---|---|
+| 1 and 2 | Yes to both | The core loop passes. The next stage is Proof 2: art for the world, so the ground and buildings match the people. |
+| 1 and 2 | A bit on either | The loop is half alive. The next build gives that power better things to answer it before any more art is made. |
+| 1 and 2 | No on either | Stop. Leanne and Claude rethink the core loop together before anything else is built. |
+| 3 | Yes | A creature that follows and helps becomes part of the foundation slice, not a later extra. |
+| 3 | A bit or No | The reason to care has to come from somewhere else. One follow up question asks where. |
+| 4 | Yes | The chain rule is confirmed: every reward must be the key to the next want. |
+| 4 | Some of them | One follow up question asks which ones landed. The ones that did not are reworked. |
+| 4 | No | Payoffs are rethought before more content is written. |
+| 5 | Grinding, Humming it out or Sending it into gaps | That one sets the pattern for the next new activities. |
+| 5 | None of them | New activities need a different approach before the foundation slice. |
+| 6 | Yes | The voice and the faces are confirmed. |
+| 6 | A bit or No | More work on voice before more people are written. |
+| 7 | Anything | It goes on the fix list and gets fixed before the next stage. |
+
+### What the play log will show without being asked
+
+| | Fact | Why it matters |
+|---|---|---|
+| ⏱️ | Seconds from getting each power to first using it | A short gap means the pull is real, whatever the answer to questions 1 and 2. |
+| 🔢 | How many things each power was used on | Three each means she went looking. One means she followed the lead line. |
+| 💬 | Which answers she picked when Hesper asked | Shows whether having a voice was used or skipped. |
+| 🚪 | Hands on screens she stepped away from | A screen left half done was confusing or dull. |
 
 ---
 

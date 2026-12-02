@@ -1,6 +1,6 @@
 // Plays the key moments of the toy the way a phone would: a touch screen in landscape, no keyboard and no mouse.
-// It walks with the touch stick, taps the on screen buttons, drags Mend parts and the Tune slider by finger,
-// and saves screenshots to test/e2e/out for a look at the small screen layout.
+// It walks with the touch stick, taps the on screen buttons and answers, drags Mend parts and the Tune slider by finger,
+// holds a thumb down to grind, follows the thrum's note with a fingertip and saves screenshots to test/e2e/out for a look at the small screen layout.
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/phone.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -140,6 +140,66 @@ async function solveTuneTouch(name) {
   await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
   await sleep(200);
 }
+const tapNth = async (sel, n) => { const b = await page.locator(sel).nth(n).boundingBox(); assert.ok(b, `nothing to tap for ${sel} ${n}`); await tap(b.x + b.width / 2, b.y + b.height / 2); };
+/** Answer a question by tapping one of the answers. All of them must be on the screen. */
+async function answer(index) {
+  await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.ask"), null, { timeout: 5000 });
+  await sleep(350);
+  await assertOnScreen(".card.ask, .card.ask .opt, .card.ask .face");
+  await tapNth(".card.ask .opt", index);
+  await sleep(250);
+  assert.ok(!(await page.isVisible(".card.ask")), "a tap on an answer closes the question");
+}
+const work = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);
+/** Grind by thumb: press and hold anywhere to open the chute, lift to ease it. */
+async function solveGrindTouch(name) {
+  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+  await sleep(350);
+  await shot(`grind_${name}`);
+  await assertOnScreen(".chrome button");
+  const c = await toClient([320, 210]);
+  let holding = false;
+  for (let guard = 0; guard < 1200; guard++) {
+    const g = await work();
+    if (!g || g.filled >= 1) break;
+    const want = g.flow < (g.band[0] + g.band[1]) / 2;
+    if (want !== holding) { holding = want; if (want) await touch("touchStart", [c]); else await touch("touchEnd", []); }
+    if (guard === 80) await shot(`grind_${name}_good`);
+    await sleep(30);
+  }
+  if (holding) await touch("touchEnd", []);
+  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
+  await sleep(200);
+}
+/** Call by fingertip: put a finger on the slider and follow the wandering note, slowly enough not to startle it. */
+async function solveCallTouch(name) {
+  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+  await sleep(400);
+  await shot(`call_${name}`);
+  assert.equal(await assertOnScreen(".chrome button"), 3, "step away and the two nudge buttons are on screen");
+  // two taps on a nudge button first: they move the hum a little and never startle it
+  let c = await work();
+  await tapNth(".chrome .nudge", 1); await tapNth(".chrome .nudge", 1);
+  assert.ok((await work()).freq > c.freq, "the nudge buttons move the hum");
+  c = await work();
+  const [x0, y] = await toClient([c.trackX, 298]);
+  let fx = c.trackX, mid = false;
+  await touch("touchStart", [[x0, y]]);
+  for (let guard = 0; guard < 3000; guard++) {
+    c = await work();
+    if (!c || c.progress >= 1) break;
+    fx += Math.max(-4, Math.min(4, c.wantedX - fx));
+    await touch("touchMove", [[(await toClient([fx, 298]))[0], y]]);
+    if (!mid && c.progress > 0.5) { mid = true; await shot(`call_${name}_coming`); }
+    await sleep(25);
+  }
+  await touch("touchEnd", []);
+  assert.equal((await work())?.flinches ?? 0, 0, "a steady finger never startles it");
+  await sleep(600);
+  await shot(`call_${name}_eating`);
+  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 8000 });
+  await sleep(200);
+}
 /** Jump the story forward without playing it, so the phone test can spend its time on what is different about a phone. */
 const skip = (fn) => page.evaluate(fn).then(() => sleep(250));
 
@@ -166,7 +226,7 @@ assert.ok(wentFull, "starting by touch asks for the full screen");
 await shot("start");
 await assertOnScreen(".tab, .use, .lead");
 
-console.log("2. walk with the stick and talk with a tap");
+console.log("2. walk with the stick, talk with a tap and answer with a tap");
 await walkTo(12.5, 22.7);
 await touch("touchStart", [[130, vp.height - 120]]); await touch("touchMove", [[130, vp.height - 150]]); await sleep(120); await touch("touchEnd", []);
 await sleep(200);
@@ -175,9 +235,14 @@ assert.match((await ui()).prompt, /Talk/);
 await tapEl(".use");
 await sleep(300);
 await shot("hesper_talking");
-await assertOnScreen(".say");
+await assertOnScreen(".say, .say .face");
 await advance();
-assert.ok((await st()).flags.includes("q.fetch.started"));
+await sleep(200);
+await shot("hesper_question");
+await answer(0);
+await advance();
+let f = (await st()).flags;
+assert.ok(f.includes("q.fetch.started") && f.includes("voice.kind"));
 
 console.log("3. Mend by finger");
 await skip(() => { const s = window.__toy.session; s.state.items.set("item.lantern_damaged", 1); s.state.flags.add("mill.lantern.taken"); s.refreshHud(); });
@@ -208,12 +273,24 @@ for (const tab of ["bag", "arts", "tracker", "menu"]) {
   await sleep(200);
 }
 
-console.log("5. Tune by finger");
-await skip(() => { const s = window.__toy.session; for (const f of ["mill.sluice.mended", "seen.mill", "seen.mill_inside", "mill.fork.taken"]) s.state.flags.add(f); s.state.items.set("item.fork", 1); window.__toy.world.rebuild(); s.refreshHud(); });
+console.log("5. Grind by thumb");
+await skip(() => { const s = window.__toy.session; for (const f of ["mill.sluice.mended", "seen.mill", "seen.mill_inside", "mill.scrap.taken", "yard.pump.mended", "yard.oven.mended", "mill.grain.taken"]) s.state.flags.add(f);
+  s.state.items.set("item.grain", 1); s.state.x = 9.5 * 32; s.state.y = 7.0 * 32; s.state.facing = 1; window.__toy.world.rebuild(); s.refreshHud(); });
+await sleep(900);
+assert.match((await ui()).prompt, /Grind.*Millstone/);
+await shot("at_the_millstone");
+await tapEl(".use");
+await solveGrindTouch("flour");
+await advance();
+assert.equal((await st()).items["item.flour"], 1);
+
+console.log("6. Tune by finger, paid for in bread");
+await skip(() => { const s = window.__toy.session; s.state.flags.add("bread.baked"); s.state.items.delete("item.flour"); s.state.items.set("item.bread", 2); s.state.x = 13.5 * 32; s.state.y = 24.6 * 32; s.refreshHud(); });
 await walkTo(15.5, 24.6);
 await touch("touchStart", [[130, vp.height - 120]]); await touch("touchMove", [[130, vp.height - 150]]); await sleep(120); await touch("touchEnd", []);
 await sleep(200);
 assert.match((await ui()).prompt, /Talk/);
+await shot("yard_with_bread");
 await tapEl(".use");
 await sleep(300);
 await advance();
@@ -227,25 +304,53 @@ await tapEl(".card.unlock button");
 await sleep(700);
 assert.ok((await st()).caps.includes("cap.tune"));
 
-console.log("6. two choices on one thing: the look button");
-await skip(() => { const s = window.__toy.session.state; s.x = 10.5 * 32; s.y = 11.4 * 32; s.facing = 2; });
-await sleep(300);
-await shot("mill_lever_phone");
-const u = await ui();
-assert.match(u.prompt, /Sluice lever/);
+console.log("7. Call by fingertip: the thrum comes out");
+await skip(async () => { const s = window.__toy.session; for (const f of ["mill.stone.tuned", "seen.cellar", "cellar.bread.left"]) s.state.flags.add(f); s.state.items.delete("item.bread");
+  await window.__toy.world.changeZone("alderreach.mill_cellar", "ladder"); s.state.x = 8.5 * 32; s.state.y = 4.9 * 32; s.state.facing = 2; s.refreshHud(); });
+await sleep(900);
+assert.match((await ui()).prompt, /Hum to it/);
+await shot("cellar_bread_left");
+await tapEl(".use");
+await solveCallTouch("thrum");
+await advance();
+await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.unlock"), null, { timeout: 5000 });
+await sleep(400);
+await shot("unlock_friend");
+await assertOnScreen(".card.unlock, .card.unlock button");
+await tapEl(".card.unlock button");
+await sleep(900);
+assert.ok((await st()).caps.includes("cap.fetch"));
 
-console.log("7. the end card on a phone");
-await skip(() => { const s = window.__toy.session; for (const f of ["mill.stone.tuned", "seen.cellar", "cellar.lens.taken", "cellar.note.read"]) s.state.flags.add(f); s.state.caps.add("cap.reveal"); s.state.items.delete("item.lantern"); s.state.items.set("item.lantern_lensed", 1); s.state.x = 5.5 * 32; s.state.y = 11.4 * 32; s.state.facing = 2; window.__toy.world.rebuild(); s.refreshHud(); });
-await sleep(300);
-assert.match((await ui()).prompt, /Reveal/);
-await shot("mark_phone");
-await assertOnScreen(".use, .look");
+console.log("8. two choices on one thing, and the friend goes in at a tap");
+await walkTo(8.5, 3.3);
+await touch("touchStart", [[130, vp.height - 120]]); await touch("touchMove", [[130, vp.height - 150]]); await sleep(120); await touch("touchEnd", []);
+await sleep(900);
+assert.match((await ui()).prompt, /Send the thrum in/);
+await shot("friend_at_gap");
+assert.equal(await assertOnScreen(".use, .look"), 2, "the use and look buttons are both on screen");
+await tapEl(".use");
+await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p")?.textContent, null, { timeout: 8000 });
+await shot("lens_fetched");
+await advance();
+assert.equal((await st()).items["item.lens"], 1);
+
+console.log("9. the last talk and the end card on a phone");
+await skip(async () => { const s = window.__toy.session; for (const f of ["thrum.named", "thrum.name.soot", "cellar.deed.read", "mill.mark.read", "bench.mark.read"]) s.state.flags.add(f);
+  s.state.caps.add("cap.reveal"); s.state.items.delete("item.lantern"); s.state.items.delete("item.lens"); s.state.items.set("item.lantern_lensed", 1);
+  await window.__toy.world.changeZone("alderreach.mill_road", "start"); s.state.x = 12.5 * 32; s.state.y = 22.7 * 32; s.state.facing = 2; s.refreshHud(); });
+await sleep(900);
+assert.match((await ui()).prompt, /Talk/);
 await tapEl(".use");
 await sleep(300);
+await advance();
+await shot("deed_question");
+await answer(2);
 await advance();
 await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.end"), null, { timeout: 5000 });
 await sleep(400);
 await shot("end_card");
+f = (await st()).flags;
+assert.ok(f.includes("mill.yours") && f.includes("sign.mistake"));
 const end = await page.evaluate(() => { const c = document.querySelector(".card.end"); const r = c.getBoundingClientRect(); return { top: r.top, bottom: r.bottom, scrolls: c.scrollHeight > c.clientHeight + 1, canScroll: getComputedStyle(c).overflowY }; });
 assert.ok(end.top >= 0 && end.bottom <= vp.height + 1, `the end card runs off the screen: ${JSON.stringify(end)}`);
 if (end.scrolls) assert.match(end.canScroll, /auto|scroll/);
@@ -262,8 +367,9 @@ if (end.scrolls) {
 await page.evaluate(() => document.querySelector(".card.end").scrollTo(0, 99999));
 await sleep(200);
 await shot("end_card_bottom");
+assert.equal(await page.locator(".card.end .question").count(), 7, "six questions and a note");
 
-console.log("8. held upright, the game asks to be turned");
+console.log("10. held upright, the game asks to be turned");
 await page.evaluate(() => document.exitFullscreen?.().catch(() => {})); // a full screen window cannot be resized
 await sleep(400);
 assert.equal(await page.evaluate(() => !!document.fullscreenElement), false);

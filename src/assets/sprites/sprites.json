@@ -1,0 +1,138 @@
+{
+  "hesper": {
+    "w": 40,
+    "h": 40,
+    "cols": 1,
+    "foot": 39,
+    "top": 1,
+    "anims": {
+      "stand.south": {
+        "row": 0,
+        "frames": 1
+      },
+      "stand.west": {
+        "row": 1,
+        "frames": 1
+      },
+      "stand.north": {
+        "row": 2,
+        "frames": 1
+      },
+      "stand.east": {
+        "row": 3,
+        "frames": 1
+      }
+    }
+  },
+  "player": {
+    "w": 40,
+    "h": 40,
+    "cols": 6,
+    "foot": 36,
+    "top": 0,
+    "anims": {
+      "stand.south": {
+        "row": 0,
+        "frames": 1
+      },
+      "stand.west": {
+        "row": 1,
+        "frames": 1
+      },
+      "stand.north": {
+        "row": 2,
+        "frames": 1
+      },
+      "stand.east": {
+        "row": 3,
+        "frames": 1
+      },
+      "walk.south": {
+        "row": 4,
+        "frames": 6
+      },
+      "walk.west": {
+        "row": 5,
+        "frames": 6
+      },
+      "walk.north": {
+        "row": 6,
+        "frames": 6
+      },
+      "walk.east": {
+        "row": 7,
+        "frames": 6
+      }
+    }
+  },
+  "tam": {
+    "w": 40,
+    "h": 40,
+    "cols": 1,
+    "foot": 39,
+    "top": 1,
+    "anims": {
+      "stand.south": {
+        "row": 0,
+        "frames": 1
+      },
+      "stand.west": {
+        "row": 1,
+        "frames": 1
+      },
+      "stand.north": {
+        "row": 2,
+        "frames": 1
+      },
+      "stand.east": {
+        "row": 3,
+        "frames": 1
+      }
+    }
+  },
+  "thrum": {
+    "w": 48,
+    "h": 48,
+    "cols": 7,
+    "foot": 34,
+    "top": 10,
+    "anims": {
+      "stand.south": {
+        "row": 0,
+        "frames": 1
+      },
+      "stand.west": {
+        "row": 1,
+        "frames": 1
+      },
+      "stand.north": {
+        "row": 2,
+        "frames": 1
+      },
+      "stand.east": {
+        "row": 3,
+        "frames": 1
+      },
+      "eat.south": {
+        "row": 4,
+        "frames": 7
+      },
+      "walk.south": {
+        "row": 5,
+        "frames": 4
+      },
+      "walk.west": {
+        "row": 6,
+        "frames": 4
+      },
+      "walk.north": {
+        "row": 7,
+        "frames": 4
+      },
+      "walk.east": {
+        "row": 8,
+        "frames": 4
+      }
+    }
+  }
+}

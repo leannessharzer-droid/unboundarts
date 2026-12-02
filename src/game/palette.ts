@@ -24,10 +24,11 @@ export const N = {
   stone: 0x9a968d, stoneDark: 0x77736b,
   cloth: 0xbfb49c, clothDark: 0x9a8f78,
   hesper: 0xb5793f, tam: 0x4f8a8b, player: 0xe9e1d0,
-  amber: 0xe7a93e, teal: 0x6fd6c8, violet: 0xb894ee,
+  amber: 0xe7a93e, teal: 0x6fd6c8, violet: 0xb894ee, moss: 0xa9d46f,
   water: 0x50707f, waterLight: 0x86a8b5,
   warn: 0xb5553f,
   dark: 0x0b0a09,
 } as const;
 
-export const SENSE_COLOUR: Record<"amber" | "teal" | "violet", number> = { amber: N.amber, teal: N.teal, violet: N.violet };
+export type SenseColour = "amber" | "teal" | "violet" | "moss";
+export const SENSE_COLOUR: Record<SenseColour, number> = { amber: N.amber, teal: N.teal, violet: N.violet, moss: N.moss };

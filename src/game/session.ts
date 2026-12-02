@@ -1,11 +1,11 @@
 // The session ties the rules to the screen. It owns the game state, runs every interaction from start to finish,
 // decides what the player is shown and keeps the save up to date.
 import { BUILD } from "../content";
-import { loadPack, t as tr, type Pack } from "../core/content";
+import { loadPack, nameVars, t as tr, type Pack } from "../core/content";
 import { currentLead, hintFor } from "../core/leads";
 import { playLogText, summarize } from "../core/playlog";
 import {
-  beginAction, finishAction, finishDialogueNode, finishItemUse, itemUses, opportunities, pickDialogueNode, type Action, type ItemUse,
+  beginAction, companionOf, finishAction, finishDialogueChoice, finishDialogueNode, finishItemUse, itemUses, opportunities, pickDialogueNode, type Action, type ItemUse,
 } from "../core/resolver";
 import { deserialize, SaveError, serialize } from "../core/save";
 import type { Effect } from "../core/schema";
@@ -13,8 +13,11 @@ import { applyEffects, logEvent, newGame, type GameEvent, type GameState } from 
 import type { ArtEntry, BagEntry, TrackerData, UI, UiModel } from "../ui/ui";
 import type { Sound } from "./audio";
 import type { Input } from "./input";
+import type { SenseColour } from "./palette";
+import { PORTRAIT_URL, SHEET_URL, SHEETS } from "./sprites";
 
-const SAVE_KEY = "unboundarts.toy.save";
+// A new key for the second attempt. A finished save from the first toy must not open in this one.
+const SAVE_KEY = "unboundarts.toy1b.save";
 const SETTINGS_KEY = "unboundarts.toy.settings";
 
 export interface Settings {
@@ -27,7 +30,19 @@ export interface WorldView {
   changeZone(zone: string, spawn: string): Promise<void>;
   rebuild(): void;
   flagSet(id: string): void;
-  sensePulse(colour: "amber" | "teal" | "violet"): void;
+  sensePulse(colour: SenseColour): void;
+  companionVisit(objId: string): Promise<void>;
+}
+
+/** A living thing being called out of hiding. The hands on screen writes this, the world draws it. */
+export interface CallStage {
+  sprite: string;
+  from: [number, number]; // tile coordinates
+  to: [number, number];
+  progress: number; // 0 at its hole, 1 at the offering
+  close: boolean; // is the hum close to its note right now
+  sinceFlinch: number; // milliseconds since it last flinched, or forever
+  done: boolean;
 }
 
 /** What the session needs from the hands on interactions. */
@@ -57,6 +72,7 @@ export class Session implements UiModel {
   ui!: UI;
   world!: WorldView;
   puzzles!: PuzzleRunner;
+  stage: { call: CallStage | null } = { call: null };
   started = false; // false while the title screen is up
   build = BUILD;
   private running = 0;
@@ -82,7 +98,8 @@ export class Session implements UiModel {
     window.addEventListener("pagehide", () => this.saveNow());
   }
 
-  t = (key: string, vars?: Record<string, string | number>): string => tr(this.pack, key, vars);
+  /** Words by key. Names the player has chosen, like the thrum's, are filled in everywhere without being asked for. */
+  t = (key: string, vars?: Record<string, string | number>): string => tr(this.pack, key, { ...nameVars(this.pack, this.state.flags), ...vars });
 
   /** True while an interaction is playing out. The player cannot walk off in the middle of one. */
   get busy(): boolean {
@@ -149,6 +166,9 @@ export class Session implements UiModel {
   // ------------------------------------------------------------------ doing things
   act(action: Action): Promise<void> {
     return this.guard(async () => {
+      // A friend who can get into this kind of thing goes in first. The words wait until it is back out.
+      const friend = companionOf(this.state, this.pack);
+      if (friend && action.rule.verb && friend.perksAt.includes(action.afford.tag)) await this.world.companionVisit(action.objId);
       const out = beginAction(this.state, this.pack, action);
       if (out.kind === "blocked") {
         this.sound.play("wrong");
@@ -165,10 +185,34 @@ export class Session implements UiModel {
       } else if (out.kind === "dialogue") {
         const { dialogue, node } = pickDialogueNode(this.state, this.pack, out.dialogueId);
         const speaker = this.t(dialogue.speakerKey);
-        await this.ui.sayAll(node.lines.map((k) => this.t(k)), speaker);
-        if (node.puzzle && !(await this.puzzles.run(node.puzzle))) return;
-        const events = finishDialogueNode(this.state, this.pack, dialogue.id, node.id);
-        await this.present(events, node.afterLines ? () => this.ui.sayAll(node.afterLines!.map((k) => this.t(k)), speaker) : undefined);
+        const face = dialogue.portrait ? PORTRAIT_URL[dialogue.portrait] : undefined;
+        const talk = (keys: string[]) => this.ui.sayAll(keys.map((k) => this.t(k)), speaker, face);
+        const events: GameEvent[] = [];
+        if (node.choice) {
+          // The last line is the question. It stays on screen with the answers under it.
+          await talk(node.lines.slice(0, -1));
+          const ask: Parameters<UI["ask"]>[0] = { speaker, text: this.t(node.lines[node.lines.length - 1]!), options: node.choice.options.map((o) => this.t(o.labelKey)) };
+          if (face) ask.portrait = face;
+          const pick = await this.ui.ask(ask);
+          const settle = () => {
+            const picked = finishDialogueChoice(this.state, this.pack, dialogue.id, node.id, pick);
+            for (const e of picked.events) if (e.type === "flag") this.world.flagSet(e.id);
+            events.push(...picked.events);
+          };
+          // An answer counts at once, so the reply can use a name just chosen. If hands on work follows, it only
+          // counts once that work is done: stepping away must leave the question open, not half answered.
+          if (!node.puzzle) settle();
+          await talk(node.choice.options[pick]!.lines ?? []);
+          if (node.puzzle) {
+            if (!(await this.puzzles.run(node.puzzle))) return;
+            settle();
+          }
+        } else {
+          await talk(node.lines);
+          if (node.puzzle && !(await this.puzzles.run(node.puzzle))) return;
+        }
+        events.push(...finishDialogueNode(this.state, this.pack, dialogue.id, node.id));
+        await this.present(events, node.afterLines ? () => talk(node.afterLines!) : undefined);
       }
     });
   }
@@ -219,6 +263,8 @@ export class Session implements UiModel {
         .join(", ");
       const card = { title: this.t(unlock.titleKey), colour, now: this.t(unlock.nowKey), where: this.t(unlock.whereKey), next: this.t(unlock.nextKey) } as Parameters<UI["unlockCard"]>[0];
       if (unlock.senseKey) card.sense = this.t(unlock.senseKey);
+      const friend = unlock.kind === "friend" ? companionOf(this.state, this.pack)?.sprite : undefined;
+      if (friend && SHEETS[friend] && SHEET_URL[friend]) card.picture = { url: SHEET_URL[friend]!, w: SHEETS[friend]!.w, h: SHEETS[friend]!.h };
       if (places) card.places = this.t("ui.unlock.return", { places });
       await this.ui.unlockCard(card);
       this.world.sensePulse(colour);
@@ -228,7 +274,7 @@ export class Session implements UiModel {
     for (const e of events) {
       if (e.type !== "end") continue;
       this.saveNow();
-      const sum = summarize(this.state);
+      const sum = summarize(this.state, this.pack);
       await this.ui.end({
         minutes: sum.minutes,
         found: this.state.discovered.length,
@@ -236,7 +282,7 @@ export class Session implements UiModel {
         copy: (answers) => {
           logEvent(this.state, "feedback", JSON.stringify(answers));
           this.scheduleSave();
-          return playLogText(this.state, BUILD, answers);
+          return playLogText(this.state, BUILD, answers, this.pack);
         },
       });
     }
@@ -331,6 +377,6 @@ export class Session implements UiModel {
   }
 
   playLog(): string {
-    return playLogText(this.state, BUILD);
+    return playLogText(this.state, BUILD, undefined, this.pack);
   }
 }

@@ -1,7 +1,7 @@
 // Loads a content pack, checks it against the schemas and builds lookup tables.
 import { ContentPack } from "./schema";
 import type {
-  ArtDef, CapDef, DialogueDef, DiscoveryDef, ItemDef, LeadDef, LocationDef, ObjectDef, PuzzleDef, RuleDef, SenseDef, UnlockDef, ZoneDef,
+  ArtDef, CapDef, CompanionDef, DialogueDef, DiscoveryDef, ItemDef, LeadDef, LocationDef, NameDef, ObjectDef, PuzzleDef, RuleDef, SenseDef, UnlockDef, ZoneDef,
 } from "./schema";
 
 export interface Pack {
@@ -21,6 +21,8 @@ export interface Pack {
   locations: Map<string, LocationDef>;
   discoveries: DiscoveryDef[];
   leads: LeadDef[];
+  companions: CompanionDef[];
+  names: NameDef[];
   strings: Record<string, string>;
 }
 
@@ -51,6 +53,8 @@ export function loadPack(input: unknown): Pack {
   index(raw.discoveries, "discovery");
   index(raw.leads, "lead");
   index(raw.senses, "sense");
+  index(raw.companions, "companion");
+  index(raw.names, "name");
   return {
     raw,
     items: index(raw.items, "item"),
@@ -68,6 +72,8 @@ export function loadPack(input: unknown): Pack {
     locations: index(raw.locations, "location"),
     discoveries: raw.discoveries,
     leads: raw.leads,
+    companions: raw.companions,
+    names: raw.names,
     strings: raw.strings,
   };
 }
@@ -78,4 +84,17 @@ export function t(pack: Pack, key: string, vars?: Record<string, string | number
   if (s === undefined) return `[[${key}]]`;
   if (vars) for (const [k, v] of Object.entries(vars)) s = s.replaceAll(`{${k}}`, String(v));
   return s;
+}
+
+/** The names the player has chosen so far, ready to drop into any string as {id}. */
+export function nameVars(pack: Pack, flags: ReadonlySet<string>): Record<string, string> {
+  const out: Record<string, string> = {};
+  for (const n of pack.names) {
+    const picked = n.options.find((o) => flags.has(o.flag));
+    const value = pack.strings[picked ? picked.key : n.defaultKey] ?? `[[${n.id}]]`;
+    out[n.id] = value;
+    // {Thrum} is the same name with a capital, for the start of a sentence: "The thrum dives in".
+    out[n.id.charAt(0).toUpperCase() + n.id.slice(1)] = value.charAt(0).toUpperCase() + value.slice(1);
+  }
+  return out;
 }

@@ -4,7 +4,7 @@
 import type { Pack } from "./content";
 import { reachableTiles, withinReach } from "./grid";
 import { seeded } from "./puzzles/mend";
-import { actionsFor, beginAction, finishAction, finishDialogueNode, finishItemUse, itemUses, pickDialogueNode, type Action } from "./resolver";
+import { actionsFor, beginAction, finishAction, finishDialogueChoice, finishDialogueNode, finishItemUse, itemUses, pickDialogueNode, type Action } from "./resolver";
 import { applyEffects, placeAt, TILE, type GameEvent, type GameState } from "./state";
 
 export interface BotResult {
@@ -34,14 +34,14 @@ function visitAreas(s: GameState, pack: Pack, tiles: Set<string>): void {
 
 type Move = { label: string; run: () => void };
 
-function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string>): Move[] {
+function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string>, rnd: () => number): Move[] {
   const moves: Move[] = [];
   for (const o of pack.objectsByZone.get(s.zone) ?? []) {
     const acts = actionsFor(o, s, pack);
     if (!acts.length || !withinReach(o, tiles)) continue;
     s.seen.add(o.id);
     for (const a of acts) {
-      moves.push({ label: `${a.rule.id}@${o.id}`, run: () => doAction(s, pack, a, done) });
+      moves.push({ label: `${a.rule.id}@${o.id}`, run: () => doAction(s, pack, a, done, rnd) });
     }
   }
   for (const itemId of s.items.keys()) {
@@ -52,12 +52,14 @@ function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string
   return moves;
 }
 
-function doAction(s: GameState, pack: Pack, a: Action, done: Set<string>): void {
+function doAction(s: GameState, pack: Pack, a: Action, done: Set<string>, rnd: () => number): void {
   const out = beginAction(s, pack, a);
   if (out.kind === "puzzle") follow(s, pack, finishAction(s, pack, a).events);
   else if (out.kind === "dialogue") {
     const { node } = pickDialogueNode(s, pack, out.dialogueId);
     done.add(`talk:${node.id}`);
+    // a curious player answers at random
+    if (node.choice) follow(s, pack, finishDialogueChoice(s, pack, out.dialogueId, node.id, Math.floor(rnd() * node.choice.options.length)).events);
     follow(s, pack, finishDialogueNode(s, pack, out.dialogueId, node.id));
   } else if (out.kind === "text" || out.kind === "none") follow(s, pack, out.events);
 }
@@ -73,7 +75,7 @@ export function runBot(s: GameState, pack: Pack, seed: string, maxSteps = 400): 
     const zone = pack.zones.get(s.zone)!;
     const tiles = reachableTiles(zone, s, pack, tileOf(s));
     visitAreas(s, pack, tiles);
-    const moves = movesNow(s, pack, done, tiles);
+    const moves = movesNow(s, pack, done, tiles, rnd);
     if (!moves.length) break;
     // Least tried first, ties broken at random. This is a curious player, not a clever one.
     let best = Infinity;

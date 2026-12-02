@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { readFileSync, readdirSync, statSync } from "node:fs";
 import { join } from "node:path";
-import { loadPack } from "../src/core/content";
+import { loadPack, nameVars } from "../src/core/content";
 import { validatePack } from "../src/core/validate";
 import { rawPack } from "../src/content";
 
@@ -27,6 +27,39 @@ describe("content pack", () => {
       for (const m of text.matchAll(/["'`](ui\.[a-z0-9_.]+)["'`]/g)) if (pack.strings[m[1]!] === undefined) missing.add(`${m[1]} (${file})`);
     }
     expect([...missing]).toEqual([]);
+  });
+
+  it("has art for every sprite and face the content names", () => {
+    const sheets = JSON.parse(readFileSync("src/assets/sprites/sprites.json", "utf8")) as Record<string, { anims: Record<string, unknown> }>;
+    const art = new Set(readdirSync("src/assets/sprites"));
+    const wanted = new Set<string>();
+    for (const o of pack.objectsByZone.values()) for (const obj of o) if (obj.look.sprite) wanted.add(obj.look.sprite);
+    for (const c of pack.companions) wanted.add(c.sprite);
+    for (const z of pack.zones.values()) for (const c of z.cameos ?? []) wanted.add(c.sprite);
+    for (const pz of pack.puzzles.values()) if (pz.type === "call") wanted.add(pz.sprite);
+    for (const name of wanted) {
+      expect(sheets[name], `no sheet for ${name}`).toBeDefined();
+      expect(art.has(`${name}.png`), `no picture for ${name}`).toBe(true);
+      for (const dir of ["south", "west", "north", "east"]) expect(sheets[name]!.anims[`stand.${dir}`], `${name} cannot stand facing ${dir}`).toBeDefined();
+    }
+    // a creature that is called out of hiding has to be able to walk out and eat, and a friend has to be able to follow
+    for (const pz of pack.puzzles.values()) if (pz.type === "call") for (const a of ["walk.south", "eat.south"]) expect(sheets[pz.sprite]!.anims[a], `${pz.sprite} needs ${a}`).toBeDefined();
+    for (const c of pack.companions) for (const dir of ["south", "west", "north", "east"]) expect(sheets[c.sprite]!.anims[`walk.${dir}`], `${c.sprite} cannot walk ${dir}`).toBeDefined();
+    expect(sheets.player, "the player has a sheet").toBeDefined();
+    for (const dir of ["south", "west", "north", "east"]) expect(sheets.player!.anims[`walk.${dir}`], `the player cannot walk ${dir}`).toBeDefined();
+    for (const d of pack.dialogues.values()) if (d.portrait) expect(art.has(`portrait_${d.portrait}.png`), `no face for ${d.portrait}`).toBe(true);
+  });
+
+  it("gives chosen names a capital at the start of a sentence", () => {
+    const plain = nameVars(pack, new Set());
+    expect(plain.thrum).toBe("the thrum");
+    expect(plain.Thrum).toBe("The thrum");
+    const named = nameVars(pack, new Set(["thrum.name.wages", "sign.hum"]));
+    expect([named.thrum, named.Thrum, named.workshop]).toEqual(["Wages", "Wages", "The Hum"]);
+    // no line may open a sentence with a name in small letters. A sign is the one place a bare name stands alone.
+    const names = pack.names.map((n) => n.id).join("|");
+    const opens = new RegExp(`(^|[.!?] )\\{(${names})\\}`);
+    for (const [k, v] of Object.entries(pack.strings)) if (k !== "label.sign") expect(opens.test(v), `${k} starts a sentence with a small letter name`).toBe(false);
   });
 
   it("follows the house writing rules: no dashes and no missing words", () => {

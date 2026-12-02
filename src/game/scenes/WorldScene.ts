@@ -3,17 +3,26 @@
 import Phaser from "phaser";
 import type { Cond, ObjectDef, ZoneDef } from "../../core/schema";
 import { anchorOf, DEFAULT_REACH, moveBy, solidBoxes, type Box } from "../../core/grid";
-import { actionsFor, isVisible, sensesOn, type Action } from "../../core/resolver";
+import { actionsFor, activeAffords, companionOf, isVisible, sensesOn, type Action } from "../../core/resolver";
 import { allHold, placeAt, TILE } from "../../core/state";
 import type { Btn } from "../input";
-import { N, SENSE_COLOUR } from "../palette";
+import { N, SENSE_COLOUR, type SenseColour } from "../palette";
 import { GROUND_SCALE, paintDarkness, paintGround } from "../paint";
 import type { Session, WorldView } from "../session";
+import { frameOf, SHEET_URL, SHEETS } from "../sprites";
 
 const STEP = 1000 / 60;
 const SPEED = 118; // pixels a second
 const VIEW_W = 640, VIEW_H = 360, ZOOM = 2;
 type G = Phaser.GameObjects.Graphics;
+type Img = Phaser.GameObjects.Image;
+type Cameo = NonNullable<ZoneDef["cameos"]>[number];
+
+/** Things further down the screen are drawn over things further up. Everything standing in the world sits between 3 and 4. */
+const depthOf = (y: number) => 3 + Phaser.Math.Clamp(y + 200, 0, 9000) / 10000;
+/** Pixel art must land on whole screen pixels or it shimmers. The camera doubles everything, so a half is a whole. */
+const snap = (v: number) => Math.round(v * 2) / 2;
+const sheetKey = (name: string) => `spr:${name}`;
 
 const TONES: Record<string, [number, number]> = {
   neutral: [N.neutral, N.neutralDark], wood: [N.wood, N.woodDark], metal: [N.metal, N.metalDark], stone: [N.stone, N.stoneDark],
@@ -27,7 +36,13 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private ground!: Phaser.GameObjects.Image;
   private darkImg!: Phaser.GameObjects.Image;
   private gWater!: G;
-  private gObjects!: G;
+  private objG = new Map<string, G>(); // one drawing surface for each thing, so things and people sort by where they stand
+  private objImg = new Map<string, Img>(); // the people who have real art
+  private gShadow!: G;
+  private gGlow!: G;
+  private playerImg!: Img;
+  private compImg!: Img; // the friend who follows
+  private guestImg!: Img; // a creature passing through: being called out, or darting past
   private gRoof!: G;
   private gDark!: G;
   private gSense!: G;
@@ -48,8 +63,14 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private cam = { x: 0, y: 0 };
   private roofAlpha = 1;
   private darkAlpha = 0;
-  private walk = 0;
+  private walkMs = 0;
   private moving = false;
+  private comp = { x: 0, y: 0, facing: 0, moving: false, placed: false, walkMs: 0, alpha: 1, perk: false };
+  private trail: { x: number; y: number }[] = [];
+  private visit: { obj: ObjectDef; phase: "go" | "in" | "wait" | "out"; t0: number; done: () => void } | null = null;
+  private cameo: { def: Cameo; t0: number } | null = null;
+  private callSpot: { x: number; y: number } | null = null;
+  private lastCallProgress = 0;
   private fade = { alpha: 0, from: 0, to: 0, t0: 0, dur: 1, done: null as (() => void) | null };
   private lastSave = 0;
 
@@ -58,11 +79,28 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.ready = new Promise((r) => (this.markReady = r));
   }
 
+  preload(): void {
+    for (const [name, info] of Object.entries(SHEETS)) {
+      this.load.spritesheet(sheetKey(name), SHEET_URL[name]!, { frameWidth: info.w, frameHeight: info.h });
+    }
+  }
+
+  private sprite(name: string): Img {
+    const info = SHEETS[name]!;
+    return this.add.image(0, 0, sheetKey(name), 0).setOrigin(0.5, info.foot / info.h).setVisible(false);
+  }
+
   create(): void {
     this.cameras.main.setZoom(ZOOM);
+    // The shapes are drawn smooth. The pixel art must not be: each sheet keeps its hard edges.
+    for (const name of Object.keys(SHEETS)) this.textures.get(sheetKey(name)).setFilter(Phaser.Textures.FilterMode.NEAREST);
     this.ground = this.add.image(0, 0, "__DEFAULT").setOrigin(0, 0).setDepth(0);
     this.gWater = this.add.graphics().setDepth(1);
-    this.gObjects = this.add.graphics().setDepth(3);
+    this.gShadow = this.add.graphics().setDepth(depthOf(-140)); // over flat things on the ground, under everything standing
+    this.gGlow = this.add.graphics();
+    this.playerImg = this.sprite("player");
+    this.compImg = this.sprite("thrum");
+    this.guestImg = this.sprite("thrum");
     this.gRoof = this.add.graphics().setDepth(4);
     this.textures.addCanvas("dark", paintDarkness(256, 112));
     this.darkImg = this.add.image(0, 0, "dark").setDepth(7).setAlpha(0);
@@ -83,7 +121,22 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.objects = pack.objectsByZone.get(this.zone.id) ?? [];
     for (const l of this.labels.values()) l.text.destroy();
     this.labels.clear();
+    for (const g of this.objG.values()) g.destroy();
+    this.objG.clear();
+    for (const img of this.objImg.values()) img.destroy();
+    this.objImg.clear();
+    this.comp.placed = false;
+    this.trail = [];
+    this.cameo = null;
+    this.guestImg.setVisible(false);
+    if (this.visit) {
+      const v = this.visit;
+      this.visit = null;
+      v.done();
+    }
     for (const o of this.objects) {
+      this.objG.set(o.id, this.add.graphics());
+      if (o.look.sprite && SHEETS[o.look.sprite]) this.objImg.set(o.id, this.sprite(o.look.sprite));
       const text = this.add.text(0, 0, "", { fontFamily: "system-ui, sans-serif", fontSize: "8px", color: "#f0e7d6", stroke: "#1d1a17", strokeThickness: 3 })
         .setOrigin(0.5, 0).setDepth(9).setResolution(4).setAlpha(0);
       this.labels.set(o.id, { text, key: "" });
@@ -117,6 +170,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.flagTimes.clear();
     this.senseSince.clear();
     this.pulses = [];
+    this.callSpot = null;
     this.buildZone();
   }
 
@@ -137,9 +191,24 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   flagSet(id: string): void {
     this.flagTimes.set(id, this.now);
     if (id === this.zone.raceFlag) this.session.sound.play("open");
+    const cameo = (this.zone.cameos ?? []).find((c) => c.onFlag === id);
+    if (cameo && SHEETS[cameo.sprite]) {
+      this.cameo = { def: cameo, t0: this.now };
+      this.guestImg.setTexture(sheetKey(cameo.sprite));
+      this.session.sound.play("skitter");
+    }
   }
 
-  sensePulse(colour: "amber" | "teal" | "violet"): void {
+  /** The friend goes to a thing, vanishes into it for a moment and comes back. Resolves when it is out again. */
+  companionVisit(objId: string): Promise<void> {
+    const obj = this.objects.find((o) => o.id === objId);
+    if (!obj || !this.comp.placed || this.visit) return Promise.resolve();
+    return new Promise((done) => {
+      this.visit = { obj, phase: "go", t0: this.now, done };
+    });
+  }
+
+  sensePulse(colour: SenseColour): void {
     const c = SENSE_COLOUR[colour];
     this.pulses.push({ t0: this.now, colour: c });
     this.senseSince.set(c, this.now);
@@ -230,9 +299,26 @@ export class WorldScene extends Phaser.Scene implements WorldView {
         moveBy(this.zone, s, this.boxes, a.x * d, a.y * d);
         this.moving = s.x !== bx || s.y !== by;
         s.facing = Math.abs(a.x) > Math.abs(a.y) ? (a.x < 0 ? 1 : 3) : a.y < 0 ? 2 : 0;
-        if (this.moving) this.walk += dt * 0.014;
       }
     }
+    // An offering left on the floor for something shy: the player backs off it, and stays off it.
+    for (const o of this.objects) {
+      if (!isVisible(o, s) || !activeAffords(o, s).some((a) => a.puzzle && session.pack.puzzles.get(a.puzzle)?.type === "call")) continue;
+      // Straight back along the way the creature will come out, far enough that the player's own body hides nothing.
+      const at = this.lureSpot(o);
+      const dx = s.x - at.x, dy = s.y - (at.y - 4);
+      const along = dx * at.dirX + dy * at.dirY, across = Math.abs(dx * at.dirY - dy * at.dirX);
+      if (along < 46 && across < 34 && !session.stage.call) {
+        const bx = s.x, by = s.y;
+        moveBy(this.zone, s, this.boxes, (at.dirX * SPEED * 0.7 * dt) / 1000, (at.dirY * SPEED * 0.7 * dt) / 1000);
+        if (s.x !== bx || s.y !== by) {
+          this.moving = true;
+          s.facing = 2; // walking backwards, eyes on the gap
+        }
+      }
+    }
+    this.walkMs = this.moving ? this.walkMs + dt : 0;
+    this.stepCompanion(dt);
     // areas the player walks into
     const tc = s.x / TILE, tr = s.y / TILE;
     for (const area of this.zone.areas ?? []) {
@@ -260,6 +346,124 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       if (actions.length) best = { obj: o, actions, score };
     }
     this.target = best;
+  }
+
+  // ------------------------------------------------------------------ the friend who follows
+  private stepCompanion(dt: number): void {
+    const { session, comp } = this;
+    const s = session.state;
+    const def = companionOf(s, session.pack);
+    if (!def || !SHEETS[def.sprite]) {
+      comp.placed = false;
+      return;
+    }
+    if (!comp.placed) {
+      // It starts where it was last seen being called out, if that was close by. Otherwise at the player's heel.
+      const spot = this.callSpot && Math.hypot(this.callSpot.x - s.x, this.callSpot.y - s.y) < 140 ? this.callSpot : { x: s.x - 14, y: s.y + 4 };
+      Object.assign(comp, { x: spot.x, y: spot.y, facing: 0, moving: false, placed: true, alpha: 1, perk: false });
+      this.callSpot = null;
+      this.trail = [];
+      this.compImg.setTexture(sheetKey(def.sprite));
+    }
+    const last = this.trail[this.trail.length - 1];
+    if (!last || Math.hypot(s.x - last.x, s.y - last.y) > 6) this.trail.push({ x: s.x, y: s.y });
+    if (this.trail.length > 48) this.trail.shift();
+
+    let tx = comp.x, ty = comp.y, speed = 135;
+    comp.perk = false;
+    const v = this.visit;
+    if (v) {
+      const an = anchorOf(v.obj);
+      tx = an.x;
+      ty = an.y;
+      speed = 210;
+      const arrived = Math.hypot(tx - comp.x, ty - comp.y) < 4;
+      const age = this.now - v.t0;
+      const next = (phase: "in" | "wait" | "out") => {
+        v.phase = phase;
+        v.t0 = this.now;
+      };
+      if (v.phase === "go" && (arrived || age > 2500)) {
+        comp.x = tx;
+        comp.y = ty;
+        next("in");
+        session.sound.play("skitter");
+      } else if (v.phase === "in") {
+        comp.alpha = Math.max(0, 1 - age / 260);
+        if (age >= 260) next("wait");
+      } else if (v.phase === "wait") {
+        comp.alpha = 0;
+        if (age >= 900) next("out");
+      } else if (v.phase === "out") {
+        comp.alpha = Math.min(1, age / 220);
+        if (age >= 420) {
+          comp.alpha = 1;
+          this.visit = null;
+          session.sound.play("chirp");
+          v.done();
+        }
+      }
+      if (v.phase !== "go") {
+        comp.moving = false;
+        comp.facing = an.y < (v.obj.at[1] + 1) * TILE + 2 && v.obj.look.shape === "wallplate" ? 2 : 0;
+        return;
+      }
+    } else {
+      // Near something it can get into, it runs over and waits there, looking pleased with itself.
+      let perkAt: { x: number; y: number } | null = null, best = 96;
+      for (const o of this.objects) {
+        if (!isVisible(o, s) || this.underRoof(o)) continue;
+        if (!activeAffords(o, s).some((a) => def.perksAt.includes(a.tag))) continue;
+        const an = anchorOf(o), d = Math.hypot(an.x - s.x, an.y - s.y);
+        if (d < best) {
+          best = d;
+          perkAt = { x: an.x + (s.x < an.x ? 12 : -12), y: an.y + 3 };
+        }
+      }
+      if (perkAt) {
+        tx = perkAt.x;
+        ty = perkAt.y;
+        comp.perk = true;
+        speed = 170;
+      } else {
+        // otherwise it trots a little way behind, along the path the player took
+        let back = 0;
+        tx = s.x - 14;
+        ty = s.y + 4;
+        for (let i = this.trail.length - 1; i > 0; i--) {
+          back += Math.hypot(this.trail[i]!.x - this.trail[i - 1]!.x, this.trail[i]!.y - this.trail[i - 1]!.y);
+          if (back >= 30) {
+            // a little to one side of the path, so the player's own body does not hide it
+            const ax = this.trail[i]!.x - this.trail[i - 1]!.x, ay = this.trail[i]!.y - this.trail[i - 1]!.y, al = Math.hypot(ax, ay) || 1;
+            tx = this.trail[i - 1]!.x + (ay / al) * 13;
+            ty = this.trail[i - 1]!.y + 5 - (ax / al) * 5;
+            this.trail.splice(0, Math.max(0, i - 6));
+            break;
+          }
+        }
+        if (this.trail.length < 2 || back < 30) {
+          tx = comp.x;
+          ty = comp.y; // the player has barely moved: stay put
+          if (Math.hypot(s.x - comp.x, s.y - comp.y) > 60) {
+            tx = s.x - 14;
+            ty = s.y + 4;
+          }
+        }
+      }
+    }
+    const dx = tx - comp.x, dy = ty - comp.y, d = Math.hypot(dx, dy);
+    if (d > 300) {
+      comp.x = tx;
+      comp.y = ty;
+      comp.moving = false;
+    } else if (d > 2.5) {
+      const stepLen = Math.min(d, ((d > 70 ? speed * 1.5 : speed) * dt) / 1000);
+      comp.x += (dx / d) * stepLen;
+      comp.y += (dy / d) * stepLen;
+      comp.moving = true;
+      comp.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 3) : dy < 0 ? 2 : 0;
+    } else comp.moving = false;
+    comp.walkMs = comp.moving ? comp.walkMs + dt : 0;
   }
 
   private viewBounds(): { minX: number; maxX: number; minY: number; maxY: number } {
@@ -372,47 +576,57 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.roofAlpha += ((inside ? 0 : 1) - this.roofAlpha) * k;
     this.darkAlpha += ((this.zone.dark ? 0.9 : darkArea ? 0.62 : 0) - this.darkAlpha) * k;
 
-    // ---- objects and the player, back to front
-    const g = this.gObjects;
-    g.clear();
-    type Item = { y: number; draw: () => void };
-    const items: Item[] = [];
+    // ---- things, people and the player: each on its own surface, sorted by where it stands
+    this.gShadow.clear();
     for (const o of this.objects) {
       const label = this.labels.get(o.id)!;
+      const g = this.objG.get(o.id)!;
+      const img = this.objImg.get(o.id);
+      g.clear();
       if (!isVisible(o, s)) {
         label.text.setAlpha(0);
+        img?.setVisible(false);
         continue;
       }
       const st = this.stateOf(o);
       const [w, h] = o.size ?? [1, 1];
       const flat = o.look.shape === "plate";
       const onWall = o.look.shape === "wallplate" || o.look.special === "door";
-      items.push({ y: flat ? -1e9 : onWall ? o.at[1] * TILE + 12 : (o.at[1] + h) * TILE - 4, draw: () => this.drawObject(g, o, st.state, st.since, time) });
-      // labels: people always, things when the player is close
+      const sortY = flat ? -150 : onWall ? o.at[1] * TILE + 12 : (o.at[1] + h) * TILE - 4;
+      g.setDepth(depthOf(sortY));
       const cx = (o.at[0] + w / 2) * TILE, bottom = (o.at[1] + h) * TILE;
       const an = anchorOf(o);
-      const near = Math.hypot(an.x - s.x, an.y - s.y) < 78;
-      const want = this.underRoof(o) ? 0 : o.look.shape === "npc" ? 1 : near ? 0.95 : 0;
+      const dist = Math.hypot(an.x - s.x, an.y - s.y);
+      if (img) this.drawPerson(g, img, o, cx, bottom, sortY, dist, time);
+      else this.drawObject(g, o, st.state, st.since, time);
+      // labels: people and signs always, other things when the player is close
+      const near = dist < 78;
+      const isSign = o.look.special === "sign";
+      // Names crowd each other where things stand side by side. The one the player is about to use wins.
+      const tg = this.target?.obj;
+      const crowded = !!tg && tg.id !== o.id && o.look.shape !== "npc"
+        && Math.abs((tg.at[0] + (tg.size?.[0] ?? 1) / 2) * TILE - cx) < 52 && Math.abs((tg.at[1] + (tg.size?.[1] ?? 1)) * TILE - bottom) < 24;
+      const want = this.underRoof(o) || crowded ? 0 : o.look.shape === "npc" || isSign ? 1 : near ? 0.95 : 0;
       const key = st.labelKey ?? "";
-      if (label.key !== key) {
-        label.key = key;
-        label.text.setText(key ? t(key) : "");
+      const words = key ? t(key) : "";
+      if (label.key !== words) {
+        label.key = words;
+        label.text.setText(words);
       }
       const isTarget = this.target?.obj.id === o.id && !session.busy;
       // A name sits under its thing, unless the player is standing there. Then it slides above, out of the way.
       const top = o.at[1] * TILE;
-      const above = o.look.shape !== "npc" && s.y > bottom - 6 && Math.abs(s.x - cx) < (w * TILE) / 2 + 26;
+      const above = isSign || (o.look.shape !== "npc" && s.y > bottom - 6 && Math.abs(s.x - cx) < (w * TILE) / 2 + 26);
       if (above) this.labelAbove.add(o.id);
       else this.labelAbove.delete(o.id);
-      const ly = o.look.shape === "npc" ? top - 16 : above ? top - (onWall ? 9 : 22) : bottom + (onWall ? 1 : 2);
+      const ly = o.look.shape === "npc" ? this.headOf(o) - 12 : above ? top - (onWall ? 9 : 22) : bottom + (onWall ? 1 : 2);
       const slide = label.text.alpha < 0.05 ? 1 : Math.min(1, delta * 0.02);
       label.text.setPosition(cx, label.text.y + (ly - label.text.y) * slide);
       label.text.setAlpha(label.text.alpha + (want - label.text.alpha) * Math.min(1, delta * 0.012));
       label.text.setColor(isTarget ? "#ffe9b8" : "#f0e7d6");
     }
-    items.push({ y: s.y + 6, draw: () => this.drawPlayer(g, time) });
-    items.sort((a, b) => a.y - b.y);
-    for (const it of items) it.draw();
+    this.drawPlayer(time);
+    this.drawCompanion(time);
 
     // ---- roof
     const gr = this.gRoof;
@@ -467,6 +681,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
         const answers = acts.some((x) => x.rule.verb === sense.grantedBy);
         if (sense.colour === "amber") this.drawWorkings(gs, cx, cy, Math.max(w, h) * 13 + 4, time, a, colour);
         else if (sense.colour === "teal") this.drawTone(gs, cx, cy, time, a * (hidden ? 0.75 : 1), colour, answers, Math.max(w, h));
+        else if (sense.colour === "moss") this.drawBurrow(gs, cx, onWall ? o.at[1] * TILE + 29 : cy, time, a, colour, answers);
         else this.drawMarks(gs, cx, cy, time, a, colour);
       }
     }
@@ -485,7 +700,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       const [w] = o.size ?? [1, 1];
       const cx = (o.at[0] + w / 2) * TILE;
       const onWall = o.look.shape === "wallplate" || o.look.special === "door";
-      const top = o.look.shape === "npc" ? o.at[1] * TILE - 22
+      const top = o.look.shape === "npc" ? this.headOf(o) - 14
         : this.labelAbove.has(o.id) ? o.at[1] * TILE - (onWall ? 12 : 25)
         : onWall ? o.at[1] * TILE + 4 : o.at[1] * TILE - 4;
       const bob = Math.sin(time / 220) * 2;
@@ -506,6 +721,148 @@ export class WorldScene extends Phaser.Scene implements WorldView {
         gf.fillRect(this.cam.x - VIEW_W, this.cam.y - VIEW_H, VIEW_W * 2, VIEW_H * 2);
       }
     }
+    this.drawGuest(time);
+  }
+
+  /** The top of a person's head, so names and markers sit just above it whatever their height. */
+  private headOf(o: ObjectDef): number {
+    const info = o.look.sprite ? SHEETS[o.look.sprite] : undefined;
+    return info ? (o.at[1] + 1) * TILE - 2 - (info.foot - info.top) : o.at[1] * TILE - 4;
+  }
+
+  private drawPerson(g: G, img: Img, o: ObjectDef, cx: number, bottom: number, sortY: number, dist: number, time: number): void {
+    const s = this.session.state, name = o.look.sprite!;
+    g.fillStyle(0x000000, 0.22);
+    g.fillEllipse(cx, bottom - 3, 24, 8);
+    // People turn to look at the player when the player is close. Left alone, they breathe.
+    const dx = s.x - cx, dy = s.y - (bottom - 8);
+    const facing = Math.abs(dx) > Math.abs(dy) * 1.2 ? (dx < 0 ? 1 : 3) : dy < 0 ? 2 : 0;
+    const frame = dist < 86 ? frameOf(name, "stand", facing, 0) : frameOf(name, "idle", 0, time / 260 + cx);
+    const breath = dist < 86 ? 0 : Math.sin(time / 760 + cx) > 0.55 ? 0.5 : 0; // one screen pixel, now and then
+    img.setFrame(frame).setPosition(snap(cx), snap(bottom - 2) + breath).setDepth(depthOf(sortY) + 0.00001).setVisible(true);
+  }
+
+  private drawCompanion(time: number): void {
+    const { comp } = this;
+    const def = comp.placed ? companionOf(this.session.state, this.session.pack) : null;
+    if (!def) {
+      this.compImg.setVisible(false);
+      return;
+    }
+    const waiting = comp.perk && !comp.moving;
+    const hop = waiting ? Math.abs(Math.sin(time / 170)) * 3 : 0;
+    const frame = comp.moving ? frameOf(def.sprite, "walk", comp.facing, comp.walkMs / 85) : frameOf(def.sprite, "stand", this.visit ? comp.facing : 0, 0);
+    this.gShadow.fillStyle(0x000000, 0.2 * comp.alpha);
+    this.gShadow.fillEllipse(comp.x, comp.y + 5, 15, 6);
+    this.compImg.setFrame(frame).setPosition(snap(comp.x), snap(comp.y + 6 - hop)).setDepth(depthOf(comp.y + 4)).setAlpha(comp.alpha).setScale(0.6 + comp.alpha * 0.4).setVisible(comp.alpha > 0.02);
+    // dust at the mouth of the gap while it rummages
+    const v = this.visit;
+    if (v && (v.phase === "wait" || v.phase === "in")) {
+      const g = this.objG.get(v.obj.id);
+      if (g) {
+        for (let i = 0; i < 4; i++) {
+          const u = (time / 520 + i / 4) % 1;
+          g.fillStyle(0xcfc7b6, (1 - u) * 0.55);
+          g.fillCircle(comp.x + Math.sin(i * 2.4 + time / 300) * 7, comp.y - 2 - u * 9, 1.4 + u * 2.2);
+        }
+      }
+    }
+  }
+
+  /** A creature passing through: one being called out of hiding, or one darting past with something in its mouth. */
+  private drawGuest(time: number): void {
+    const img = this.guestImg;
+    const call = this.session.stage.call;
+    if (call && SHEETS[call.sprite]) {
+      const p = call.progress;
+      const flinch = call.sinceFlinch < 450;
+      const x = Phaser.Math.Linear(call.from[0], call.to[0], p) * TILE + (flinch ? Math.sin(time / 22) * 1.4 : 0);
+      const y = Phaser.Math.Linear(call.from[1], call.to[1], p) * TILE - (flinch ? 3 : 0);
+      const moving = p > this.lastCallProgress + 0.0002;
+      this.lastCallProgress = p;
+      const frame = call.done ? frameOf(call.sprite, "eat", 0, time / 130) : moving ? frameOf(call.sprite, "walk", 0, time / 105) : frameOf(call.sprite, "stand", 0, 0);
+      const alpha = call.done ? 1 : Phaser.Math.Clamp(p / 0.05, 0, 1);
+      if (img.texture.key !== sheetKey(call.sprite)) img.setTexture(sheetKey(call.sprite));
+      img.setFrame(frame).setPosition(snap(x), snap(y + 6)).setDepth(depthOf(y + 4)).setAlpha(alpha).setScale(1).setVisible(alpha > 0.02);
+      this.gShadow.fillStyle(0x000000, 0.2 * alpha);
+      this.gShadow.fillEllipse(x, y + 5, 15, 6);
+      this.callSpot = { x, y };
+      // its note, as rings: strong while the hum sits with it, faint while it does not
+      if (!call.done) {
+        const rings = call.close ? 3 : 1;
+        for (let i = 0; i < rings; i++) {
+          const u = (time / (call.close ? 1300 : 2200) + i / rings) % 1;
+          this.gSense.lineStyle(call.close ? 1.8 : 1.2, N.teal, (1 - u) * (call.close ? 0.9 : 0.45));
+          this.gSense.strokeCircle(x, y - 4, 8 + u * (call.close ? 22 : 12));
+        }
+      } else {
+        // crumbs
+        for (let i = 0; i < 3; i++) {
+          const u = (time / 420 + i / 3) % 1;
+          this.gFx.fillStyle(0xd9a45c, 1 - u);
+          this.gFx.fillRect(x - 6 + i * 6 + Math.sin(i + time / 200) * 2, y + 2 - u * 7, 1.5, 1.5);
+        }
+      }
+      return;
+    }
+    this.lastCallProgress = 0;
+    const c = this.cameo;
+    if (!c) {
+      if (img.visible) img.setVisible(false);
+      return;
+    }
+    const u = (time - c.t0) / c.def.ms;
+    if (u >= 1) {
+      this.cameo = null;
+      img.setVisible(false);
+      return;
+    }
+    // a beat of stillness while it grabs, then it runs
+    const run = Phaser.Math.Clamp((u - 0.25) / 0.75, 0, 1), e = run * run * (3 - 2 * run);
+    const x = Phaser.Math.Linear(c.def.from[0], c.def.to[0], e) * TILE, y = Phaser.Math.Linear(c.def.from[1], c.def.to[1], e) * TILE;
+    const dx = c.def.to[0] - c.def.from[0], dy = c.def.to[1] - c.def.from[1];
+    const facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 3) : dy < 0 ? 2 : 0;
+    const alpha = u > 0.88 ? (1 - u) / 0.12 : Math.min(1, u / 0.06);
+    const frame = run > 0 ? frameOf(c.def.sprite, "walk", facing, time / 60) : frameOf(c.def.sprite, "stand", facing, 0);
+    img.setFrame(frame).setPosition(snap(x), snap(y + 6)).setDepth(depthOf(y + 4)).setAlpha(alpha).setScale(1 - Math.max(0, u - 0.85) * 2).setVisible(true);
+    this.gShadow.fillStyle(0x000000, 0.2 * alpha);
+    this.gShadow.fillEllipse(x, y + 5, 15, 6);
+    // the lens in its mouth catches the light
+    const tw = (Math.sin(time / 45) + 1) / 2;
+    this.gFx.fillStyle(0xfff3c8, alpha * (0.6 + tw * 0.4));
+    const gx = x + (facing === 1 ? -7 : facing === 3 ? 7 : 0), gy = y - 4;
+    this.gFx.fillTriangle(gx, gy - 3.5, gx + 1.2, gy, gx, gy + 3.5);
+    this.gFx.fillTriangle(gx, gy - 3.5, gx - 1.2, gy, gx, gy + 3.5);
+    this.gFx.fillTriangle(gx - 3.5, gy, gx, gy - 1.2, gx + 3.5, gy);
+    this.gFx.fillTriangle(gx - 3.5, gy, gx, gy + 1.2, gx + 3.5, gy);
+  }
+
+  /** Where an offering lies in front of a hiding place: the spot its creature is called out to. */
+  private lureSpot(o: ObjectDef): { x: number; y: number; dirX: number; dirY: number } {
+    for (const a of o.affords) {
+      const pz = a.puzzle ? this.session.pack.puzzles.get(a.puzzle) : undefined;
+      if (pz?.type !== "call") continue;
+      const dx = pz.to[0] - pz.from[0], dy = pz.to[1] - pz.from[1], len = Math.hypot(dx, dy) || 1;
+      return { x: pz.to[0] * TILE, y: pz.to[1] * TILE, dirX: dx / len, dirY: dy / len };
+    }
+    return { x: (o.at[0] + 0.5) * TILE, y: (o.at[1] + 2.3) * TILE, dirX: 0, dirY: 1 };
+  }
+
+  private drawBurrow(g: G, cx: number, cy: number, time: number, alpha: number, colour: number, answers: boolean): void {
+    // small arrows walking in, the way a small thing would go
+    const n = answers ? 3 : 2;
+    for (let i = 0; i < n; i++) {
+      const u = (time / 1500 + i / n) % 1;
+      const y = cy + 24 - u * 18;
+      g.lineStyle(1.8, colour, Math.sin(u * Math.PI) * alpha * (answers ? 0.95 : 0.5));
+      g.beginPath();
+      g.moveTo(cx - 5, y + 4);
+      g.lineTo(cx, y);
+      g.lineTo(cx + 5, y + 4);
+      g.strokePath();
+    }
+    g.lineStyle(1.5, colour, (0.55 + Math.sin(time / 400) * 0.3) * alpha);
+    g.strokeEllipse(cx, cy, 25, 19);
   }
 
   private drawWorkings(g: G, cx: number, cy: number, rad: number, time: number, alpha: number, colour: number): void {
@@ -549,47 +906,105 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     }
   }
 
-  private drawPlayer(g: G, time: number): void {
+  private drawPlayer(time: number): void {
     const s = this.session.state;
-    const bob = this.moving ? Math.abs(Math.sin(this.walk)) * 1.6 : Math.sin(time / 650) * 0.5;
-    const x = s.x, y = s.y - bob;
-    g.fillStyle(0x000000, 0.22);
-    g.fillEllipse(s.x, s.y + 6, 18, 7);
-    // a lantern in the hand, if the player has one
+    const d = depthOf(s.y + 6);
+    this.gShadow.fillStyle(0x000000, 0.22);
+    this.gShadow.fillEllipse(s.x, s.y + 6, 22, 8);
+    const frame = this.moving ? frameOf("player", "walk", s.facing, this.walkMs / 95 + 1) : frameOf("player", "stand", s.facing, 0);
+    this.playerImg.setFrame(frame).setPosition(snap(s.x), snap(s.y + 7)).setDepth(d).setVisible(this.session.started);
+    // the lantern on the belt glows once it is carried. Seen from behind, the cloak hides it.
+    const glow = this.gGlow;
+    glow.clear();
+    glow.setDepth(d + 0.00002);
     const lit = [...s.items.keys()].some((id) => (this.session.pack.items.get(id)?.light ?? 0) > 0);
-    const side = s.facing === 1 ? -1 : 1;
-    const behind = s.facing === 2;
-    const lantern = () => {
-      if (!lit) return;
-      const lx = x + side * 9, ly = y - 2;
-      g.fillStyle(N.amber, 0.18);
-      g.fillCircle(lx, ly, 9 + Math.sin(time / 170) * 0.8);
-      g.fillStyle(0x3a322b, 1);
-      g.fillRect(lx - 2.5, ly - 4, 5, 8);
-      g.fillStyle(s.caps.has("cap.reveal") ? N.violet : N.amber, 1);
-      g.fillRect(lx - 1.5, ly - 2.5, 3, 5);
-    };
-    if (behind) lantern();
-    g.fillStyle(N.ink, 1);
-    g.fillRoundedRect(x - 8, y - 15, 16, 22, 6);
-    g.fillStyle(0x7d8f6a, 1);
-    g.fillRoundedRect(x - 7, y - 14, 14, 20, 5);
-    g.fillStyle(N.ink, 1);
-    g.fillCircle(x, y - 19, 7);
-    g.fillStyle(N.bone, 1);
-    g.fillCircle(x, y - 19, 6);
-    // which way the player faces
-    g.fillStyle(N.ink, 1);
-    if (s.facing === 0) {
-      g.fillRect(x - 3, y - 19, 1.6, 2);
-      g.fillRect(x + 1.4, y - 19, 1.6, 2);
-    } else if (s.facing === 1) g.fillRect(x - 4, y - 19, 1.6, 2);
-    else if (s.facing === 3) g.fillRect(x + 2.4, y - 19, 1.6, 2);
-    else {
-      g.fillStyle(0x6b5a45, 1);
-      g.fillCircle(x, y - 20, 5);
+    if (lit && s.facing !== 2) {
+      const side = s.facing === 3 ? 1 : -1;
+      const lx = s.x + side * (s.facing === 0 ? 7 : 4), ly = s.y - 6;
+      const colour = s.caps.has("cap.reveal") ? N.violet : N.amber;
+      glow.fillStyle(colour, 0.2 + Math.sin(time / 170) * 0.04);
+      glow.fillCircle(lx, ly, 7);
+      glow.fillStyle(colour, 0.55);
+      glow.fillCircle(lx, ly, 2);
     }
-    if (!behind) lantern();
+  }
+
+  /** The yard oven: its door hangs off until it is mended, then it is shut, then lit with the door swung wide. */
+  private drawOven(g: G, cx: number, bottom: number, state: string, time: number): void {
+    const lit = state === "lit", mended = lit || state === "mended";
+    const bw = 54, bh = 25, bx = cx - bw / 2, by = bottom - bh - 5;
+    g.fillStyle(0x000000, 0.2);
+    g.fillEllipse(cx, bottom - 4, 62, 9);
+    // chimney
+    g.fillStyle(N.ink, 1);
+    g.fillRect(cx + 11, by - 24, 13, 22);
+    g.fillStyle(N.stoneDark, 1);
+    g.fillRect(cx + 12, by - 23, 11, 21);
+    g.fillStyle(N.stone, 1);
+    g.fillRect(cx + 11, by - 24, 13, 3);
+    // the dome and its base
+    g.fillStyle(N.ink, 1);
+    g.fillEllipse(cx, by + 3, bw + 2, 36);
+    g.fillRoundedRect(bx - 1, by + 1, bw + 2, bh, 3);
+    g.fillStyle(N.stone, 1);
+    g.fillEllipse(cx, by + 3, bw, 33);
+    g.fillStyle(N.stoneDark, 1);
+    g.fillRoundedRect(bx, by + 6, bw, bh - 6, 2);
+    g.lineStyle(1, N.stoneDark, 0.8);
+    g.strokeEllipse(cx, by + 3, bw - 12, 22);
+    // the mouth
+    const mx = cx - 7, my = bottom - 6;
+    const mouth = (w: number, h: number) => {
+      g.fillEllipse(mx, my - h / 2, w, h);
+      g.fillRect(mx - w / 2, my - h / 2, w, h / 2);
+    };
+    g.fillStyle(N.ink, 1);
+    mouth(27, 24);
+    if (lit) {
+      const fl = 0.8 + Math.sin(time / 90) * 0.1 + Math.sin(time / 37) * 0.07;
+      g.fillStyle(0xd9622a, fl);
+      mouth(22, 20);
+      g.fillStyle(0xf6c453, fl);
+      g.fillEllipse(mx, my - 5, 13, 9);
+      g.fillStyle(N.amber, 0.1);
+      g.fillCircle(mx, my - 4, 28);
+      // the door, swung wide on its hinge
+      g.fillStyle(N.ink, 1);
+      g.fillRect(mx - 21, my - 21, 6, 22);
+      g.fillStyle(N.metalDark, 1);
+      g.fillRect(mx - 20, my - 20, 4, 20);
+      for (let i = 0; i < 4; i++) {
+        const u = (time / 2800 + i / 4) % 1;
+        g.fillStyle(0xcfc7b6, (1 - u) * 0.4);
+        g.fillCircle(cx + 17.5 + Math.sin(u * 5 + i * 1.7) * 4, by - 26 - u * 36, 3 + u * 5);
+      }
+    } else if (mended) {
+      g.fillStyle(N.metalDark, 1);
+      mouth(22, 20);
+      g.fillStyle(N.metal, 1);
+      g.fillRect(mx - 1.5, my - 12, 3, 7);
+      g.fillRect(mx - 9, my - 17, 18, 1.5);
+    } else {
+      g.fillStyle(0x15110f, 1);
+      mouth(22, 20);
+      // the door, hanging off one hinge
+      const pts: [number, number][] = [[mx - 15, my - 20], [mx + 5, my - 14], [mx + 1, my + 3], [mx - 19, my - 3]];
+      const quad = (grow: number, colour: number) => {
+        g.fillStyle(colour, 1);
+        g.beginPath();
+        pts.forEach(([px, py], i) => {
+          const qx = px + Math.sign(px - (mx - 7)) * grow, qy = py + Math.sign(py - (my - 8)) * grow;
+          if (i === 0) g.moveTo(qx, qy);
+          else g.lineTo(qx, qy);
+        });
+        g.closePath();
+        g.fillPath();
+      };
+      quad(1, N.ink);
+      quad(0, N.metalDark);
+      g.fillStyle(N.warn, 1);
+      g.fillCircle(mx - 15, my - 19, 2);
+    }
   }
 
   private drawObject(g: G, o: ObjectDef, state: string, since: number, time: number): void {
@@ -733,6 +1148,64 @@ export class WorldScene extends Phaser.Scene implements WorldView {
           g.fillRect(x0 + 20, y0 + 18, 3, 3);
           break;
         }
+        if (special === "gap") {
+          // a hole at the foot of the wall, about the size of a cat
+          g.fillStyle(N.ink, 1);
+          g.fillEllipse(cx, y0 + 29, 20, 16);
+          g.fillStyle(0x0c0a09, 1);
+          g.fillEllipse(cx, y0 + 30, 16, 12);
+          g.fillStyle(0x5f544b, 1);
+          g.fillRect(cx - 13, y0 + 34, 3, 2);
+          g.fillRect(cx + 10, y0 + 35, 2, 2);
+          g.fillRect(cx + 5, y0 + 36.5, 2, 1.5);
+          const call = this.session.stage.call;
+          const watching = (state === "eyes" || state === "bread") && !(call && call.progress > 0.04);
+          if (watching && (time + o.at[0] * 977) % 3300 > 130) {
+            // two eyes that follow the player, and get very large when there is bread
+            const s = this.session.state;
+            const lookX = Phaser.Math.Clamp((s.x - cx) / 70, -0.8, 0.8), lookY = Phaser.Math.Clamp((s.y - (y0 + 30)) / 90, -0.3, 0.6);
+            const r = state === "bread" ? 2.5 : 1.8;
+            g.fillStyle(0xf3e9c8, 1);
+            g.fillCircle(cx - 3.4, y0 + 29.5, r);
+            g.fillCircle(cx + 3.4, y0 + 29.5, r);
+            g.fillStyle(N.ink, 1);
+            g.fillCircle(cx - 3.4 + lookX, y0 + 29.5 + lookY, r * 0.45);
+            g.fillCircle(cx + 3.4 + lookX, y0 + 29.5 + lookY, r * 0.45);
+          }
+          if (state === "bread" && !call?.done) {
+            const at = this.lureSpot(o);
+            g.fillStyle(0x000000, 0.22);
+            g.fillEllipse(at.x, at.y + 4, 16, 6);
+            g.fillStyle(N.ink, 1);
+            g.fillEllipse(at.x, at.y, 15, 10);
+            g.fillStyle(0xb07a3c, 1);
+            g.fillEllipse(at.x, at.y, 13, 8);
+            g.fillStyle(0xd9a45c, 1);
+            g.fillEllipse(at.x - 1, at.y - 1.5, 9, 4);
+            g.lineStyle(1, 0x8a5a2c, 1);
+            g.lineBetween(at.x - 3, at.y - 2.5, at.x - 1, at.y + 1);
+            g.lineBetween(at.x + 1, at.y - 2.5, at.x + 3, at.y + 1);
+          }
+          break;
+        }
+        if (special === "sign") {
+          // a painted board, with a lamp kept lit over it
+          g.fillStyle(N.amber, 0.16 + Math.sin(time / 190) * 0.04);
+          g.fillCircle(cx, y0 + 5, 11);
+          g.fillStyle(N.ink, 1);
+          g.fillRect(cx - 3, y0, 6, 9);
+          g.fillStyle(N.amber, 0.9 + Math.sin(time / 80) * 0.1);
+          g.fillRect(cx - 1.5, y0 + 2, 3, 5);
+          g.fillStyle(N.ink, 1);
+          g.fillRect(x0 + 2, y0 + 11, 28, 15);
+          g.fillStyle(tone, 1);
+          g.fillRect(x0 + 3, y0 + 12, 26, 13);
+          g.fillStyle(N.bone, 0.92);
+          for (let i = 0; i < 5; i++) g.fillRect(x0 + 6 + i * 4.3, y0 + 15 + (i % 2), 2.6, 3 + ((i * 3) % 4));
+          g.fillStyle(toneDark, 1);
+          g.fillRect(x0 + 6, y0 + 22, 20, 1);
+          break;
+        }
         if (special === "chime") {
           g.fillStyle(N.ink, 1);
           g.fillRect(cx - 1, y0 + 6, 2, 6);
@@ -774,6 +1247,21 @@ export class WorldScene extends Phaser.Scene implements WorldView {
         break;
       }
       case "plate": {
+        if (special === "drain") {
+          g.fillStyle(N.ink, 1);
+          g.fillRoundedRect(x0 + 5, y0 + 7, 22, 18, 3);
+          g.fillStyle(0x0e0c0b, 1);
+          g.fillRoundedRect(x0 + 7, y0 + 9, 18, 14, 2);
+          if (state !== "empty") {
+            // something down there catches the light now and then
+            const tw = Math.max(0, Math.sin(time / 520 + 1));
+            g.fillStyle(0xe7c35a, tw * tw * 0.9);
+            g.fillRect(cx + 2, cy + 1, 2, 2);
+          }
+          g.fillStyle(toneDark, 1);
+          for (let i = 0; i < 4; i++) g.fillRect(x0 + 9 + i * 4.4, y0 + 8, 1.8, 16);
+          break;
+        }
         g.fillStyle(N.ink, 1);
         g.fillRect(x0 + 3, y0 + 3, 26, 26);
         g.fillStyle(tone, 1);
@@ -837,6 +1325,35 @@ export class WorldScene extends Phaser.Scene implements WorldView {
         break;
       }
       case "box": {
+        if (special === "oven") {
+          this.drawOven(g, cx, bottom, state, time);
+          break;
+        }
+        if (special === "sack") {
+          const taken = state === "taken";
+          shadow(26);
+          g.fillStyle(N.ink, 1);
+          g.fillEllipse(cx, bottom - 15, 25, taken ? 22 : 27);
+          g.fillStyle(tone, 1);
+          g.fillEllipse(cx, bottom - 15, 22.5, taken ? 19.5 : 24.5);
+          g.fillStyle(toneDark, 1);
+          g.fillEllipse(cx + 3.5, bottom - 12, 12, taken ? 11 : 15);
+          if (taken) {
+            // open, and a good deal lighter
+            g.fillStyle(N.ink, 1);
+            g.fillEllipse(cx, bottom - 23, 15, 7);
+            g.fillStyle(0xd9b45a, 1);
+            g.fillEllipse(cx, bottom - 22.5, 12, 4.5);
+          } else {
+            g.fillStyle(N.ink, 1);
+            g.fillRect(cx - 4.5, bottom - 33, 9, 7);
+            g.fillStyle(tone, 1);
+            g.fillRect(cx - 3.5, bottom - 32, 7, 5);
+            g.fillStyle(0x7a5a45, 1);
+            g.fillRect(cx - 4.5, bottom - 28, 9, 1.6);
+          }
+          break;
+        }
         const bw = w * TILE - 8, bh = special === "bench" ? 20 : 22;
         const bx = cx - bw / 2, by = bottom - bh - 5;
         shadow(bw + 4);
@@ -859,6 +1376,22 @@ export class WorldScene extends Phaser.Scene implements WorldView {
           g.fillStyle(N.ink, 1);
           g.fillRect(bx + 3, by + bh, 3, 5);
           g.fillRect(bx + bw - 6, by + bh, 3, 5);
+          if (state === "read") {
+            // the ledger, with what the lantern found written across it
+            g.fillStyle(0xe9e1d0, 1);
+            g.fillRect(bx + 28, by + 1.5, 13, 6.5);
+            g.lineStyle(1, N.violet, 0.95);
+            for (let i = 0; i < 3; i++) g.lineBetween(bx + 30, by + 3 + i * 2, bx + 39 - (i % 2) * 3, by + 3 + i * 2);
+          }
+          if (state === "used") {
+            // a lens stand, left out where it was used
+            g.fillStyle(N.ink, 1);
+            g.fillCircle(bx + bw - 13, by - 3, 5.5);
+            g.fillStyle(N.violet, 0.75 + Math.sin(time / 300) * 0.15);
+            g.fillCircle(bx + bw - 13, by - 3, 4);
+            g.fillStyle(N.ink, 1);
+            g.fillRect(bx + bw - 14, by + 2, 2, 3);
+          }
         }
         if (state === "lantern") {
           const ly = by - 11;

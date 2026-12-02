@@ -2,11 +2,11 @@
 
 Every feature in the game has a row here. A feature with no row is not finished. Each row answers four questions: what the player does, what they get for it, what is saved and how it was tested.
 
-**Build:** 0.1.2, Proof 1, the mill toy. **Date:** 2026-12-02.
+**Build:** 0.2.0, Proof 1B, the mill: second attempt. **Date:** 2026-12-02.
 
 **Where the tests are**
 
-- **Unit** means `npm test`: 36 tests of the rules with no screen involved.
+- **Unit** means `npm test`: 53 tests of the rules with no screen involved.
 - **Bots** means the curious bot players in `test/bot.test.ts`: 300 random players must all reach the end.
 - **Laptop run** means `test/e2e/playthrough.mjs`: the whole toy played in real Chrome with real key presses and mouse drags.
 - **Phone run** means `test/e2e/phone.mjs`: a Pixel sized touch screen held sideways, no keyboard.
@@ -20,8 +20,10 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🎯 | Target and prompt | Walks near a thing. The nearest one in reach, favouring what they face, gets a marker and a prompt naming the action. | Always clear what the Use button will do. | Nothing. | Laptop run checks the prompt before every action. |
 | 👀 | Look | Presses Look (or Use when looking is all there is). | A line or two about the thing. The words change as the world changes. | Flags, when a look reveals something. | Unit. Laptop run. |
 | 🖐️ | Take | Uses a thing that holds an item. | The item, a notice and often a discovery. | Items and a flag so it cannot be taken twice. | Unit (granted once). Laptop run. Bots. |
-| 💬 | Talk | Uses a person. They say different things as the story moves. Each line shows whole at once and one press of Space, Enter or E moves on. So does a click or a tap anywhere on the screen. The box names the key. | Leads, lessons and character. | Flags. | Unit (people change what they say). Laptop run presses Space through every conversation and fails if any press is swallowed. Extras (every way to press, a click anywhere, a keyboard that only reports characters, a bounced key cannot skip a line). Phone run taps away from the box. |
-| 🔒 | Honest blocks | Tries something they cannot do yet. | A plain line saying what is missing, never silence. | Nothing. | Unit ("says plainly what is missing"). Laptop run (the seized lever, the barred door). |
+| 💬 | Talk | Uses a person. They say different things as the story moves, with several lines for every stage so a second talk is not a repeat. A face sits beside the words. Each line shows whole at once and one press of Space, Enter or E moves on. So does a click or a tap anywhere on the screen. The box names the key. | Leads, lessons and character. | Flags. | Unit (people change what they say). Laptop run presses Space through every conversation and fails if any press is swallowed. Extras (every way to press, a click anywhere, a keyboard that only reports characters, a bounced key cannot skip a line). Phone run taps away from the box. |
+| 🔒 | Honest blocks | Tries something they cannot do yet. | A plain line saying what is missing, never silence. | Nothing. | Unit ("says plainly what is missing"). Laptop run (the seized lever, the barred door, the empty hopper, Hesper naming the broken oven). |
+| 🙋 | Answers in talk | Picks one of three answers when Hesper asks: how you speak to her, what the thrum is called and what the workshop is called. The question stays up until it is answered. | A voice. Hesper quotes your first answer back at the end. | One flag for each answer. | Unit (choices, names). Laptop run (keys). Phone run (taps, all answers on screen). Extras (a click outside or Escape cannot dismiss it. An answer followed by a lesson only counts once the lesson is done). |
+| 🏷️ | Chosen names | Nothing. A name once chosen is used everywhere. | The thrum's name appears in every line about it and on the button that sends it into a gap. The workshop's name is on the sign. | The answer flags. | Unit (names fill in, with a capital at the start of a sentence). Laptop run ("Send Wages in", "Wages goes down the drain", the sign reads Unbound Works). |
 
 ## 2. The Arts
 
@@ -29,19 +31,27 @@ Every feature in the game has a row here. A feature with no row is not finished.
 |---|---|---|---|---|---|
 | 🔧 | Mend (Artifice) | Pulls out cracked parts, turns parts by clicking or tapping them and drags each to where it fits. Also works with keys alone. A wrong try costs nothing and says why. | The thing works again and the world changes: the pump runs, the sluice opens. | Flags for what was mended. Parts used are removed from the Bag. | Unit (5 tests, every puzzle proven solvable). Laptop run by mouse and by keys. Phone run by finger. Extras (wrong try, stepping away). |
 | 🔔 | Tune (Resonance) | Slides a note until two waves sit together and the wobble stops, then holds. Works by dragging, holding arrows, small step buttons or the mouse wheel. On touch the note window is half as wide again, because a fingertip is blunter than a pointer. | The thing rings true: the chime sounds, the mill floor opens. | Flags for what was tuned. | Unit (4 tests). Laptop run by mouse and by keys. Phone run by finger and step buttons. |
-| 🔦 | Reveal (lantern) | Fits the smoked lens to the lantern from the Bag, then uses the lantern on hidden marks. | Hidden writing appears. The last mark ends the toy. | The upgraded lantern and flags for marks read. | Unit (lens fitted from the Bag). Laptop run. |
-| 🃏 | Unlock card | Learns an Art or a new tool function. | A card that answers three questions: what you can do now, where it might work and what comes next. It also lists known places worth a return trip. | The Art and its verbs. | Unit (granted exactly once). Laptop run checks each card. Phone run checks the card fits a small screen. |
-| ✨ | Senses | Nothing. Senses are always on once learned. | Broken workings glint amber. Things with a note ring teal, even through a roof. Lantern marks glow violet. | Nothing extra. Senses follow from what you know. | Unit ("Senses are always on and follow the world"). Screenshots reviewed from all three runs. |
+| 🔦 | Reveal (lantern) | Fits the smoked lens to the lantern at the workbench in the mill, then uses the lantern on hidden marks in three places. | Hidden writing appears: the miller's notice, Hesper's ledger and the deed to the mill. | The upgraded lantern and flags for marks read. | Unit (three answers for each power). Laptop run reads all three. |
+| 🌾 | Grind | Holds Space, the mouse button or a thumb to open the chute and lets go to ease it. Keeps the flow in the marked band while the bag fills. | Flour, ground by you in your own mill. | A flag. The grain becomes flour. | Unit (5 tests, with a proof that a plain player always finishes). Laptop run chokes the stones on purpose and loses nothing. Phone run by thumb. Extras (mouse, stepping away keeps the grain, the easier setting widens the band). |
+| 🎵 | Hum it out | Leaves bread by the gap, steps back and follows the creature's wandering note with the arrows, the slider or the small step buttons. | The thrum walks out of its hole in the world, eats and stays. | A flag and the new verb. | Unit (5 tests, with a proof that a patient player always finishes). Laptop run by keys. Phone run by fingertip with no flinch. Extras (a sudden jump makes it flinch back a little, stepping away leaves the bread). |
+| 🐾 | Send it in | Walks up to a gap that shows green and sends the thrum in. | It runs to the gap, vanishes, rummages and comes back with something: the lens, Hesper's ring or a dead moth. | Flags for each gap. Items. | Unit. Laptop run (all three gaps). Phone run. |
+| 🃏 | Unlock card | Learns an Art, gains a friend or gets a new tool function. | A card that answers three questions: what you can do now, where it might work and what comes next. It also lists known places worth a return trip. The friend card shows the friend. | The Art and its verbs. | Unit (granted exactly once). Laptop run checks all four cards. Phone run checks the cards fit a small screen. |
+| ✨ | Senses | Nothing. Senses are always on once learned. | Broken workings glint amber. Things with a note ring teal, even through a roof. Gaps your friend can enter show green. Lantern marks glow violet. | Nothing extra. Senses follow from what you know. | Unit ("Senses are always on and follow the world"). Screenshots reviewed from all three runs. |
 
 ## 3. The world answering back
 
 | | Feature | What the player does | The reward | What gets saved | How it was tested |
 |---|---|---|---|---|---|
-| 🏚️ | The mill in three layers | Visits the mill before any Art, after Mend and after Tune. | The same place offers something new each time: first a lantern and scrap, then the sluice and the way in, then the stone and the cellar. | Flags. | Laptop run plays all three visits in order. Bots prove any order of trying things still reaches the end. |
+| 🔗 | One chain | Follows what they want next. | Every reward is the key to the next want: a mill, flour, bread, a lesson, a friend, a lens, a deed. No reward is only decoration. | Flags and items. | Unit ("the chain"). Laptop run plays it in order. Bots prove any order of trying things still reaches the end. |
+| 🏚️ | The mill becomes yours | Mends the sluice, grinds, fits the lens at the bench and reads the deed. | The wheel turns, the stones turn, the bench gets used and a sign with the name you chose hangs by the door under a lit lamp. | Flags. | Laptop run. Screenshots reviewed. |
+| 🦝 | The thief | Lifts the lantern off the crate. | A thrum darts out, takes the lens and vanishes into a gap in the wall. Two eyes watch from the gap afterward and follow you. | One flag. | Laptop run checks it is seen and not only described. |
+| 🍞 | Bread | Brings flour to Hesper once her oven shuts and her pump runs. | Two loaves. The oven stays lit and smoking for the rest of the game. One loaf pays Tam, one tempts the thrum. | A flag and items. | Unit. Laptop run. |
+| 🐕 | A friend who follows | Nothing. After it is called out, the thrum follows. | It trots beside your path, runs ahead to any gap it can enter and waits there. | Nothing extra. It follows from one flag, so it is there after a reload. | Laptop run (follows, waits at gaps, still there after a reload, gone in a new game). |
 | 💧 | The mill wakes | Mends the sluice lever. | Water runs down the race, the wheel turns, the door bar drops and a stranger arrives in the yard. | One flag. Everything else follows from it. | Unit (door shut until mended). Laptop run. |
 | 🕳️ | The cellar | Tunes the millstone, then climbs down the hatch. | A second small map in the dark. | Which map you are on. | Laptop run (down and back up). |
 | 🌙 | Dark and light | Carries the lantern indoors and underground. | A pool of light around the player. | Nothing extra. | Screenshots reviewed. |
-| 🏷️ | Names that move aside | Stands in front of a thing. | Its name slides above it instead of sitting on top of the player. | Nothing. | Screenshots reviewed at laptop and phone size. |
+| 🏷️ | Names that move aside | Stands in front of a thing. | Its name slides above it instead of sitting on top of the player. Where things stand side by side, only the one about to be used shows its name. | Nothing. | Screenshots reviewed at laptop and phone size. |
+| 🧍 | People and the player as pixel art | Walks around. | Hesper, Tam and the player are drawn sprites. The player walks in four directions. People turn to look at you when you are close. Everything sorts by where it stands, so you can walk behind and in front of things. | Nothing. | Unit (art exists for every sprite and face the content names). Screenshots reviewed. |
 
 ## 4. Never lost
 
@@ -50,7 +60,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🧭 | Leads | Reads the one line at the top left. | Always one gentle pointer to something worth doing. It moves on by itself. | Nothing extra. | Unit. Laptop run checks the lead at each stage. |
 | 💡 | Hints | Opens the Menu and asks for a hint, then a bigger one, then the answer. | Help in three strengths, only when asked. | How many hints were used (for the play log). | Unit. Laptop run. |
 | 📍 | Worth a return trip | Opens Discoveries. | A list of known places where something now answers to what you know. It never names things you have not seen. | Which things you have seen. | Unit ("the tracker only points at things the player has seen"). Laptop run. |
-| 🔎 | Discoveries | Finds things. | A notice for each, three sizes, 16 in the toy. All of them can be found in one play. | The list, in the order found. | Unit (never handed out twice). Bots (every discovery findable). Laptop run finds all 16. |
+| 🔎 | Discoveries | Finds things. | A notice for each, three sizes, 24 in the toy. All of them can be found in one play. | The list, in the order found. | Unit (never handed out twice). Bots (every discovery findable). Laptop run finds all 24. |
 
 ## 5. Menus and saving
 
@@ -59,12 +69,12 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🎒 | Bag | Opens it with B or the tab. | What you carry, what each thing is and a button when two things can be joined. | Items. | Laptop run. Phone run. |
 | 📖 | Arts | Opens it with K or the tab. | Each Art, its Sense, what you have learned and what is still ahead. Parts not in the toy say so. | Arts and verbs. | Laptop run. Phone run. |
 | ⚙️ | Menu | Opens it with M, Esc or the tab. A click outside any menu closes it. | Hints, play log, volume, the easier setting, save tools and controls. | Volume and the easier setting, kept apart from the save. | Laptop run. Phone run (fits and scrolls). Extras. |
-| 💾 | Saving | Nothing. The game saves by itself half a second after anything changes and when the page is hidden or closed. | Close the tab any time and carry on later. | Everything in the tables above. | Unit (5 tests). Bots (save and load at any point changes nothing). Laptop run reloads the page and continues. |
+| 💾 | Saving | Nothing. The game saves by itself half a second after anything changes and when the page is hidden or closed. | Close the tab any time and carry on later. A save from the first toy is left alone and never opened by this one. | Everything in the tables above. | Unit (5 tests). Bots (save and load at any point changes nothing). Laptop run reloads the page and continues. Extras (the old save is not offered). |
 | 📤 | Copy and load a save | Copies the save as text from the Menu. Pastes one in to load it. | A save can be moved between devices or kept as a backup. A broken save is refused with a reason and nothing is lost. | Not applicable. | Extras (copy, start over, bad paste, good paste). |
 | 🔁 | Start over | Chooses it in the Menu and confirms. On the title screen, New game asks twice when a save exists. | A clean new game. No way to wipe a save with one slip. | The old save is replaced. | Laptop run (both routes). Extras. |
 | ⛶ | Full screen | Presses "Full screen on or off" in the Menu. On a phone it happens by itself on the first tap. | More room. On a phone the screen also holds sideways when the browser allows it. | Nothing. | Phone run (full screen after the first tap). Extras (the button never breaks play, allowed or not). |
-| 🪶 | Easier hands on work | Ticks it in the Menu. | Parts turn themselves the right way and snap from further away. Notes are easier to hold. | The setting. | Unit (assist proofs). Extras (parts dropped nearby and unturned still seat). |
-| 📝 | Play log and end card | Finishes the toy, answers five quick questions and presses Copy. | Text to paste to Claude: answers, minutes played, hints used and how fast they ran back to the mill after each Art. | The log, inside the save. | Unit (run back timing). Laptop run reads the copied text. Phone run (card fits and scrolls by finger). |
+| 🪶 | Easier hands on work | Ticks it in the Menu. | Parts turn themselves the right way and snap from further away. Notes are easier to hold. The good band for grinding is wider and the thrum is easier to please. | The setting. | Unit (assist proofs). Extras (parts dropped nearby and unturned still seat, the grinding band is wider). |
+| 📝 | Play log and end card | Finishes the toy, answers six quick questions and presses Copy. | Text to paste to Claude: answers, minutes played, hints used, how soon each new power was first used and on how many things, how long each hands on screen took and which answers were picked in talk. | The log, inside the save. | Unit (first use of each power). Laptop run reads the copied text line by line. Phone run (card fits and scrolls by finger). |
 
 ## 6. Devices
 
@@ -72,8 +82,8 @@ Every feature in the game has a row here. A feature with no row is not finished.
 |---|---|---|---|---|---|
 | ⌨️ | Keyboard and mouse | Plays with keys. Uses the mouse for menus and hands on work. | Everything is reachable both ways. | Nothing. | Laptop run. Extras (Space after a mouse click does one thing only). |
 | 📱 | Touch | Thumb stick on the left, Use and Look buttons on the right, taps for everything else. | The whole toy plays on a phone held sideways. Held upright, it asks to be turned. | Nothing. | Phone run. |
-| 🎮 | Gamepad | Stick and buttons. | Walks, uses, opens and closes menus. | Nothing. | Extras, with a simulated gamepad only. No real gamepad has been tried. |
-| 🔊 | Sound | Hears soft tones for actions, a hum from things with a note and a rumble once the mill runs. | Feedback for every action. Tune can be done by ear. | Volume. | Extras renders every sound through the game's own code and measures it: all can be heard, none clip, the big moment is louder than a menu tick. Nobody has listened to it yet. |
+| 🎮 | Gamepad | Stick and buttons. | Walks, uses, opens and closes menus. | Nothing. | Extras, with a simulated gamepad only. No real gamepad has been tried. The help line on the grinding screen names the keyboard, not the gamepad. |
+| 🔊 | Sound | Hears soft tones for actions, a hum from things with a note, a rumble once the mill runs, the stones while grinding, the thrum's note and its small claws. | Feedback for every action. Tune and humming can be done by ear. | Volume. | Extras renders every sound through the game's own code and measures it: all can be heard, none clip, the big moment is louder than a menu tick. Nobody has listened to it yet. |
 | 🖥️ | Any window size | Resizes the window or turns the phone. | The picture keeps its shape and fills the window one way. | Nothing. | Extras (four sizes). |
 
 ## Not in the toy
@@ -82,8 +92,9 @@ These are planned and deliberately absent. The master plan says when each arrive
 
 | | Missing | Why it is missing | When |
 |---|---|---|---|
-| 🎨 | Real art | The style has not passed its test yet. | Proof 2, then M0 |
-| 🎵 | Music and recorded sound | No sound source has been tested. | Before M1 |
-| ⚔️ | Combat, creatures, professions, crafting, the other ten Arts | The toy asks one question only. | M0 onward |
+| 🎨 | Art for the world | The people, the player and the thrum are pixel art now. The ground, buildings and things are still plain shapes. The style has not passed its test yet. | Proof 2, then M0 |
+| 🎵 | Music and recorded sound | No sound source has been tested. The toy has no music and no background sound, which is a known reason it can feel cold. | Before M1 |
+| 🫁 | People who breathe and gesture | The generated idle animation came out a different size from the standing pose, so it was left out. People bob a little instead. | With the art test |
+| ⚔️ | Combat, wild creatures, professions, crafting, the other ten Arts | The toy asks one question only. | M0 onward |
 | 🗺️ | A world map and travel | One place does not need one. | M0 |
 | 🌍 | Other languages | The words are ready for it. No translation exists. | Later |

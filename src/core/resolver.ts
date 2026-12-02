@@ -34,6 +34,11 @@ export function actionsFor(o: ObjectDef, s: GameState, pack: Pack): Action[] {
   return out.sort((a, b) => b.rule.priority - a.rule.priority);
 }
 
+/** The companion walking with the player right now, if any. */
+export function companionOf(s: GameState, pack: Pack) {
+  return pack.companions.find((c) => allHold(s, c.when)) ?? null;
+}
+
 /** Which of the player's Senses pick this object out right now. Senses are always on. */
 export function sensesOn(o: ObjectDef, s: GameState, pack: Pack): SenseDef[] {
   if (!isVisible(o, s)) return [];
@@ -62,6 +67,7 @@ export function beginAction(s: GameState, pack: Pack, action: Action): Outcome {
     logEvent(s, "blocked", action.objId);
     return { kind: "blocked", key: afford.requires.missingKey };
   }
+  if (rule.verb) logEvent(s, "verb", `${rule.verb} ${action.objId}`);
   if (rule.kind === "puzzle") {
     if (!afford.puzzle) throw new Error(`Object ${action.objId} tag ${afford.tag} needs a puzzle`);
     logEvent(s, "puzzle_start", afford.puzzle);
@@ -95,6 +101,15 @@ export function pickDialogueNode(s: GameState, pack: Pack, dialogueId: string) {
   const node = d.nodes.find((n) => allHold(s, n.when));
   if (!node) throw new Error(`Dialogue ${dialogueId} has nothing to say in this state`);
   return { dialogue: d, node };
+}
+
+/** The player picked an answer. Returns what the speaker says back and what changed. */
+export function finishDialogueChoice(s: GameState, pack: Pack, dialogueId: string, nodeId: string, index: number): { lines: string[]; events: GameEvent[] } {
+  const node = pack.dialogues.get(dialogueId)?.nodes.find((n) => n.id === nodeId);
+  const option = node?.choice?.options[index];
+  if (!option) throw new Error(`Unknown choice ${dialogueId}/${nodeId}/${index}`);
+  logEvent(s, "choice", `${nodeId} ${index + 1}`);
+  return { lines: option.lines ?? [], events: applyEffects(s, pack, option.effects) };
 }
 
 export function finishDialogueNode(s: GameState, pack: Pack, dialogueId: string, nodeId: string): GameEvent[] {

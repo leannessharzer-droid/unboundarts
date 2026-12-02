@@ -9,6 +9,10 @@
 //  5. A gamepad walks and presses.
 //  6. Sound really comes out, and never loud enough to clip.
 //  7. Resizing the window in the middle of play keeps everything on screen.
+//  8. A save from the first toy is never opened by this one.
+//  9. Grind: stepping away keeps the grain, the mouse works, the easier setting widens the band.
+// 10. Call: a lurch makes it flinch and costs a little, never everything. Stepping away leaves the bread where it is.
+// 11. A question followed by hands on work is only answered once the work is done.
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/extras.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -48,9 +52,16 @@ process.on("unhandledRejection", (e) => { throw e; });
 
 await page.goto(URL_);
 await page.waitForFunction(() => !!window.__toy && !!document.querySelector(".card.title"), null, { timeout: 20000 });
+console.log("8. a save from the first toy is never opened by this one");
+await page.evaluate(() => localStorage.setItem("unboundarts.toy.save", JSON.stringify({ format: "unboundarts-save", version: 1, flags: ["mill.mark.read"], ended: true })));
+await page.reload();
+await page.waitForFunction(() => !!window.__toy && !!document.querySelector(".card.title"), null, { timeout: 20000 });
 await sleep(300);
+assert.ok(!(await page.isVisible('button:text-is("Continue")')), "the old save is not offered");
+assert.ok(await page.evaluate(() => localStorage.getItem("unboundarts.toy.save") !== null), "and it is left alone, not wiped");
 await page.keyboard.press("Enter");
 await sleep(600);
+assert.deepEqual((await st()).flags, ["seen.yard"], "a clean start");
 console.log("0. one press moves a line of dialogue on, every time, whichever way it is pressed");
 await skip(() => { const s = window.__toy.session.state; s.x = 12.5 * 32; s.y = 22.6 * 32; s.facing = 2; });
 assert.match((await ui()).prompt, /^Space\s*Talk/, "the prompt names the Space key");
@@ -65,6 +76,17 @@ const pressers = {
 };
 const linesSeen = [];
 for (const [name, press] of Object.entries(pressers)) {
+  if (await page.isVisible(".card.ask")) {
+    // her question: a click outside it, or Escape, must not make it go away. An answer does.
+    await sleep(300);
+    await page.mouse.click(60, 200);
+    await page.keyboard.press("Escape");
+    await sleep(300);
+    assert.ok(await page.isVisible(".card.ask"), "a question waits for an answer");
+    await page.locator(".card.ask .opt").nth(2).click();
+    await sleep(350);
+    assert.ok((await st()).flags.includes("voice.greedy"), "the answer clicked is the answer kept");
+  }
   if (!(await ui()).say) { await page.keyboard.press("Space"); await sleep(350); } // talk to her again for more lines
   const line = (await ui()).say;
   assert.ok(line.length > 10, "a line is on screen");
@@ -286,7 +308,108 @@ await page.keyboard.press("Escape");
 await sleep(300);
 assert.equal((await ui()).puzzle, false);
 
+console.log("9. Grind: stepping away keeps the grain, the mouse works, the easier setting widens the band");
+const work = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);
+await skip(() => {
+  const { session, world } = window.__toy, s = session.state;
+  for (const f of ["seen.mill_inside", "mill.grain.taken", "mill.sluice.mended"]) s.flags.add(f);
+  s.items.set("item.grain", 1);
+  s.caps.delete("cap.tune"); // in a real game the grain is ground long before anyone teaches Tune
+  s.x = 9.5 * 32; s.y = 7.0 * 32; s.facing = 1;
+  world.rebuild(); session.refreshHud();
+});
+await sleep(700);
+assert.match((await ui()).prompt, /Grind.*Millstone/);
+await page.keyboard.press("Space");
+await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+await sleep(300);
+const wideBand = (await work()).band; // the easier setting is still on from before
+{
+  const c = await toClient([320, 200]);
+  await page.mouse.move(c[0], c[1]);
+  await page.mouse.down();
+  await sleep(500);
+  const held = await work();
+  await page.mouse.up();
+  assert.ok(held.flow > 0.25, `holding the mouse down opens the chute (flow ${held.flow.toFixed(2)})`);
+  await sleep(700);
+  assert.ok((await work()).flow < held.flow, "letting go eases it");
+}
+await page.screenshot({ path: `${out}x05_grind.png` });
+await page.keyboard.press("Escape");
+await sleep(300);
+u = await ui();
+assert.equal(u.puzzle, false);
+let g = await st();
+assert.ok(g.items["item.grain"] === 1 && !g.items["item.flour"], "stepping away from the stones keeps the grain");
+await page.evaluate(() => window.__toy.session.setAssist(false));
+await page.keyboard.press("Space");
+await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+await sleep(300);
+const plain = await work();
+assert.equal(plain.filled, 0, "and the bag starts empty again");
+assert.ok(wideBand[1] - wideBand[0] > (plain.band[1] - plain.band[0]) * 1.3, "the easier setting makes the good band wider");
+await page.keyboard.press("Escape");
+await sleep(300);
+
+console.log("10. Call: a lurch makes it flinch, stepping away leaves the bread");
+await skip(async () => {
+  const { session, world } = window.__toy, s = session.state;
+  for (const f of ["mill.stone.tuned", "seen.cellar", "cellar.bread.left"]) s.flags.add(f);
+  s.caps.add("cap.tune");
+  await world.changeZone("alderreach.mill_cellar", "ladder");
+  s.x = 8.5 * 32; s.y = 4.9 * 32; s.facing = 2;
+  session.refreshHud();
+});
+await sleep(700);
+assert.match((await ui()).prompt, /Hum to it/);
+await page.keyboard.press("Space");
+await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+await sleep(400);
+{
+  // the mouse wheel moves the hum a little
+  const c0 = await work();
+  const mid = await toClient([320, 150]);
+  await page.mouse.move(mid[0], mid[1]);
+  await page.mouse.wheel(0, -100);
+  await sleep(120);
+  assert.ok((await work()).freq > c0.freq, "rolling the wheel up raises the hum");
+  // follow it with the keys until it is well out of its hole
+  let dir = 0;
+  const setDir = async (d) => { if (d === dir) return; if (dir === 1) await page.keyboard.up("ArrowRight"); if (dir === -1) await page.keyboard.up("ArrowLeft"); dir = d; if (d === 1) await page.keyboard.down("ArrowRight"); if (d === -1) await page.keyboard.down("ArrowLeft"); };
+  for (let guard = 0; guard < 1500; guard++) {
+    const c = await work();
+    if (c.progress > 0.4) break;
+    const gap = c.wantedX - c.trackX;
+    await setDir(gap > 6 ? 1 : gap < -6 ? -1 : 0);
+    await sleep(30);
+  }
+  await setDir(0);
+  const before = await work();
+  assert.equal(before.flinches, 0, "followed gently, it never flinches");
+  // now lurch: grab the slider and throw it
+  const a = await toClient([before.trackX, 298]), b = await toClient([before.trackX + 170, 298]);
+  await page.mouse.move(a[0], a[1]);
+  await page.mouse.down();
+  await page.mouse.move(b[0], b[1], { steps: 2 });
+  await sleep(450);
+  await page.mouse.up();
+  const afterLurch = await work();
+  assert.equal(afterLurch.flinches, 1, "a sudden jump in the hum makes it flinch");
+  assert.ok(afterLurch.progress < before.progress - 0.04 && afterLurch.progress > 0, `it backs off a little, not all the way (${before.progress.toFixed(2)} to ${afterLurch.progress.toFixed(2)})`);
+  assert.match((await ui()).status, /flinched|backing away/i);
+  await page.screenshot({ path: `${out}x06_call_flinch.png` });
+}
+await page.keyboard.press("Escape");
+await sleep(400);
+g = await st();
+assert.ok(g.flags.includes("cellar.bread.left") && !g.flags.includes("thrum.friend"), "stepping away leaves the bread, and the thrum, where they were");
+assert.match((await ui()).prompt, /Hum to it/, "and it can be called again");
+assert.equal(await page.evaluate(() => window.__toy.session.stage.call), null, "nothing is left half called in the world");
+
 console.log("5. a gamepad walks and presses");
+await skip(async () => { const { session, world } = window.__toy; await world.changeZone("alderreach.mill_road", "start"); session.refreshHud(); });
+await sleep(400);
 await page.evaluate(() => {
   const pad = { connected: true, axes: [0, 0, 0, 0], buttons: Array.from({ length: 16 }, () => ({ pressed: false, value: 0 })) };
   window.__pad = pad;
@@ -332,7 +455,9 @@ const levels = await page.evaluate(async () => {
     return { peak, rms: Math.sqrt(sum / data.length) };
   };
   const res = { silence: await render(0.5, () => {}) };
-  for (const name of ["tick", "page", "turn", "take", "snap", "wrong", "pull", "step_away", "mended", "locked", "discovery", "unlock", "open"]) res[name] = await render(2, (s) => s.play(name));
+  for (const name of ["tick", "page", "turn", "take", "snap", "wrong", "pull", "step_away", "mended", "locked", "discovery", "unlock", "open", "skitter", "chirp"]) res[name] = await render(2, (s) => s.play(name));
+  res.grind_rumble = await render(1, (s) => s.tone(70, 0.035, "sawtooth"));
+  res.call_tones = await render(1, (s) => { s.tone(392, 0.04, "sine"); s.tone(380, 0.045, "triangle"); });
   res.tune_tones = await render(1, (s) => { s.tone(440, 0.05, "triangle"); s.tone(452, 0.04, "sine"); });
   res.hums = await render(1.5, (s) => s.setHums([{ id: "a", freq: 196, gain: 0.05, off: true }, { id: "b", freq: 147, gain: 0.04, off: false }]));
   res.mill = await render(2, (s) => s.setMill(1));
@@ -395,6 +520,46 @@ for (const [w, h] of [[1920, 1080], [1024, 600], [1536, 730], [800, 800]]) {
   assert.ok(Math.abs(fit.w - w) < 1 || Math.abs(fit.h - h) < 1, "and fills the window one way");
   await page.screenshot({ path: `${out}x04_size_${w}x${h}.png` });
 }
+
+console.log("11. a question followed by hands on work is only answered once the work is done");
+await page.setViewportSize({ width: 1366, height: 768 });
+await sleep(300);
+await skip(() => {
+  const { session } = window.__toy;
+  session.reset();
+  const s = session.state;
+  s.items.set("item.lantern_damaged", 1); s.flags.add("mill.lantern.taken"); s.flags.add("seen.mill");
+  s.x = 12.5 * 32; s.y = 22.6 * 32; s.facing = 2;
+  session.refreshHud();
+});
+await sleep(400);
+assert.match((await ui()).prompt, /Talk/);
+await page.keyboard.press("Space");
+await sleep(350);
+await advance();
+await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.ask"), null, { timeout: 5000 });
+await sleep(350);
+await page.locator(".card.ask .opt").nth(0).click();
+await sleep(350);
+await advance();
+await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+await sleep(300);
+await page.keyboard.press("Escape"); // walk away from her lesson half way through
+await sleep(400);
+let half = await st();
+assert.ok(!half.flags.some((f) => f.startsWith("voice.")) && !half.flags.includes("q.fetch.started") && half.items["item.lantern_damaged"] === 1, "nothing is half decided: " + half.flags.join(","));
+await page.keyboard.press("Space");
+await sleep(350);
+await advance();
+await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.ask"), null, { timeout: 5000 });
+assert.ok(true, "she asks again");
+await sleep(350);
+await page.locator(".card.ask .opt").nth(1).click();
+await sleep(350);
+await advance();
+await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+await page.keyboard.press("Escape");
+await sleep(300);
 
 console.log("errors:", errors);
 assert.deepEqual(errors, []);

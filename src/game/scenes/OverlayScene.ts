@@ -1,14 +1,17 @@
-// The hands on interactions, drawn over the world: Mend and Tune.
+// The hands on interactions, drawn over the world: Mend, Tune, Grind and Call.
 // The rules of each live in src/core/puzzles. This file is only the hands and the eyes.
 import Phaser from "phaser";
-import type { MendPuzzle, TunePuzzle } from "../../core/schema";
+import { tileWalkable } from "../../core/grid";
+import type { CallPuzzle, GrindPuzzle, MendPuzzle, TunePuzzle } from "../../core/schema";
+import { callClose, callOff, nudgeHum, setHum, startCall, stepCall, wantedNote, type CallState } from "../../core/puzzles/call";
+import { grindBand, inBand, startGrind, stepGrind, type GrindState } from "../../core/puzzles/grind";
 import { clearSlot, mendDone, rotatePart, startMend, tryPlace, type MendState } from "../../core/puzzles/mend";
 import { freqAt, inTune, nudge, offBy, posOf, setFreq, startTune, stepTune, type TuneState } from "../../core/puzzles/tune";
-import { logEvent } from "../../core/state";
+import { logEvent, TILE } from "../../core/state";
 import type { ToneHandle } from "../audio";
 import type { Btn } from "../input";
 import { N } from "../palette";
-import type { PuzzleRunner, Session } from "../session";
+import type { CallStage, PuzzleRunner, Session } from "../session";
 import { drawShape } from "../shapes";
 
 type G = Phaser.GameObjects.Graphics;
@@ -539,6 +542,372 @@ class TuneView implements View {
   }
 }
 
+// ====================================================================== Grind
+// Hold to open the chute, let go to ease it. The stones, the grain and the bag show the same thing the gauge does.
+class GrindView implements View {
+  private st: GrindState = startGrind();
+  private pointerHeld = false;
+  private armed: boolean; // the press that started the work must be let go before it can open the chute
+  private clock = 0;
+  private spin = 0;
+  private doneAt: number | null = null;
+  private rumble: ToneHandle;
+
+  constructor(private def: GrindPuzzle, private session: Session, private finish: (ok: boolean) => void) {
+    this.armed = !session.input.held("use");
+    this.rumble = session.sound.tone(48, 0, "sawtooth");
+  }
+
+  private get widen(): number {
+    return this.session.prefs.assist ? 1.5 : 1;
+  }
+
+  /** Is the chute being held open right now. */
+  get holding(): boolean {
+    return this.doneAt === null && ((this.armed && this.session.input.held("use")) || this.pointerHeld);
+  }
+
+  /** For the automated playthroughs: how the work stands. */
+  get progress(): { flow: number; filled: number; band: [number, number]; stalled: boolean; chokes: number } {
+    return { flow: this.st.flow, filled: this.st.filled, band: grindBand(this.def, this.widen), stalled: this.st.stalledMs > 0, chokes: this.st.chokes };
+  }
+
+  down(): void {
+    this.pointerHeld = true;
+  }
+  move(): void {}
+  up(): void {
+    this.pointerHeld = false;
+  }
+  wheel(): void {}
+
+  handle(btn: Btn): void {
+    if (btn === "cancel") this.finish(false);
+  }
+
+  update(dt: number): void {
+    this.clock += dt;
+    const { session, st, def } = this;
+    if (!this.armed && !session.input.held("use")) this.armed = true;
+    if (this.doneAt !== null) {
+      if (this.clock - this.doneAt > 1100) {
+        this.doneAt = null;
+        logEvent(session.state, "grind", `chokes ${st.chokes}`);
+        this.finish(true);
+      }
+      return;
+    }
+    const ev = stepGrind(st, def, dt, this.holding, this.widen);
+    const stalled = st.stalledMs > 0;
+    this.spin += dt * 0.004 * (stalled ? 0 : 0.3 + st.flow * 1.4);
+    this.rumble.set(46 + st.flow * 36, stalled ? 0 : 0.01 + st.flow * 0.03);
+    const say = (key: string, tone: "plain" | "good" | "warn") => session.ui.puzzleStatus(session.t(key), tone);
+    if (ev === "choked") session.sound.play("wrong");
+    if (ev === "done") {
+      this.doneAt = this.clock;
+      session.sound.play("mended");
+      this.rumble.set(46, 0.008);
+      say("ui.grind.done", "good");
+      return;
+    }
+    const [lo] = grindBand(def, this.widen);
+    if (stalled) say("ui.grind.choked", "warn");
+    else if (inBand(st, def, this.widen)) say("ui.grind.good", "good");
+    else if (st.flow < lo) say("ui.grind.thin", "plain");
+    else say("ui.grind.much", "warn");
+  }
+
+  draw(g: G, time: number): void {
+    const { st, def } = this;
+    backdrop(g, 150, 46, 340, 252);
+    const stalled = st.stalledMs > 0;
+    const done = this.doneAt !== null;
+    const good = !stalled && inBand(st, def, this.widen);
+    const [lo, hi] = grindBand(def, this.widen);
+    const shake = stalled ? Math.sin(time / 28) * 1.6 : 0;
+    const cx = 300;
+
+    // ---- the gauge: how open the chute is, with the good band marked
+    const gx = 180, gy = 72, gh = 200, gw = 18;
+    const yOf = (v: number) => gy + gh - v * gh;
+    g.fillStyle(N.ink, 1);
+    g.fillRoundedRect(gx - 2, gy - 2, gw + 4, gh + 4, 5);
+    g.fillStyle(0x1a1613, 1);
+    g.fillRoundedRect(gx, gy, gw, gh, 4);
+    g.fillStyle(N.moss, good ? 0.55 : 0.3);
+    g.fillRect(gx, yOf(hi), gw, yOf(lo) - yOf(hi));
+    g.lineStyle(1.5, N.moss, 0.95);
+    g.lineBetween(gx - 4, yOf(hi), gx + gw + 4, yOf(hi));
+    g.lineBetween(gx - 4, yOf(lo), gx + gw + 4, yOf(lo));
+    const ny = yOf(st.flow);
+    g.fillStyle(stalled ? N.warn : good ? N.bone : N.amber, 1);
+    g.fillRect(gx - 3, ny - 2, gw + 6, 4);
+    g.fillTriangle(gx + gw + 5, ny, gx + gw + 13, ny - 6, gx + gw + 13, ny + 6);
+    // the stones complain before they choke
+    g.fillStyle(0x1a1613, 1);
+    g.fillRect(gx + gw + 18, gy, 5, gh);
+    g.fillStyle(N.warn, 0.95);
+    g.fillRect(gx + gw + 18, gy + gh - st.choke * gh, 5, st.choke * gh);
+
+    // ---- the hopper, with the grain going down as the bag fills
+    const left = 1 - st.filled;
+    g.fillStyle(N.ink, 1);
+    g.beginPath();
+    g.moveTo(cx - 46, 62); g.lineTo(cx + 46, 62); g.lineTo(cx + 14, 114); g.lineTo(cx - 14, 114);
+    g.closePath();
+    g.fillPath();
+    g.fillStyle(N.woodDark, 1);
+    g.beginPath();
+    g.moveTo(cx - 42, 65); g.lineTo(cx + 42, 65); g.lineTo(cx + 12, 111); g.lineTo(cx - 12, 111);
+    g.closePath();
+    g.fillPath();
+    if (left > 0.02) {
+      const top = 111 - 44 * left, half = 12 + (30 * (111 - top)) / 46;
+      g.fillStyle(0xd9b45a, 1);
+      g.beginPath();
+      g.moveTo(cx - half, top); g.lineTo(cx + half, top); g.lineTo(cx + 12, 111); g.lineTo(cx - 12, 111);
+      g.closePath();
+      g.fillPath();
+    }
+    // the gate: wider as the chute opens
+    const open = 2 + st.flow * 18;
+    g.fillStyle(N.ink, 1);
+    g.fillRect(cx - 16, 113, 32, 6);
+    g.fillStyle(0xd9b45a, st.flow > 0.02 ? 1 : 0);
+    g.fillRect(cx - open / 2, 114, open, 4);
+    // grain falling to the stones
+    const grains = Math.round(st.flow * 16);
+    g.fillStyle(0xe6c670, 1);
+    for (let i = 0; i < grains; i++) {
+      const u = ((this.clock * 0.0031 + i * 0.137) % 1);
+      g.fillRect(cx + Math.sin(i * 7.3) * open * 0.45 - 1, 119 + u * 44, 2, 3);
+    }
+
+    // ---- the stones
+    const sy = 172;
+    g.fillStyle(0x000000, 0.3);
+    g.fillEllipse(cx, sy + 30, 150, 16);
+    g.fillStyle(N.ink, 1);
+    g.fillEllipse(cx + shake, sy + 18, 142, 34);
+    g.fillStyle(N.stoneDark, 1);
+    g.fillEllipse(cx + shake, sy + 16, 138, 30);
+    g.fillStyle(N.ink, 1);
+    g.fillEllipse(cx + shake, sy + 2, 130, 30);
+    g.fillRect(cx - 65 + shake, sy - 10, 130, 12);
+    g.fillEllipse(cx + shake, sy - 10, 130, 30);
+    g.fillStyle(stalled ? mix(N.stone, N.warn, 0.45) : N.stoneDark, 1);
+    g.fillRect(cx - 63 + shake, sy - 10, 126, 12);
+    g.fillEllipse(cx + shake, sy + 2, 126, 27);
+    g.fillStyle(stalled ? mix(N.stone, N.warn, 0.3) : N.stone, 1);
+    g.fillEllipse(cx + shake, sy - 10, 126, 27);
+    // marks on the runner stone show it turning
+    g.lineStyle(1.6, N.stoneDark, 1);
+    for (let k = 0; k < 8; k++) {
+      const a = this.spin + (k / 8) * Math.PI * 2;
+      g.lineBetween(cx + shake + Math.cos(a) * 14, sy - 10 + Math.sin(a) * 3, cx + shake + Math.cos(a) * 58, sy - 10 + Math.sin(a) * 12);
+    }
+    g.fillStyle(N.ink, 1);
+    g.fillEllipse(cx + shake, sy - 10, 16, 5);
+
+    // ---- flour down the spout and into the bag
+    const bx = 398, by = 226, bw = 52, bh = 54;
+    g.fillStyle(N.ink, 1);
+    g.fillRect(cx + 60, sy + 12, 44, 7);
+    g.fillStyle(N.woodDark, 1);
+    g.fillRect(cx + 62, sy + 13, 44, 4);
+    if (!stalled && st.flow > 0.03 && !done) {
+      g.fillStyle(0xf3ecd8, good ? 0.95 : 0.5);
+      const n = good ? 9 : 3;
+      for (let i = 0; i < n; i++) {
+        const u = (this.clock * 0.0027 + i / n) % 1;
+        g.fillRect(bx + bw / 2 - 3 + Math.sin(i * 5.1) * 3, sy + 18 + u * (by - sy - 14), 2, 3);
+      }
+    }
+    g.fillStyle(N.ink, 1);
+    g.fillRoundedRect(bx - 2, by - 2, bw + 4, bh + 4, 7);
+    g.fillStyle(N.clothDark, 1);
+    g.fillRoundedRect(bx, by, bw, bh, 6);
+    const fh = (bh - 6) * st.filled;
+    g.fillStyle(0xf3ecd8, 1);
+    g.fillRoundedRect(bx + 3, by + bh - 3 - fh, bw - 6, fh, Math.min(4, fh / 2));
+    g.lineStyle(1.5, N.cloth, 0.9);
+    g.strokeRoundedRect(bx, by, bw, bh, 6);
+    if (done) {
+      const u = (this.clock - this.doneAt!) / 1100;
+      g.lineStyle(3, N.amber, 1 - u);
+      g.strokeRoundedRect(bx - 6 - u * 10, by - 6 - u * 10, bw + 12 + u * 20, bh + 12 + u * 20, 9);
+    }
+  }
+
+  close(): void {
+    this.rumble.stop();
+  }
+}
+
+// ====================================================================== Call
+// Coaxing a living thing out with a note. The creature itself is drawn by the world scene, in the world.
+// This view is only the player's voice: a slider, its note wandering along it and how far it has come.
+class CallView implements View {
+  private st: CallState;
+  private stage: CallStage;
+  private mine: ToneHandle;
+  private theirs: ToneHandle;
+  private dragging = false;
+  private clock = 0;
+  private heldFor = 0;
+  private doneAt: number | null = null;
+  private readonly track = { x: 120, y: 298, w: 400 };
+
+  constructor(private def: CallPuzzle, private session: Session, private finish: (ok: boolean) => void) {
+    this.st = startCall(def);
+    this.stage = { sprite: def.sprite, from: def.from, to: def.to, progress: 0, close: false, sinceFlinch: Infinity, done: false };
+    session.stage.call = this.stage;
+    this.theirs = session.sound.tone(def.note, 0.04, "sine");
+    this.mine = session.sound.tone(this.st.freq, 0.045, "triangle");
+    // Step back from the offering and face it, so the creature has room to come out and the player can watch.
+    const s = session.state, zone = session.pack.zones.get(s.zone)!;
+    const back = 1.6;
+    if (tileWalkable(zone, s, Math.floor(def.to[0]), Math.floor(def.to[1] + back))) {
+      s.x = def.to[0] * TILE;
+      s.y = (def.to[1] + back) * TILE;
+    }
+    s.facing = def.to[1] >= def.from[1] ? 2 : 0;
+  }
+
+  private get widen(): number {
+    return (this.session.prefs.assist ? 1.6 : 1) * (this.session.input.device === "touch" ? 1.4 : 1);
+  }
+
+  /** For the automated playthroughs: where the hum is, where it should be and how far the creature has come. */
+  get progress(): { freq: number; wanted: number; progress: number; flinches: number; trackX: number; wantedX: number } {
+    return { freq: this.st.freq, wanted: wantedNote(this.def, this.st.t), progress: this.st.progress, flinches: this.st.flinches, trackX: this.xOf(this.st.freq), wantedX: this.xOf(wantedNote(this.def, this.st.t)) };
+  }
+
+  private xOf(freq: number): number {
+    return this.track.x + (Math.log2(freq / this.def.low) / Math.log2(this.def.high / this.def.low)) * this.track.w;
+  }
+
+  private setFromX(x: number): void {
+    const u = Math.min(1, Math.max(0, (x - this.track.x) / this.track.w));
+    setHum(this.st, this.def, this.def.low * Math.pow(this.def.high / this.def.low, u));
+  }
+
+  nudgeBy(dir: number): void {
+    if (this.doneAt === null) nudgeHum(this.st, this.def, dir * (this.session.input.fine ? 5 : 14));
+  }
+
+  down(p: Pt): void {
+    if (this.doneAt !== null) return;
+    if (p.y > this.track.y - 32 && p.y < this.track.y + 30 && p.x > this.track.x - 24 && p.x < this.track.x + this.track.w + 24) {
+      this.dragging = true;
+      this.setFromX(p.x);
+    }
+  }
+  move(p: Pt): void {
+    if (this.dragging && this.doneAt === null) this.setFromX(p.x);
+  }
+  up(): void {
+    this.dragging = false;
+  }
+  wheel(dir: number): void {
+    if (this.doneAt === null) nudgeHum(this.st, this.def, dir > 0 ? -20 : 20);
+  }
+
+  handle(btn: Btn): void {
+    if (btn === "cancel") this.finish(false);
+    else if (btn === "left") this.nudgeBy(-1);
+    else if (btn === "right") this.nudgeBy(1);
+  }
+
+  update(dt: number): void {
+    this.clock += dt;
+    const { session, def, st, stage } = this;
+    stage.sinceFlinch += dt;
+    if (this.doneAt !== null) {
+      if (this.clock - this.doneAt > 2100) {
+        this.doneAt = null;
+        logEvent(session.state, "call", `flinches ${st.flinches}`);
+        this.finish(true);
+      }
+      return;
+    }
+    // Holding left or right slides the hum at a steady walking pace: quick enough to follow, too slow to startle.
+    const dir = (session.input.held("right") ? 1 : 0) - (session.input.held("left") ? 1 : 0);
+    if (dir) {
+      this.heldFor += dt;
+      if (this.heldFor > 160) nudgeHum(st, def, dir * (session.input.fine ? 60 : 240) * (dt / 1000));
+    } else this.heldFor = 0;
+
+    const ev = stepCall(st, def, dt, this.widen);
+    const close = callClose(st, def, this.widen);
+    stage.progress = st.progress;
+    stage.close = close;
+    this.mine.set(st.freq);
+    this.theirs.set(wantedNote(def, st.t));
+    const say = (key: string, tone: "plain" | "good" | "warn") => session.ui.puzzleStatus(session.t(key), tone);
+    if (ev === "flinch") {
+      stage.sinceFlinch = 0;
+      session.sound.play("wrong");
+    }
+    if (ev === "done") {
+      this.doneAt = this.clock;
+      stage.done = true;
+      stage.progress = 1;
+      session.sound.play("locked");
+      session.sound.play("mended");
+      this.mine.set(wantedNote(def, st.t));
+      say("ui.call.done", "good");
+      return;
+    }
+    if (stage.sinceFlinch < 900) say("ui.call.flinch", "warn");
+    else if (close) say("ui.call.close", "good");
+    else if (Math.abs(callOff(st, def)) <= def.toleranceCents * this.widen * 2.5) say("ui.call.warm", "plain");
+    else say("ui.call.far", "warn");
+  }
+
+  draw(g: G): void {
+    const { def, st, track } = this;
+    const done = this.doneAt !== null;
+    const close = done || callClose(st, def, this.widen);
+    g.fillStyle(N.ink, 0.92);
+    g.fillRoundedRect(track.x - 22, track.y - 34, track.w + 44, 60, 10);
+    g.fillStyle(0x2b2521, 0.96);
+    g.fillRoundedRect(track.x - 20, track.y - 32, track.w + 40, 56, 8);
+    // how far it has come
+    g.fillStyle(0x1a1613, 1);
+    g.fillRoundedRect(track.x, track.y - 24, track.w, 6, 3);
+    g.fillStyle(N.teal, 1);
+    if (st.progress > 0.01) g.fillRoundedRect(track.x, track.y - 24, track.w * Math.min(1, st.progress), 6, 3);
+    // the slider
+    g.fillStyle(N.ink, 1);
+    g.fillRoundedRect(track.x - 4, track.y - 5, track.w + 8, 10, 5);
+    g.fillStyle(0x4a4037, 1);
+    g.fillRoundedRect(track.x, track.y - 2, track.w, 4, 2);
+    // its note: a soft band the width of "close enough", wandering
+    const wanted = wantedNote(def, st.t);
+    const wx = this.xOf(wanted);
+    const half = this.xOf(wanted * Math.pow(2, (def.toleranceCents * this.widen) / 1200)) - wx;
+    g.fillStyle(N.teal, close ? 0.5 : 0.28);
+    g.fillRoundedRect(wx - half, track.y - 11, half * 2, 22, 5);
+    g.lineStyle(1.5, N.teal, 0.95);
+    g.lineBetween(wx, track.y - 13, wx, track.y + 13);
+    // the player's hum
+    const hx = this.xOf(done ? wanted : st.freq);
+    g.fillStyle(N.ink, 1);
+    g.fillCircle(hx, track.y, 12);
+    g.fillStyle(close ? N.bone : N.amber, 1);
+    g.fillCircle(hx, track.y, 10);
+    g.fillStyle(N.ink, 1);
+    g.fillRect(hx - 1, track.y - 5, 2, 10);
+  }
+
+  close(): void {
+    this.mine.stop();
+    this.theirs.stop();
+    this.session.stage.call = null;
+  }
+}
+
 // ====================================================================== the scene that hosts them
 export class OverlayScene extends Phaser.Scene implements PuzzleRunner {
   private g!: G;
@@ -596,10 +965,17 @@ export class OverlayScene extends Phaser.Scene implements PuzzleRunner {
       if (def.type === "mend") {
         this.view = new MendView(def, session, finish);
         session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.mend.help.pointer" : "ui.mend.help.keys"), onLeave: () => finish(false) });
-      } else {
+      } else if (def.type === "tune") {
         const v = new TuneView(def, session, finish, this.label);
         this.view = v;
         session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.tune.help.pointer" : "ui.tune.help.keys"), onLeave: () => finish(false), nudge: (dir) => v.nudgeBy(dir) });
+      } else if (def.type === "grind") {
+        this.view = new GrindView(def, session, finish);
+        session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.grind.help.pointer" : "ui.grind.help.keys"), onLeave: () => finish(false) });
+      } else {
+        const v = new CallView(def, session, finish);
+        this.view = v;
+        session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.call.help.pointer" : "ui.call.help.keys"), onLeave: () => finish(false), nudge: (dir) => v.nudgeBy(dir) });
       }
     });
   }

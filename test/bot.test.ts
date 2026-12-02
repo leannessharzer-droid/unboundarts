@@ -15,7 +15,8 @@ describe("bot players", () => {
       const s = newGame(pack);
       const r = runBot(s, pack, `seed-${i}`);
       expect(r.ended, `seed-${i} got stuck after: ${r.trail.slice(-8).join(" > ")}`).toBe(true);
-      expect(s.discovered.length, `seed-${i}`).toBeGreaterThanOrEqual(pack.discoveries.length - 2); // pump and chime are optional
+      // optional: the chime, Hesper's ring, the moth, the miller's notice and Hesper's ledger
+      expect(s.discovered.length, `seed-${i}`).toBeGreaterThanOrEqual(pack.discoveries.length - 5);
       expect(currentLead(s, pack)).toBeUndefined();
       steps.push(r.steps);
     }
@@ -56,7 +57,7 @@ describe("bot players", () => {
       const s = newGame(pack);
       runBot(s, pack, `dupe-${i}`, 600);
       expect(new Set(s.discovered).size).toBe(s.discovered.length);
-      for (const [id, n] of s.items) expect(n, `${id} in dupe-${i}`).toBe(1);
+      for (const [id, n] of s.items) expect(n, `${id} in dupe-${i}`).toBeLessThanOrEqual(id === "item.bread" ? 2 : 1);
       expect(s.items.has("item.lantern_damaged") && s.items.has("item.lantern")).toBe(false);
     }
   });

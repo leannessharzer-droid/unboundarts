@@ -3,6 +3,8 @@
 import type { Cond, Effect } from "./schema";
 import type { Pack } from "./content";
 import { LEGEND, canReach, zoneSize } from "./grid";
+import { callSolvable } from "./puzzles/call";
+import { grindSolvable } from "./puzzles/grind";
 import { mendSolvable } from "./puzzles/mend";
 import { applyEffects, newGame } from "./state";
 
@@ -63,7 +65,7 @@ export function validatePack(pack: Pack): Problem[] {
       }
     }
   };
-  const puzzle = (where: string, id: string | undefined, type?: "mend" | "tune") => {
+  const puzzle = (where: string, id: string | undefined, type?: "mend" | "tune" | "grind" | "call") => {
     if (id === undefined) return;
     const p = pack.puzzles.get(id);
     if (!p) bad(where, `unknown puzzle ${id}`);
@@ -150,6 +152,12 @@ export function validatePack(pack: Pack): Problem[] {
     }
     for (const a of zone.areas ?? []) effects(`${zone.id}/${a.id}`, a.onEnter);
     if (zone.raceFlag) flagsRead.add(zone.raceFlag);
+    for (const cameo of zone.cameos ?? []) {
+      flagsRead.add(cameo.onFlag);
+      for (const [x, y] of [cameo.from, cameo.to]) {
+        if (x < 0 || y < 0 || y >= zone.rows.length || x >= zone.rows[0]!.length) bad(`${zone.id} cameo ${cameo.onFlag}`, "a cameo starts or ends off the map");
+      }
+    }
   }
   if (!pack.zones.get(pack.raw.start.zone)?.spawns[pack.raw.start.spawn]) bad("start", "the starting spawn does not exist");
 
@@ -211,6 +219,12 @@ export function validatePack(pack: Pack): Problem[] {
       effects(`${d.id}/${n.id}`, n.effects);
       puzzle(`${d.id}/${n.id}`, n.puzzle);
       [...n.lines, ...(n.afterLines ?? [])].forEach((k) => key(`${d.id}/${n.id}`, k));
+      for (const [i, o] of (n.choice?.options ?? []).entries()) {
+        const where = `${d.id}/${n.id}/choice ${i + 1}`;
+        key(where, o.labelKey);
+        (o.lines ?? []).forEach((k) => key(where, k));
+        effects(where, o.effects);
+      }
     }
   }
 
@@ -225,6 +239,10 @@ export function validatePack(pack: Pack): Problem[] {
           itemsUsed.add(part.item);
         }
       }
+    } else if (p.type === "grind") {
+      if (!grindSolvable(p)) bad(p.id, "this grind cannot be finished with a plain hold and release");
+    } else if (p.type === "call") {
+      if (!callSolvable(p)) bad(p.id, "a patient player could not finish this call");
     } else {
       for (const b of p.bands) {
         key(p.id, b.labelKey);
@@ -235,6 +253,23 @@ export function validatePack(pack: Pack): Problem[] {
     }
   }
 
+  // ---- companions and chosen names ----
+  for (const c of pack.companions) {
+    conds(c.id, c.when);
+    for (const tag of c.perksAt) if (!tagsOnObjects.has(tag)) bad(c.id, `no object carries the tag ${tag}`);
+  }
+  for (const n of pack.names) {
+    key(n.id, n.defaultKey);
+    for (const o of n.options) {
+      key(n.id, o.key);
+      flagsRead.add(o.flag);
+    }
+  }
+  // Every {name} used in a string must be a name the pack defines, or a value the code passes in.
+  const known = new Set([...pack.names.flatMap((n) => [n.id, n.id.charAt(0).toUpperCase() + n.id.slice(1)]), "name", "places", "n", "why", "build", "minutes", "found", "total"]);
+  for (const [k, text] of Object.entries(pack.strings)) {
+    for (const m of text.matchAll(/\{([a-z]+)\}/g)) if (!known.has(m[1]!)) bad(k, `uses {${m[1]}} but nothing fills it in`);
+  }
   // ---- discoveries and leads ----
   for (const d of pack.discoveries) {
     key(d.id, d.nameKey);

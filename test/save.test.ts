@@ -2,10 +2,10 @@ import { describe, expect, it } from "vitest";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { loadPack } from "../src/core/content";
 import { runBot } from "../src/core/bot";
-import { actionsFor } from "../src/core/resolver";
 import { deserialize, SaveError, serialize } from "../src/core/save";
 import { applyEffects, newGame } from "../src/core/state";
 import { playLogText, summarize } from "../src/core/playlog";
+import { actionsFor, beginAction, finishAction } from "../src/core/resolver";
 import { rawPack, BUILD } from "../src/content";
 
 const pack = loadPack(rawPack);
@@ -71,18 +71,28 @@ describe("saving", () => {
 });
 
 describe("play log", () => {
-  it("measures the run back to the mill after each Art", () => {
+  it("measures how soon each new power was first used, and on how many things", () => {
     const s = newGame(pack);
     s.playMs = 60_000;
     applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
     s.playMs = 71_000;
-    s.log.push({ t: 71, e: "enter", d: "area.mill_front" });
+    const pump = pack.objects.get("obj.yard.pump")!;
+    const mendPump = actionsFor(pump, s, pack).find((a) => a.rule.id === "rule.mend")!;
+    beginAction(s, pack, mendPump);
+    finishAction(s, pack, mendPump);
+    s.playMs = 95_000;
+    const oven = pack.objects.get("obj.yard.oven")!;
+    beginAction(s, pack, actionsFor(oven, s, pack).find((a) => a.rule.id === "rule.mend")!);
     s.playMs = 200_000;
     applyEffects(s, pack, [{ learnArt: "art.resonance" }]);
-    const sum = summarize(s);
-    expect(sum.runBack).toEqual([{ art: "art.artifice", seconds: 11 }, { art: "art.resonance", seconds: null }]);
-    const text = playLogText(s, BUILD, { q1: "Yes" });
-    expect(text).toContain("Run back after art.artifice: 11 s");
+    const sum = summarize(s, pack);
+    expect(sum.firstUse).toEqual([
+      { power: "art.artifice", seconds: 11, on: "obj.yard.pump", things: 2 },
+      { power: "art.resonance", seconds: null, on: null, things: 0 },
+    ]);
+    const text = playLogText(s, BUILD, { q1: "Yes" }, pack);
+    expect(text).toContain("First use of art.artifice: after 11 s on obj.yard.pump | used on 2 things in all");
+    expect(text).toContain("First use of art.resonance: not used yet");
     expect(text).toContain("q1: Yes");
   });
 });

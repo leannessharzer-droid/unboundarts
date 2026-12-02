@@ -9,6 +9,9 @@ const pack = loadPack(rawPack);
 const mend = (id: string) => pack.puzzles.get(id) as MendPuzzle;
 const tune = (id: string) => pack.puzzles.get(id) as TunePuzzle;
 
+import { callClose, callSolvable, nudgeHum, setHum, startCall, stepCall, wantedNote } from "../src/core/puzzles/call";
+import { grindBand, grindSolvable, inBand, startGrind, stepGrind } from "../src/core/puzzles/grind";
+import type { CallPuzzle, GrindPuzzle } from "../src/core/schema";
 describe("Mend", () => {
   it("starts the same way every time", () => {
     expect(startMend(mend("pz.mend.lantern"))).toEqual(startMend(mend("pz.mend.lantern")));
@@ -104,5 +107,129 @@ describe("Tune", () => {
     setFreq(st, def, def.bands[0]!.target * Math.pow(2, 35 / 1200));
     expect(inTune(st, def)).toBe(false);
     expect(inTune(st, def, 2)).toBe(true);
+  });
+});
+
+describe("Grind", () => {
+  const def = pack.puzzles.get("pz.grind.flour") as GrindPuzzle;
+
+  it("holding opens the chute and letting go eases it", () => {
+    const st = startGrind();
+    for (let i = 0; i < 30; i++) stepGrind(st, def, 16, true);
+    expect(st.flow).toBeGreaterThan(0.3);
+    const peak = st.flow;
+    for (let i = 0; i < 30; i++) stepGrind(st, def, 16, false);
+    expect(st.flow).toBeLessThan(peak);
+  });
+
+  it("the bag fills only while the flow is in the good band", () => {
+    const st = startGrind();
+    st.flow = (def.band[0] + def.band[1]) / 2;
+    expect(inBand(st, def)).toBe(true);
+    let holding = false;
+    for (let t = 0; t < def.fillMs * 0.5; t += 16) {
+      holding = st.flow < (def.band[0] + def.band[1]) / 2;
+      stepGrind(st, def, 16, holding);
+    }
+    expect(st.filled).toBeGreaterThan(0.4);
+    expect(st.filled).toBeLessThan(0.6);
+  });
+
+  it("jamming it wide open chokes the stones for a moment and loses nothing", () => {
+    const st = startGrind();
+    st.filled = 0.5;
+    let choked = false;
+    for (let t = 0; t < 6000 && !choked; t += 16) choked = stepGrind(st, def, 16, true) === "choked";
+    expect(choked).toBe(true);
+    expect(st.filled).toBeGreaterThanOrEqual(0.5);
+    expect(st.stalledMs).toBeGreaterThan(0);
+    // and it comes back by itself
+    for (let t = 0; t < 2000; t += 16) stepGrind(st, def, 16, false);
+    expect(st.stalledMs).toBe(0);
+  });
+
+  it("a plain hold and release finishes it, and the easier setting widens the band", () => {
+    expect(grindSolvable(def)).toBe(true);
+    const [lo, hi] = grindBand(def);
+    const [elo, ehi] = grindBand(def, 1.5);
+    expect(ehi - elo).toBeGreaterThan(hi - lo);
+  });
+
+  it("a player who never lets go still gets there in the end", () => {
+    const st = startGrind();
+    let done = false;
+    // hold for a second, rest for a second, forever: clumsy but honest
+    for (let t = 0; t < 240000 && !done; t += 16) done = stepGrind(st, def, 16, Math.floor(t / 1000) % 2 === 0) === "done";
+    expect(done).toBe(true);
+  });
+});
+
+describe("Call", () => {
+  const def = pack.puzzles.get("pz.call.thrum") as CallPuzzle;
+
+  it("its note wanders either side of home and never leaves the range", () => {
+    let lo = Infinity, hi = -Infinity;
+    for (let t = 0; t < def.wanderMs; t += 50) {
+      const n = wantedNote(def, t);
+      lo = Math.min(lo, n);
+      hi = Math.max(hi, n);
+    }
+    expect(lo).toBeLessThan(def.note);
+    expect(hi).toBeGreaterThan(def.note);
+    expect(lo).toBeGreaterThan(def.low);
+    expect(hi).toBeLessThan(def.high);
+  });
+
+  it("it does not start solved", () => {
+    const st = startCall(def);
+    expect(callClose(st, def)).toBe(false);
+  });
+
+  it("staying close brings it out and staying far lets it slip back", () => {
+    const st = startCall(def);
+    setHum(st, def, wantedNote(def, 0));
+    st.lastFreq = st.freq; // arrive on the note gently, before it has started to trust anyone
+    for (let t = 0; t < 3000; t += 16) {
+      setHum(st, def, wantedNote(def, st.t));
+      stepCall(st, def, 16);
+    }
+    const near = st.progress;
+    expect(near).toBeGreaterThan(0.3);
+    setHum(st, def, def.low);
+    st.lastFreq = st.freq; // walk away slowly: no lurch
+    for (let t = 0; t < 3000; t += 16) stepCall(st, def, 16);
+    expect(st.progress).toBeLessThan(near);
+  });
+
+  it("a lurch makes it flinch back, once, and costs only time", () => {
+    const st = startCall(def);
+    setHum(st, def, wantedNote(def, 0));
+    st.lastFreq = st.freq; // arrive on the note gently, before it has started to trust anyone
+    for (let t = 0; t < 3000; t += 16) {
+      setHum(st, def, wantedNote(def, st.t));
+      stepCall(st, def, 16);
+    }
+    const before = st.progress;
+    setHum(st, def, def.high);
+    let flinched = 0;
+    for (let t = 0; t < 600; t += 16) if (stepCall(st, def, 16) === "flinch") flinched += 1;
+    expect(flinched).toBe(1);
+    expect(st.progress).toBeLessThan(before);
+    expect(st.progress).toBeGreaterThan(0);
+  });
+
+  it("a patient player always gets there, sooner with the easier setting", () => {
+    expect(callSolvable(def)).toBe(true);
+    const run = (widen: number) => {
+      const st = startCall(def);
+      for (let t = 0; t < 120000; t += 16) {
+        const gap = 1200 * Math.log2(wantedNote(def, Math.max(0, st.t - 400)) / st.freq);
+        nudgeHum(st, def, Math.max(-6, Math.min(6, gap)));
+        if (stepCall(st, def, 16, widen) === "done") return st.t;
+      }
+      return Infinity;
+    };
+    expect(run(1)).toBeLessThan(40000);
+    expect(run(1.6)).toBeLessThanOrEqual(run(1));
   });
 });

@@ -46,6 +46,13 @@ export interface UnlockData {
   where: string;
   next: string;
   places?: string;
+  picture?: { url: string; w: number; h: number }; // the first frame of a sprite sheet, shown large
+}
+export interface AskData {
+  speaker?: string;
+  portrait?: string;
+  text: string;
+  options: string[];
 }
 export interface EndData {
   minutes: number;
@@ -278,20 +285,19 @@ export class UI {
   }
 
   // ------------------------------------------------------------------ words at the bottom of the screen
-  /** Show one piece of text and wait for the player. The first press finishes the typing, the next one moves on. */
   /**
    * One line of words. One press moves on, every time.
    * The whole line shows at once: an earlier build typed it out letter by letter, and a press while it was
    * still typing only finished the line, which looked exactly like the key not working.
    */
-  say(text: string, speaker?: string): Promise<void> {
+  say(text: string, speaker?: string, portrait?: string): Promise<void> {
     return new Promise((resolve) => {
       const t = this.model.t;
       const body = h("p", {}, text);
       const more = h("div", { class: "more" },
         h("span", { class: "key for-keys" }, t("ui.next.keys")), h("span", { class: "key for-pad" }, t("ui.next.pad")),
         h("span", { class: "for-touch" }, t("ui.next.touch")), h("span", {}, t("ui.next")));
-      fill(this.sayBox, speaker ? h("div", { class: "speaker" }, speaker) : null, body, more);
+      fill(this.sayBox, portrait ? this.face(portrait) : null, h("div", { class: "words" }, speaker ? h("div", { class: "speaker" }, speaker) : null, body), more);
       this.sayBox.hidden = false;
       this.sayCatch.hidden = false;
       this.sayBox.classList.remove("ready");
@@ -311,8 +317,38 @@ export class UI {
     });
   }
 
-  async sayAll(lines: string[], speaker?: string): Promise<void> {
-    for (const line of lines) await this.say(line, speaker);
+  async sayAll(lines: string[], speaker?: string, portrait?: string): Promise<void> {
+    for (const line of lines) await this.say(line, speaker, portrait);
+  }
+
+  private face(url: string): HTMLElement {
+    return h("img", { class: "face", src: url, alt: "", draggable: "false" });
+  }
+
+  /**
+   * A question from someone, with the player's answers under it. It sits where the words sit, so the world stays in view.
+   * There is no way to close it without answering: every answer is a fair one and none of them is a trap.
+   */
+  ask(d: AskData): Promise<number> {
+    return new Promise((resolve) => {
+      const shownAt = performance.now();
+      const pick = (i: number) => {
+        if (performance.now() - shownAt < 250) return; // the press that brought the question up must not also answer it
+        this.closeLayer();
+        this.layer.classList.remove("low");
+        this.sound.play("page");
+        resolve(i);
+      };
+      const card = h("div", { class: "card ask" },
+        h("div", { class: "ask-head" },
+          d.portrait ? this.face(d.portrait) : null,
+          h("div", { class: "words" }, d.speaker ? h("div", { class: "speaker" }, d.speaker) : null, h("p", {}, d.text))),
+        h("div", { class: "ask-hint" }, this.model.t("ui.choice.hint")),
+        h("div", { class: "ask-options" }, ...d.options.map((o, i) => h("button", { class: "btn opt", "data-nav": true, click: () => pick(i) }, o))),
+      );
+      this.openLayer(card, null);
+      this.layer.classList.add("low");
+    });
   }
 
   choose(title: string, options: string[]): Promise<number | null> {
@@ -336,7 +372,12 @@ export class UI {
         resolve();
       };
       const row = (label: string, text: string) => h("div", { class: "answer" }, h("div", { class: "answer-label" }, label), h("div", {}, text));
+      // the first frame of the sheet, shown at three times its size with hard pixel edges
+      const picture = d.picture
+        ? h("div", { class: "unlock-picture", style: `width:${d.picture.w}px;height:${d.picture.h}px;background:url("${d.picture.url}") 0 0 no-repeat;` })
+        : null;
       const card = h("div", { class: `card unlock ${d.colour}` },
+        picture ? h("div", { class: "unlock-frame" }, picture) : null,
         h("h2", {}, d.title),
         d.sense ? h("p", { class: "sense" }, d.sense) : null,
         row(t("ui.unlock.now"), d.now),
@@ -635,20 +676,23 @@ export class UI {
         this.closeLayer();
         resolve();
       };
+      const yesBitNo = [t("ui.end.a.yes"), t("ui.end.a.abit"), t("ui.end.a.no")];
       const card = h("div", { class: "card end" },
         h("h2", {}, t("ui.end.title")),
         h("p", {}, t("ui.end.body")),
         h("p", { class: "muted" }, t("ui.end.stats", { minutes: d.minutes, found: d.found, total: d.total })),
         h("p", { class: "muted" }, t("ui.end.questions")),
-        q("q1", t("ui.end.q1"), [t("ui.end.a.yes"), t("ui.end.a.abit"), t("ui.end.a.no")]),
-        q("q2", t("ui.end.q2"), [t("ui.end.a.more"), t("ui.end.a.same"), t("ui.end.a.less"), t("ui.end.a.no")]),
-        q("q3", t("ui.end.q3"), [t("ui.end.a.mend"), t("ui.end.a.tune"), t("ui.end.a.both"), t("ui.end.a.neither")]),
-        q("q4", t("ui.end.q4"), [t("ui.end.a.yes"), t("ui.end.a.somewhat"), t("ui.end.a.no")]),
-        h("div", { class: "question" }, h("p", {}, t("ui.end.q5")), note),
+        q("q1", t("ui.end.q1"), yesBitNo),
+        q("q2", t("ui.end.q2"), yesBitNo),
+        q("q3", t("ui.end.q3"), yesBitNo),
+        q("q4", t("ui.end.q4"), [t("ui.end.a.yes"), t("ui.end.a.some"), t("ui.end.a.no")]),
+        q("q5", t("ui.end.q5"), [t("ui.end.a.grind"), t("ui.end.a.hum"), t("ui.end.a.fetch"), t("ui.end.a.none")]),
+        q("q6", t("ui.end.q6"), yesBitNo),
+        h("div", { class: "question" }, h("p", {}, t("ui.end.q7")), note),
         out,
         h("div", { class: "title-buttons" },
           h("button", { class: "btn primary", "data-nav": true, click: async () => {
-            if (note.value.trim()) answers.q5 = note.value.trim();
+            if (note.value.trim()) answers.q7 = note.value.trim();
             const text = d.copy(answers);
             try {
               await navigator.clipboard.writeText(text);

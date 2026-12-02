@@ -31,8 +31,8 @@ const ui = () => page.evaluate(() => ({ modal: window.__toy.ui.modal, puzzle: wi
   card: document.querySelector(".layer:not([hidden]) h2")?.textContent ?? "", lead: document.querySelector(".lead")?.dataset.text ?? "" }));
 const has = async (flag) => (await st()).flags.includes(flag);
 /** The words on screen right now. A line shows whole at once. */
-async function saidText() {
-  await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p")?.textContent, null, { timeout: 3000 });
+async function saidText(timeout = 3000) {
+  await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p")?.textContent, null, { timeout });
   return (await ui()).say;
 }
 
@@ -77,6 +77,19 @@ async function advance(max = 8) {
     assert.notEqual((await ui()).say, u.say, `Space moved on from "${u.say.slice(0, 40)}"`);
   }
   throw new Error("words never ended");
+}
+/** Read every line on screen, pressing Space after each, and give back all of it as one string. */
+async function hearAll(max = 10) {
+  let heard = "";
+  for (let i = 0; i < max; i++) {
+    const u = await ui();
+    if (!u.say) break;
+    heard += u.say + " ";
+    await sleep(200);
+    await page.keyboard.press("Space");
+    await sleep(220);
+  }
+  return heard;
 }
 async function use(expectPrompt) {
   await sleep(120);
@@ -221,6 +234,76 @@ async function solveTuneKeys() {
   await sleep(200);
 }
 
+/** A question from someone, with answers under it. Arrows move, Space picks. It cannot be closed without answering. */
+async function answer(index, expect) {
+  await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.ask"), null, { timeout: 5000 });
+  const labels = await page.$$eval(".card.ask .opt", (els) => els.map((e) => e.textContent));
+  if (expect) assert.match(labels[index], expect, `answers were ${labels.join(" | ")}`);
+  await page.keyboard.press("Escape");
+  await sleep(350);
+  assert.ok(await page.isVisible(".card.ask"), "a question stays up until it is answered");
+  for (let i = 0; i < index; i++) { await page.keyboard.press("ArrowRight"); await sleep(80); }
+  await page.keyboard.press("Space");
+  await sleep(250);
+  assert.ok(!(await page.isVisible(".card.ask")), "an answer closes the question");
+  return labels;
+}
+const work = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);
+/** Grind with the keyboard: choke the stones once on purpose, then hold and ease Space to keep the flow in the band. */
+async function solveGrindKeys(name) {
+  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+  await sleep(350);
+  await shot(`grind_${name}`);
+  await page.keyboard.down("Space");
+  await page.waitForFunction(() => window.__toy.overlay.view?.progress.chokes >= 1, null, { timeout: 9000 });
+  await page.keyboard.up("Space");
+  const atChoke = (await work()).filled;
+  await shot(`grind_${name}_choked`);
+  assert.match(await page.textContent(".chrome-status"), /Choked/);
+  await sleep(1400);
+  let holding = false;
+  for (let guard = 0; guard < 1200; guard++) {
+    const g = await work();
+    if (!g || g.filled >= 1) break;
+    assert.ok(g.filled >= atChoke - 1e-6, "choking the stones loses nothing");
+    const want = g.flow < (g.band[0] + g.band[1]) / 2;
+    if (want !== holding) { holding = want; if (want) await page.keyboard.down("Space"); else await page.keyboard.up("Space"); }
+    if (guard === 90) await shot(`grind_${name}_good`);
+    await sleep(30);
+  }
+  await page.keyboard.up("Space");
+  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
+  await sleep(200);
+}
+/** Call with the keyboard: follow the wandering note by holding and tapping the arrows, never lurching. */
+async function solveCallKeys(name) {
+  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+  await sleep(400);
+  await shot(`call_${name}`);
+  let dir = 0, mid = false;
+  const setDir = async (d) => {
+    if (d === dir) return;
+    if (dir === 1) await page.keyboard.up("ArrowRight");
+    if (dir === -1) await page.keyboard.up("ArrowLeft");
+    dir = d;
+    if (d === 1) await page.keyboard.down("ArrowRight");
+    if (d === -1) await page.keyboard.down("ArrowLeft");
+  };
+  for (let guard = 0; guard < 3000; guard++) {
+    const c = await work();
+    if (!c || c.progress >= 1) break;
+    const gap = c.wantedX - c.trackX;
+    await setDir(gap > 6 ? 1 : gap < -6 ? -1 : 0);
+    if (!mid && c.progress > 0.55) { mid = true; await shot(`call_${name}_coming`); }
+    await sleep(30);
+  }
+  await setDir(0);
+  await sleep(600);
+  await shot(`call_${name}_eating`);
+  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 8000 });
+  await sleep(200);
+}
+
 process.on("uncaughtException", async (e) => {
   console.error("FAILED:", e.message);
   try {
@@ -243,16 +326,20 @@ assert.match((await ui()).lead, /Somebody in the yard/);
 assert.ok(await has("seen.yard"), "standing in the yard counts as seeing it");
 await shot("start");
 
-console.log("2. meet Hesper");
+console.log("2. meet Hesper: a face, a question and an answer that is remembered");
 await walkTo(12.5, 22.6);
 await page.keyboard.press("ArrowUp");
 await use(/Talk/);
 await shot("hesper_intro");
+assert.ok(await page.isVisible(".say .face"), "whoever is talking has a face");
 await advance();
-assert.ok(await has("q.fetch.started"));
+await shot("hesper_question");
+await answer(1, /opinions/);
+await advance();
+assert.ok((await has("q.fetch.started")) && (await has("voice.dry")));
 assert.match((await ui()).lead, /lantern back from the old mill/);
 
-console.log("3. first visit to the mill: plain layer");
+console.log("3. first visit to the mill: the lantern, and a thief");
 await path([8.5, 22.6], [8.5, 13]);
 await sleep(500);
 await shot("mill_first_visit");
@@ -260,24 +347,35 @@ assert.ok(await has("seen.mill"));
 await walkTo(8.5, 11.5);
 await page.keyboard.press("ArrowUp");
 await use(/Look.*Mill door/);
-assert.match(await saidText(), /barred|shut|bar/i);
+assert.match(await saidText(), /Barred/);
 await advance();
-await path([8.5, 12.5], [7.5, 12.5]);
+await path([8.5, 12.5], [6.5, 12.5], [6.5, 11.5]);
+await page.keyboard.press("ArrowUp");
+await use(/Look.*Gap in the wall/);
+assert.match(await saidText(), /one loaf wide/);
+await advance();
+await path([6.5, 12.5], [7.5, 12.5]);
 await page.keyboard.press("ArrowUp");
 await use(/Take.*Lantern/);
-await shot("take_lantern");
+assert.ok(await page.evaluate(() => !!window.__toy.world.cameo), "the thief is seen, not only described");
+await sleep(420);
+await shot("thief");
+assert.match(await saidText(), /pulls the lens clean off/);
 await advance();
 assert.equal((await st()).items["item.lantern_damaged"], 1);
-await path([10.5, 12.5], [10.5, 11.5]);
+await sleep(700);
+await path([6.5, 12.5], [6.5, 11.5]);
+await page.keyboard.press("ArrowUp");
+await use(/Look.*Gap in the wall/);
+assert.match(await saidText(), /gloating/);
+await shot("gap_with_eyes");
+await advance();
+await path([6.5, 12.5], [10.5, 12.5], [10.5, 11.5]);
 await page.keyboard.press("ArrowUp");
 await use(/Look.*Sluice lever/);
 assert.match(await saidText(), /seized/i);
 await advance();
-await path([10.5, 12.5], [5.5, 12.5], [5.5, 11.5]);
-await page.keyboard.press("ArrowUp");
-await use(/Look.*Scratches/);
-await advance();
-await path([5.5, 12.5], [2.5, 12.5], [2.5, 11.5]);
+await path([10.5, 12.5], [2.5, 12.5], [2.5, 11.5]);
 await page.keyboard.press("ArrowUp");
 await use(/Take.*Scrap heap/);
 await advance();
@@ -287,7 +385,7 @@ await path([2.5, 12.5], [8.5, 12.5], [8.5, 11.5]);
 await page.keyboard.down("ArrowUp"); await sleep(700); await page.keyboard.up("ArrowUp");
 assert.ok((await st()).y > 10.9 * T, "the barred door must stop the player");
 
-console.log("4. back to Hesper: learn Mend");
+console.log("4. back to Hesper: learn Mend and hear the offer");
 await path([8.5, 22.6], [12.5, 22.6]);
 await page.keyboard.press("ArrowUp");
 await use(/Talk/);
@@ -306,9 +404,9 @@ await sleep(900);
 let s = await st();
 assert.ok(s.caps.includes("cap.mend") && s.items["item.lantern"] === 1 && !s.items["item.lantern_damaged"]);
 await shot("yard_with_workings_sense");
-assert.match((await ui()).lead, /looks different now/);
+assert.match((await ui()).lead, /mill is yours if the wheel turns/);
 
-console.log("5. the yard pump, with the keyboard only");
+console.log("5. Mend answers in the yard: the pump, with the keyboard only");
 await path([6.5, 22.6]);
 await page.keyboard.press("ArrowLeft");
 await use(/Mend.*Yard pump/);
@@ -316,7 +414,7 @@ await solveMendKeys();
 await advance();
 assert.ok(await has("yard.pump.mended"));
 
-console.log("6. second visit: the mill answers to Mend");
+console.log("6. Mend answers at the mill: the sluice, the wheel and the way in");
 await path([8.5, 22.6], [8.5, 13]);
 await sleep(400);
 await shot("mill_second_visit_workings");
@@ -331,28 +429,61 @@ await sleep(1800);
 await shot("wheel_turning");
 s = await st();
 assert.ok(s.flags.includes("mill.sluice.mended") && !s.items["item.cog"] && !s.items["item.pin"]);
+assert.match((await ui()).lead, /See what it can do/);
 await path([10.5, 12.5], [8.5, 12.5], [8.5, 9.5]);
 await sleep(700);
 assert.ok(await has("seen.mill_inside"));
 await shot("mill_inside");
-await path([8.5, 8.6], [6.5, 8.6], [6.5, 5.6]);
+
+console.log("7. something new to do: grind");
+await path([8.5, 8.6], [9.5, 8.6], [9.5, 7.0]);
+await page.keyboard.press("ArrowLeft");
+await use(/Grind.*Millstone/);
+assert.match(await saidText(), /hopper is empty/, "no grain: the game says so plainly");
+await advance();
+await path([9.5, 8.6], [6.5, 8.6], [6.5, 5.6]);
 await page.keyboard.press("ArrowLeft");
 await use(/Take.*Old sack/);
 await advance();
-assert.equal((await st()).items["item.fork"], 1);
+assert.equal((await st()).items["item.grain"], 1);
 await path([6.5, 8.6], [9.5, 8.6], [9.5, 7.0]);
 await page.keyboard.press("ArrowLeft");
-await use(/Look.*Millstone/);
+await use(/Grind.*Millstone/);
+await solveGrindKeys("flour");
+assert.match(await saidText(), /Flour/);
 await advance();
-await walkTo(9.5, 8.5);
-await page.keyboard.press("ArrowRight");
-await use(/Look.*Hatch/);
-await advance();
+s = await st();
+assert.ok(s.items["item.flour"] === 1 && !s.items["item.grain"] && s.flags.includes("mill.flour.made"));
+assert.match((await ui()).lead, /bake with that flour/);
 
-console.log("7. back to the yard: Tam and Tune");
-await path([8.5, 8.6], [8.5, 22.6], [15.5, 24.5]);
+console.log("8. a payoff you can eat: Hesper bakes, once her oven shuts");
+await path([8.5, 8.6], [8.5, 22.6], [12.5, 22.6]);
 await page.keyboard.press("ArrowUp");
 await use(/Talk/);
+await saidText();
+assert.match(await hearAll(), /oven/i, "she says what is missing");
+assert.ok(!(await st()).items["item.bread"]);
+await path([15, 22.6], [15, 21.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Mend.*Bread oven/);
+await solveMendMouse("oven");
+await advance();
+assert.ok(await has("yard.oven.mended"));
+await path([15, 22.6], [12.5, 22.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Talk/);
+await advance();
+s = await st();
+assert.ok(s.items["item.bread"] === 2 && !s.items["item.flour"] && s.flags.includes("bread.baked"));
+await sleep(600);
+await shot("bread_baked");
+assert.match((await ui()).lead, /stranger in the yard is hungry/);
+
+console.log("9. Tam teaches Tune for a loaf");
+await path([13.5, 22.6], [13.5, 24.6], [15.5, 24.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Talk/);
+await shot("tam");
 await advance();
 await solveTuneMouse("lantern");
 await advance();
@@ -360,10 +491,11 @@ await closeCard(/New Art: Resonance/);
 await shot("unlock_resonance");
 await page.keyboard.press("e");
 await sleep(900);
-assert.ok((await st()).caps.includes("cap.tune"));
+s = await st();
+assert.ok(s.caps.includes("cap.tune") && s.items["item.bread"] === 1, "one loaf paid, one kept");
 await shot("yard_with_tone_sense");
 
-console.log("8. the door chime, with the keyboard only");
+console.log("10. Tune answers in the yard: the door chime, with the keyboard only");
 await path([11.5, 24.5], [11.5, 25.5]);
 await page.keyboard.press("ArrowDown");
 await use(/Tune.*Door chime/);
@@ -371,14 +503,13 @@ await solveTuneKeys();
 await advance();
 assert.ok(await has("yard.chime.tuned"));
 
-console.log("9. third visit: the mill answers to Tune");
+console.log("11. Tune answers at the mill: the stone opens the floor");
 await path([8.5, 24.5], [8.5, 13]);
 await sleep(500);
 await shot("mill_third_visit_tone");
 await path([8.5, 9.5], [9.5, 8.6], [9.5, 7.0]);
 await page.keyboard.press("ArrowLeft");
 await sleep(300);
-await shot("millstone_humming");
 await use(/Tune.*Millstone/);
 await solveTuneMouse("stone");
 await sleep(500);
@@ -394,39 +525,56 @@ assert.equal(s.zone, "alderreach.mill_cellar");
 assert.ok(s.flags.includes("seen.cellar"));
 await shot("cellar");
 
-console.log("10. the cellar: lens, bag and Reveal");
-await path([7.5, 4.5]);
-await page.keyboard.press("ArrowRight");
-await use(/Take.*Small case/);
-await advance();
-assert.equal((await st()).items["item.lens"], 1);
-await page.keyboard.press("b");
-await sleep(300);
-await shot("bag");
-await page.click("text=Fit the lens to the lantern");
-await solveMendMouse("lens");
-await advance();
-await closeCard(/Reveal/);
-await shot("unlock_reveal");
-await page.keyboard.press("e");
-await sleep(800);
-s = await st();
-assert.ok(s.caps.includes("cap.reveal") && s.items["item.lantern_lensed"] === 1 && !s.items["item.lens"] && !s.items["item.lantern"]);
-await path([6.5, 4.5], [6.5, 2.7]);
+console.log("12. somebody to care about: bread, a hum and a thrum");
+await path([8.5, 3.2]);
 await page.keyboard.press("ArrowUp");
-await sleep(300);
-await shot("cellar_wall_glows");
-await use(/Reveal/);
+await use(/Leave bread.*Gap in the wall/);
+assert.match(await saidText(), /two eyes get very large/);
+await sleep(900);
+await shot("bread_left");
 await advance();
-assert.ok(await has("cellar.note.read"));
+s = await st();
+assert.ok(s.flags.includes("cellar.bread.left") && !s.items["item.bread"]);
+assert.ok(s.y > 4.5 * T, "the player backs away from the loaf, as the words say");
+await use(/Hum to it.*Gap in the wall/);
+await solveCallKeys("thrum");
+assert.match(await saidText(), /sits on your boot/);
+await advance();
+await closeCard(/A friend: the thrum/);
+await shot("unlock_friend");
+assert.ok(await page.isVisible(".unlock-picture"), "the card shows who it is");
+await page.keyboard.press("e");
+await sleep(900);
+s = await st();
+assert.ok(s.caps.includes("cap.fetch") && s.flags.includes("thrum.friend"));
+assert.ok(await page.evaluate(() => window.__toy.world.comp.placed), "it follows the player from now on");
+assert.match((await ui()).lead, /friend knows where the lens is/);
+await shot("burrows_sense");
 
-console.log("11. panels");
+console.log("13. it follows, and it fetches");
+await path([5.5, 5.0], [8.5, 4.2], [8.5, 3.2]);
+await page.keyboard.press("ArrowUp");
+await sleep(900);
+await shot("friend_waits_at_gap");
+await use(/Send the thrum in.*Gap in the wall/);
+await sleep(700);
+await shot("friend_in_gap");
+assert.match(await saidText(8000), /^The thrum dives in/);
+await advance();
+s = await st();
+assert.ok(s.items["item.lens"] === 1 && s.flags.includes("lens.fetched"));
+assert.match((await ui()).lead, /workbench in your mill/);
+
+console.log("14. panels and a hint");
 await page.keyboard.press("k");
 await sleep(250);
 await shot("arts_panel");
 await page.keyboard.press("j");
 await sleep(250);
 await shot("discoveries_panel");
+await page.keyboard.press("b");
+await sleep(250);
+await shot("bag");
 await page.keyboard.press("Escape");
 await sleep(150);
 await page.keyboard.press("Escape");
@@ -439,46 +587,145 @@ await page.keyboard.press("Escape");
 await sleep(200);
 assert.equal((await ui()).modal, false);
 
-console.log("12. out of the cellar and the last mark");
+console.log("15. Hesper names it, and gets her ring back");
 await path([3.5, 2.6], [2.6, 2.6]);
 await use(/Climb up/);
 await sleep(900);
 assert.equal((await st()).zone, "alderreach.mill_road");
-await path([8.5, 8.6], [8.5, 12.5], [5.5, 12.5], [5.5, 11.5]);
+await path([8.5, 8.6], [8.5, 22.6], [12.5, 22.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Talk/);
+await advance();
+await answer(2, /Wages/);
+assert.match(await saidText(), /Wages\. Because it is owed some/);
+await advance();
+assert.ok((await has("thrum.named")) && (await has("thrum.name.wages")));
+await path([5.5, 24.5]);
+await page.keyboard.press("ArrowLeft");
+await sleep(700);
+await shot("friend_at_drain");
+await use(/Send Wages in.*Yard drain/);
+assert.match(await saidText(8000), /^Wages goes down the drain/, "the chosen name is used everywhere");
+await advance();
+assert.equal((await st()).items["item.ring"], 1);
+await path([12.5, 22.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Talk/);
+assert.match(await saidText(), /smell the drain/);
+await advance();
+s = await st();
+assert.ok(s.flags.includes("hesper.ring.given") && !s.items["item.ring"]);
+await path([8.5, 22.6], [8.5, 13], [6.5, 12.5], [6.5, 11.5]);
+await page.keyboard.press("ArrowUp");
+await use(/Send Wages in.*Gap in the wall/);
+assert.match(await saidText(8000), /dead moth/);
+await advance();
+assert.ok(await has("moth.fetched"));
+
+console.log("16. the lens, fitted at a bench of your own");
+await path([6.5, 12.5], [8.5, 12.5], [8.5, 8.6], [9.5, 8.6], [9.5, 6.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Fit the lens.*Workbench/);
+await solveMendMouse("lens");
+await advance();
+await closeCard(/Reveal/);
+await shot("unlock_reveal");
+await page.keyboard.press("e");
+await sleep(800);
+s = await st();
+assert.ok(s.caps.includes("cap.reveal") && s.items["item.lantern_lensed"] === 1 && !s.items["item.lens"] && !s.items["item.lantern"]);
+assert.match((await ui()).lead, /wall that was too clean/);
+
+console.log("17. Reveal answers in three places");
+await path([9.5, 8.6], [8.5, 8.6], [8.5, 12.5], [5.5, 12.5], [5.5, 11.5]);
 await page.keyboard.press("ArrowUp");
 await sleep(400);
 await shot("mark_glows");
 await use(/Reveal.*Scratches/);
+assert.match(await saidText(), /FEED THE THRUM/);
+await advance();
+assert.ok(await has("mill.mark.read"));
+await path([5.5, 12.5], [8.5, 12.5], [8.5, 22.6], [11, 22.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Reveal.*Hesper's bench/);
+assert.match(await saidText(), /PEOPLE WHO OWE ME/);
+await advance();
+assert.ok(await has("bench.mark.read"));
+await path([8.5, 22.6], [8.5, 8.6], [9.5, 8.5]);
+await page.keyboard.press("ArrowRight");
+await use(/Climb down/);
+await sleep(900);
+await path([5.5, 2.6]);
+await page.keyboard.press("ArrowUp");
 await sleep(300);
-await shot("mark_read");
+await shot("cellar_wall_glows");
+await use(/Reveal.*Bare wall/);
+assert.match(await saidText(), /BELONGS TO WHOEVER KEEPS IT TURNING/);
+await advance();
+assert.ok(await has("cellar.deed.read"));
+assert.match((await ui()).lead, /Hesper should hear/);
+await path([3.5, 2.6], [2.6, 2.6]);
+await use(/Climb up/);
+await sleep(900);
+
+console.log("18. the deed, a name for the workshop and the end");
+await path([8.5, 8.6], [8.5, 22.6], [12.5, 22.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Talk/);
+await saidText();
+assert.match(await hearAll(), /what kind of opinions/i, "she remembers the first thing the player said to her");
+await shot("deed_question");
+await answer(1, /Unbound Works/);
+assert.match(await saidText(), /Unbound Works\. The guild will hate every letter/);
 await advance();
 await closeCard(/whole toy/);
 assert.ok((await st()).ended);
 await shot("end_card");
-await page.click(".question:nth-of-type(1) .opt >> nth=0").catch(() => {});
-for (const label of ["Yes, even more", "Both"]) await page.click(`.opt:text-is("${label}")`);
+const pick = (q, a) => page.locator(".card.end .question").nth(q).locator(".opt").nth(a).click();
+await pick(0, 0); await pick(1, 1); await pick(2, 0); await pick(3, 1); await pick(4, 1); await pick(5, 0);
+await page.locator(".card.end textarea").first().fill("test note");
 await page.click("text=Copy my answers and play log");
 await sleep(300);
 await shot("end_card_copied");
 const copied = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.querySelector(".end textarea[readonly]")?.value ?? ""));
-assert.match(copied, /UNBOUND ARTS PLAY LOG/);
-assert.match(copied, /Run back after art\.artifice: \d+ s/);
-assert.match(copied, /q2: Yes, even more/);
+assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.2\.\d/);
+assert.match(copied, /First use of art\.artifice: after \d+ s on obj\.yard\.pump \| used on 4 things in all/);
+assert.match(copied, /First use of art\.resonance: after \d+ s on obj\.yard\.chime \| used on 3 things in all/);
+assert.match(copied, /First use of cap\.fetch: after \d+ s on obj\.cellar\.gap \| used on 3 things in all/);
+assert.match(copied, /First use of cap\.reveal: after \d+ s on obj\.mill\.mark \| used on 3 things in all/);
+assert.match(copied, /Hands on pz\.grind\.flour: \d+ s/);
+assert.match(copied, /Hands on pz\.call\.thrum: \d+ s/);
+assert.match(copied, /Answers picked in talk: hesper\.intro 2, hesper\.name 3, hesper\.deed\.dry 2/);
+assert.match(copied, /q1: Yes\nq2: A bit\nq3: Yes\nq4: Some of them\nq5: Humming it out\nq6: Yes\nq7: test note/);
 await page.click("text=Keep wandering");
 await sleep(300);
 s = await st();
-assert.equal(s.discovered.length, 16, "all sixteen discoveries found: " + s.discovered.join(","));
+assert.equal(s.discovered.length, 24, "all twenty four discoveries found: " + s.discovered.join(","));
 assert.equal(new Set(s.discovered).size, s.discovered.length);
 assert.match((await ui()).lead, /everything in this toy/);
 
-console.log("13. talk to both people after the end");
-await path([5.5, 12.5], [8.5, 12.5], [8.5, 22.6], [12.5, 22.6]);
+console.log("19. the mill wears the name the player chose");
+await path([8.5, 22.6], [8.5, 13], [9.5, 12.5], [9.5, 11.5]);
+await page.keyboard.press("ArrowUp");
+await sleep(600);
+await shot("sign");
+await use(/Look.*Unbound Works/);
+assert.match(await saidText(), /the paint still tacky: Unbound Works/);
+await advance();
+
+console.log("20. talk to both people after the end");
+await path([8.5, 12.5], [8.5, 22.6], [12.5, 22.6]);
 await page.keyboard.press("ArrowUp");
 await use(/Talk/);
 await shot("hesper_after");
 await advance();
+await path([13.5, 22.6], [13.5, 24.6], [15.5, 24.6]);
+await page.keyboard.press("ArrowUp");
+await use(/Talk/);
+assert.match(await saidText(), /^Unbound Works\. Good name/);
+await advance();
 
-console.log("14. save, reload and continue");
+console.log("21. save, reload and continue");
 const before = await st();
 await sleep(700);
 await page.reload();
@@ -492,16 +739,17 @@ assert.ok(await page.isVisible("text=Really start over"), "a new game over a sav
 assert.ok(await page.evaluate(() => document.querySelector("#ui").classList.contains("at-title")), "still on the title screen");
 await shot("title_with_continue");
 await page.keyboard.press("Enter");
-await sleep(700);
+await sleep(900);
 const after = await st();
 const norm = (v) => (Array.isArray(v) ? [...v].sort() : v);
 for (const k of ["zone", "flags", "items", "caps", "arts", "ended"]) assert.deepEqual(norm(after[k]), norm(before[k]), `${k} changed across a reload`);
 assert.deepEqual(after.discovered, before.discovered, "discoveries keep the order they were found in");
 assert.ok(Math.hypot(after.x - before.x, after.y - before.y) < 2, "the player comes back where they stood");
+assert.ok(await page.evaluate(() => window.__toy.world.comp.placed), "the friend is still there after a reload");
 await shot("after_reload");
 assert.equal(await page.evaluate(() => document.querySelectorAll(".toast").length), 0, "loading must not replay discoveries");
 
-console.log("15. start over wipes the save");
+console.log("22. start over wipes the save");
 await page.keyboard.press("Escape");
 await sleep(200);
 await page.click("text=Start over");
@@ -509,6 +757,7 @@ await page.click("text=Yes, start over");
 await sleep(500);
 s = await st();
 assert.deepEqual([s.flags.filter((f) => f !== "seen.yard"), Object.keys(s.items), s.discovered], [[], [], []]);
+assert.ok(!(await page.evaluate(() => window.__toy.world.comp.placed)), "a new game has no friend yet");
 
 console.log("errors:", errors);
 assert.deepEqual(errors, []);
