@@ -23,7 +23,8 @@ The same questions are built into the end card of the build, so the answers can 
 | 🛑 **Where to stop** | The end card. It comes up after you tell Hesper what the cellar wall says and choose a name for the workshop. |
 | 🆕 **Before you start** | Choose **New game**. Your finished save from the first toy is not used. |
 | 📅 **Asked** | 2026-12-02 |
-| 📥 **Answers** | Waiting |
+| 📥 **Answers** | Received 2026-12-02. Full log in `docs/playtest_logs/2026_12_02_playtest_2_leanne.txt` |
+| 🚦 **Verdict** | **Passed.** Yes to both "did you want to go and use it" questions, Yes to the thrum and Yes to the rewards. |
 
 ### The exact questions
 
@@ -67,6 +68,52 @@ They are on the end card. Click an answer for each, then press **Copy my answers
 | 🔢 | How many things each power was used on | Three each means she went looking. One means she followed the lead line. |
 | 💬 | Which answers she picked when Hesper asked | Shows whether having a voice was used or skipped. |
 | 🚪 | Hands on screens she stepped away from | A screen left half done was confusing or dull. |
+
+### The answers
+
+| # | Question | Leanne's answer |
+|---|---|---|
+| 1 | When you learned Mend, did you want to go and use it? | **Yes** (left blank on the end card, asked again the same day as a click to answer) |
+| 2 | When you learned Tune, did you want to go and use it? | **Yes** |
+| 3 | Did you care what happened to the thrum? | **Yes** |
+| 4 | Did the mill, the bread and the thrum feel like real rewards? | **Yes** |
+| 5 | Which new thing to do did you like most? | **Sending it into gaps** |
+| 6 | Did the people feel like people? | **Yes** |
+| 7 | Anything confusing, annoying or great? | Left blank |
+
+### From the play log
+
+| | Fact | Playtest 2 | Playtest 1, for comparison |
+|---|---|---|---|
+| ⏱️ | Play time | 9.8 minutes | 9 minutes |
+| 🔎 | Discoveries | 24 of 24 | 16 of 16 |
+| ⚡ | Seconds from a new power to first using it | Mend 15, Tune 7, Send it in 11, Reveal 25 | 104 and 40, measured as the run back to the mill |
+| 🔢 | Things each power was used on | Every one: 4, 3, 3 and 3 | Not measured |
+| 💡 | Hints used | 3, all on the last hidden mark | 0 |
+| 🚪 | Hands on screens stepped away from | 0 | 0 |
+| ✋ | Longest hands on screen | Grinding, 15 seconds | Sluice lever, 35 seconds |
+| 💬 | Answers picked in talk | The second answer all three times: dry, Soot and Unbound Works | Not in that build |
+
+**The one stuck spot.** After reading two of the three hidden marks she spent about 90 seconds walking between the yard and the mill, talked to both people twice and then asked for all three hints. The third mark was on a cellar wall she had no reason to have looked at. Nothing above ground showed it and nobody she asked pointed down.
+
+**The play time estimate was wrong by half.** It said 20 to 25 minutes. She took under 10, the same as the first toy. Estimates for her are halved from now on.
+
+### What this decided
+
+1. **Proof 1B passes.** The core loop holds: a new power makes her want to go and use it. She then uses it on everything that answers.
+2. **The chain rule is confirmed** (D24). Every reward must be the key to the next want.
+3. **Three answers for each power, in more than one place, is confirmed** (D25).
+4. **A creature that follows and helps is part of the foundation slice**, not a later extra.
+5. **Sending it into gaps was her favourite.** It is the one new activity with no dexterity in it: she chooses where and the friend acts in the world. New activities lean that way first.
+6. **The voice and the faces are confirmed.** More people get written the same way.
+7. **Next stage: Proof 2, art for the world.** It needs Leanne's go and a credit cap, because the 150 credit cap was for Proof 1B only.
+
+### Found during this playtest
+
+| Date | What happened | What was found | What changed (build 0.2.1) |
+|---|---|---|---|
+| 2026-12-02 | Question 1 was missing from the pasted log. | When the end card opened, the keyboard cursor put a gold outline on the first answer of question 1. It looked like an answer already picked. Nothing warned that a question was blank. | The end card opens with no outline anywhere. A picked answer is filled and ticked. Copy points out blank questions first. A second press sends the log anyway, with the blank written as "No answer". |
+| 2026-12-02 | Three hints in a row on the last hidden mark. | The mark was underground, with no sign of it above. The lead assumed she had noticed a wall she had no reason to look at. Hesper and Tam said nothing useful when asked. | Violet light now leaks up through the mill hatch until the deed is read. The first mark ends with "THE REST IS BELOW THE STONES". Hesper says to start in the cellar. The lead names the cellar. |
 
 ---
 

@@ -51,6 +51,20 @@ describe("verbs meet tags", () => {
     expect(sensesOn(obj("obj.yard.drain"), s, pack).map((x) => x.id)).toEqual(["sense.burrows"]);
   });
 
+  it("a mark the player cannot see from where they stand still shows: violet leaks up through the hatch", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ setFlag: "mill.stone.tuned" }]);
+    expect(sensesOn(obj("obj.mill.hatch"), s, pack)).toEqual([]);
+    applyEffects(s, pack, [{ learnCap: "cap.reveal" }]);
+    expect(sensesOn(obj("obj.mill.hatch"), s, pack).map((x) => x.id)).toEqual(["sense.marks"]);
+    applyEffects(s, pack, [{ setFlag: "cellar.deed.read" }]);
+    expect(sensesOn(obj("obj.mill.hatch"), s, pack)).toEqual([]);
+    // the first mark and Hesper both say where the rest is
+    expect(t(pack, "reveal.mark")).toMatch(/BELOW THE STONES/);
+    expect(t(pack, "hesper.lens.3")).toMatch(/cellar/);
+    expect(t(pack, "lead.deed")).toMatch(/cellar/);
+  });
+
   it("says plainly what is missing instead of failing silently", () => {
     const s = newGame(pack);
     applyEffects(s, pack, [{ learnArt: "art.artifice" }]);

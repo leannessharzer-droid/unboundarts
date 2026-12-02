@@ -2,11 +2,11 @@
 
 Every feature in the game has a row here. A feature with no row is not finished. Each row answers four questions: what the player does, what they get for it, what is saved and how it was tested.
 
-**Build:** 0.2.0, Proof 1B, the mill: second attempt. **Date:** 2026-12-02.
+**Build:** 0.2.1, Proof 1B, the mill: second attempt. **Date:** 2026-12-02.
 
 **Where the tests are**
 
-- **Unit** means `npm test`: 53 tests of the rules with no screen involved.
+- **Unit** means `npm test`: 54 tests of the rules with no screen involved.
 - **Bots** means the curious bot players in `test/bot.test.ts`: 300 random players must all reach the end.
 - **Laptop run** means `test/e2e/playthrough.mjs`: the whole toy played in real Chrome with real key presses and mouse drags.
 - **Phone run** means `test/e2e/phone.mjs`: a Pixel sized touch screen held sideways, no keyboard.
@@ -36,7 +36,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🎵 | Hum it out | Leaves bread by the gap, steps back and follows the creature's wandering note with the arrows, the slider or the small step buttons. | The thrum walks out of its hole in the world, eats and stays. | A flag and the new verb. | Unit (5 tests, with a proof that a patient player always finishes). Laptop run by keys. Phone run by fingertip with no flinch. Extras (a sudden jump makes it flinch back a little, stepping away leaves the bread). |
 | 🐾 | Send it in | Walks up to a gap that shows green and sends the thrum in. | It runs to the gap, vanishes, rummages and comes back with something: the lens, Hesper's ring or a dead moth. | Flags for each gap. Items. | Unit. Laptop run (all three gaps). Phone run. |
 | 🃏 | Unlock card | Learns an Art, gains a friend or gets a new tool function. | A card that answers three questions: what you can do now, where it might work and what comes next. It also lists known places worth a return trip. The friend card shows the friend. | The Art and its verbs. | Unit (granted exactly once). Laptop run checks all four cards. Phone run checks the cards fit a small screen. |
-| ✨ | Senses | Nothing. Senses are always on once learned. | Broken workings glint amber. Things with a note ring teal, even through a roof. Gaps your friend can enter show green. Lantern marks glow violet. | Nothing extra. Senses follow from what you know. | Unit ("Senses are always on and follow the world"). Screenshots reviewed from all three runs. |
+| ✨ | Senses | Nothing. Senses are always on once learned. | Broken workings glint amber. Things with a note ring teal, even through a roof. Gaps your friend can enter show green. Lantern marks glow violet. A mark hidden under the mill floor leaks violet up through the hatch until it is read. | Nothing extra. Senses follow from what you know. | Unit ("Senses are always on and follow the world", "violet leaks up through the hatch"). Laptop run. Screenshots reviewed from all three runs. |
 
 ## 3. The world answering back
 
@@ -74,7 +74,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🔁 | Start over | Chooses it in the Menu and confirms. On the title screen, New game asks twice when a save exists. | A clean new game. No way to wipe a save with one slip. | The old save is replaced. | Laptop run (both routes). Extras. |
 | ⛶ | Full screen | Presses "Full screen on or off" in the Menu. On a phone it happens by itself on the first tap. | More room. On a phone the screen also holds sideways when the browser allows it. | Nothing. | Phone run (full screen after the first tap). Extras (the button never breaks play, allowed or not). |
 | 🪶 | Easier hands on work | Ticks it in the Menu. | Parts turn themselves the right way and snap from further away. Notes are easier to hold. The good band for grinding is wider and the thrum is easier to please. | The setting. | Unit (assist proofs). Extras (parts dropped nearby and unturned still seat, the grinding band is wider). |
-| 📝 | Play log and end card | Finishes the toy, answers six quick questions and presses Copy. | Text to paste to Claude: answers, minutes played, hints used, how soon each new power was first used and on how many things, how long each hands on screen took and which answers were picked in talk. | The log, inside the save. | Unit (first use of each power). Laptop run reads the copied text line by line. Phone run (card fits and scrolls by finger). |
+| 📝 | Play log and end card | Finishes the toy, answers six quick questions and presses Copy. Nothing is outlined when the card opens, so nothing looks picked until it is. A picked answer is filled and ticked. A blank question is pointed out before the log is copied. | Text to paste to Claude: answers, minutes played, hints used, how soon each new power was first used and on how many things, how long each hands on screen took and which answers were picked in talk. A blank answer is written as "No answer". | The log, inside the save. | Unit (first use of each power). Laptop run reads the copied text line by line. Phone run (card fits and scrolls by finger). Extras (no outline at open, blank marked, second press sends it with the gap named). |
 
 ## 6. Devices
 

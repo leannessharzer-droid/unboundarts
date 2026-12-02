@@ -1342,6 +1342,14 @@
        }
       }
      ]
+    },
+    {
+     "tag": "aff.marked_below",
+     "when": [
+      {
+       "notFlag": "cellar.deed.read"
+      }
+     ]
     }
    ]
   },

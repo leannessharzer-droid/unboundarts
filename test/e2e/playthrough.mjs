@@ -634,7 +634,7 @@ await page.keyboard.press("e");
 await sleep(800);
 s = await st();
 assert.ok(s.caps.includes("cap.reveal") && s.items["item.lantern_lensed"] === 1 && !s.items["item.lens"] && !s.items["item.lantern"]);
-assert.match((await ui()).lead, /wall that was too clean/);
+assert.match((await ui()).lead, /wall in your cellar that is far too clean/);
 
 console.log("17. Reveal answers in three places");
 await path([9.5, 8.6], [8.5, 8.6], [8.5, 12.5], [5.5, 12.5], [5.5, 11.5]);
@@ -642,7 +642,7 @@ await page.keyboard.press("ArrowUp");
 await sleep(400);
 await shot("mark_glows");
 await use(/Reveal.*Scratches/);
-assert.match(await saidText(), /FEED THE THRUM/);
+assert.match(await saidText(), /FEED THE THRUM.*THE REST IS BELOW THE STONES/, "the first mark says where the rest is");
 await advance();
 assert.ok(await has("mill.mark.read"));
 await path([5.5, 12.5], [8.5, 12.5], [8.5, 22.6], [11, 22.6]);
@@ -653,6 +653,10 @@ await advance();
 assert.ok(await has("bench.mark.read"));
 await path([8.5, 22.6], [8.5, 8.6], [9.5, 8.5]);
 await page.keyboard.press("ArrowRight");
+await sleep(500);
+// the mark she cannot see from up here still shows: violet leaks up through the hatch
+assert.deepEqual(await page.evaluate(() => { const { session } = window.__toy; const o = session.pack.objects.get("obj.mill.hatch"); return o.affords.filter((a) => a.tag === "aff.marked_below" && (a.when ?? []).every((c) => !("notFlag" in c) || !session.state.flags.has(c.notFlag))).length; }), 1);
+await shot("hatch_glows_violet");
 await use(/Climb down/);
 await sleep(900);
 await path([5.5, 2.6]);

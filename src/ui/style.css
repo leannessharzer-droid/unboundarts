@@ -184,7 +184,11 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
 .question { margin: 0.55rem 0; }
 .question p { margin: 0 0 0.3rem; font-weight: 600; }
 .options { display: flex; flex-wrap: wrap; gap: 0.4rem; }
-.opt.picked { background: #46563b; border-color: var(--moss); }
+/* a picked answer is filled and ticked, so it can never be confused with the keyboard cursor's outline */
+.opt.picked { background: #46563b; border-color: var(--moss); color: #f3f7ea; }
+.opt.picked::before { content: "\2713\00a0"; color: var(--moss); font-weight: 700; }
+.question.missing { border-left: 4px solid var(--warn); padding-left: 0.6rem; }
+.question.missing > p::after { content: " *"; color: var(--warn); }
 
 /* ---- the frame around a hands on interaction ---- */
 .chrome { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: space-between; align-items: center; padding: 0.7rem; }

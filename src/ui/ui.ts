@@ -175,6 +175,7 @@ export class UI {
       return;
     }
     if (!this.navItems.length) return;
+    if (this.navIndex < 0) this.navIndex = by > 0 ? -1 : 0; // the first move lands on the first or the last item
     this.navIndex = (this.navIndex + by + this.navItems.length) % this.navItems.length;
     this.showNav();
     this.sound.play("tick");
@@ -186,7 +187,7 @@ export class UI {
   }
 
   /** backdropCloses: a click on the dimmed area around the card closes it. For menus, not for cards that must be read. */
-  private openLayer(content: HTMLElement, onCancel: (() => void) | null, wide = false, backdropCloses = false): void {
+  private openLayer(content: HTMLElement, onCancel: (() => void) | null, wide = false, backdropCloses = false, quietCursor = false): void {
     this.backdropCloses = backdropCloses;
     this.layer.replaceChildren(content);
     this.layer.hidden = false;
@@ -194,7 +195,9 @@ export class UI {
     this.modalCount = 1;
     this.onCancel = onCancel;
     this.navItems = [...content.querySelectorAll<HTMLElement>("[data-nav]")];
-    this.navIndex = Math.max(0, this.navItems.findIndex((el) => el.hasAttribute("data-first")));
+    // quietCursor: no button is outlined until a key or stick moves the cursor. Used where an outline could be
+    // mistaken for an answer already picked.
+    this.navIndex = quietCursor ? -1 : Math.max(0, this.navItems.findIndex((el) => el.hasAttribute("data-first")));
     this.showNav();
     this.prompt.hidden = true;
   }
@@ -661,15 +664,20 @@ export class UI {
     return new Promise((resolve) => {
       const t = this.model.t;
       const answers: Record<string, string> = {};
+      const asked = new Map<string, HTMLElement>();
       const q = (id: string, text: string, options: string[]) => {
         const row = h("div", { class: "options" });
+        const box = h("div", { class: "question" }, h("p", {}, text), row);
         options.forEach((o) => row.append(h("button", { class: "btn opt", "data-nav": true, click: (e) => {
           answers[id] = o;
           row.querySelectorAll(".opt").forEach((b) => b.classList.remove("picked"));
           (e.currentTarget as HTMLElement).classList.add("picked");
+          box.classList.remove("missing");
         } }, o)));
-        return h("div", { class: "question" }, h("p", {}, text), row);
+        asked.set(id, box);
+        return box;
       };
+      let warned = false;
       const note = h("textarea", { rows: "2" }) as HTMLTextAreaElement;
       const out = h("div", { class: "out", hidden: true });
       const close = () => {
@@ -692,8 +700,20 @@ export class UI {
         out,
         h("div", { class: "title-buttons" },
           h("button", { class: "btn primary", "data-nav": true, click: async () => {
-            if (note.value.trim()) answers.q7 = note.value.trim();
-            const text = d.copy(answers);
+            // A question left blank is pointed out once. A second press sends the log as it is, with the gap named.
+            const blank = [...asked].filter(([id]) => !answers[id]);
+            if (blank.length && !warned) {
+              warned = true;
+              for (const [, box] of blank) box.classList.add("missing");
+              out.replaceChildren(h("p", { class: "bad" }, t("ui.end.missing")));
+              out.hidden = false;
+              blank[0]![1].scrollIntoView({ block: "center" });
+              return;
+            }
+            const sent: Record<string, string> = {};
+            for (const id of asked.keys()) sent[id] = answers[id] ?? t("ui.end.blank");
+            if (note.value.trim()) sent.q7 = note.value.trim();
+            const text = d.copy(sent);
             try {
               await navigator.clipboard.writeText(text);
               out.replaceChildren(h("p", { class: "ok" }, t("ui.menu.copied")));
@@ -707,7 +727,7 @@ export class UI {
           } }, t("ui.end.copy")),
           h("button", { class: "btn", "data-nav": true, click: close }, t("ui.end.keep"))),
       );
-      this.openLayer(card, close, true);
+      this.openLayer(card, close, true, false, true);
     });
   }
 }

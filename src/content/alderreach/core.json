@@ -21,7 +21,7 @@
     { "id": "sense.workings", "nameKey": "sense.workings.name", "descKey": "sense.workings.desc", "grantedBy": "cap.mend", "tags": ["aff.broken_workings"], "colour": "amber" },
     { "id": "sense.tone", "nameKey": "sense.tone.name", "descKey": "sense.tone.desc", "grantedBy": "cap.tune", "tags": ["aff.resonant", "aff.echoing", "aff.callable"], "colour": "teal" },
     { "id": "sense.burrows", "nameKey": "sense.burrows.name", "descKey": "sense.burrows.desc", "grantedBy": "cap.fetch", "tags": ["aff.gap"], "colour": "moss" },
-    { "id": "sense.marks", "nameKey": "sense.marks.name", "descKey": "sense.marks.desc", "grantedBy": "cap.reveal", "tags": ["aff.hidden_marking"], "colour": "violet" }
+    { "id": "sense.marks", "nameKey": "sense.marks.name", "descKey": "sense.marks.desc", "grantedBy": "cap.reveal", "tags": ["aff.hidden_marking", "aff.marked_below"], "colour": "violet" }
   ],
   "arts": [
     {

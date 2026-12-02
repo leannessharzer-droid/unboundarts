@@ -1,6 +1,6 @@
 # Proof 1B: the mill, second attempt
 
-**Build:** 0.2.0. **Date:** 2026-12-02. **Branch:** `proof-1b-mill-heart`. **Asked for by:** Leanne ("Go, with real art").
+**Build:** 0.2.1. **Date:** 2026-12-02. **Branch:** `proof-1b-mill-heart`. **Asked for by:** Leanne ("Go, with real art"). **Result:** played by Leanne the same day. **Passed.**
 
 ## The short version
 
@@ -95,8 +95,9 @@ Both have a proof in the tests that a plain, patient player always finishes them
 
 ## Next steps
 
-- [ ] Leanne plays it and answers the six questions on the end card. They are written out in `docs/PLAYTESTS.md`.
-- [ ] Her answers decide the next stage. The table for that is in the same file.
+- [x] Leanne played it and answered the six questions. Her answers are in `docs/PLAYTESTS.md`.
+- [x] Two things her playtest found were fixed in build 0.2.1: a blank answer the end card let slip by and the one spot where she needed hints.
+- [ ] Proof 2, art for the world, starts when Leanne says go and sets a credit cap.
 
 ## Things to double check
 

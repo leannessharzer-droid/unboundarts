@@ -1,14 +1,13 @@
 # Status
 
-**Updated:** 2026-12-02. **Build:** 0.2.0. **Branch:** `proof-1b-mill-heart`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-02. **Build:** 0.2.1. **Branch:** `proof-1b-mill-heart`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
-- **Proof 1B is built, tested and on the play link.** It is the mill toy rebuilt around the three things Leanne said were missing: a reason to care, something new to do and a payoff she can feel.
-- **It is one chain now.** A mill of your own, flour, bread, a lesson, a friend, a lens, a deed. Each reward is the key to the next want.
-- **Three new things to do:** grind grain, hum a creature out of hiding and send it into gaps.
-- **Real pixel art** for the two people, the player and the thrum. 72 of the 150 credits Leanne allowed were spent. The world is still plain shapes.
-- **Waiting on Leanne** to play it and answer six questions on the end card.
+- **Proof 1B passed.** Leanne played it in under 10 minutes and answered Yes to wanting to use both Arts, Yes to caring about the thrum and Yes to the rewards feeling real.
+- **Her log agrees with her answers.** Each new power was used within 25 seconds and on every thing that answered it. In the first toy the gaps were 104 and 40 seconds.
+- **Two things were found and fixed** in build 0.2.1: a blank answer the end card let slip by and the one spot where she needed hints.
+- **Fun is proven for this toy. Art for the world is next** (Proof 2). It needs Leanne's go and a credit cap.
 
 ## Where everything lives
 
@@ -28,11 +27,12 @@
 |---|---|---|
 | ✅ | Master plan v1.1, stress tested | `docs/plan` |
 | ✅ | Repository, branch rules, build and test pipeline | `README.md` |
-| ✅ | Rules engine: Senses, verbs and tags | 53 unit tests |
+| ✅ | Rules engine: Senses, verbs and tags | 54 unit tests |
 | ✅ | Content checker that refuses dead ends and loose ends | Runs in the tests and at every load |
 | ✅ | Saving with versions, copy, load and a kept version 1 save | `test/fixtures/save.v1.json` |
 | ✅ | Bot players | 300 random players all reach the end |
 | ✅ | Proof 1, the mill toy | Played by Leanne. Did not pass. Recorded in `docs/PLAYTESTS.md` |
+| ✅ | **Proof 1B, the mill: second attempt** | **Played by Leanne. Passed.** Recorded in `docs/PLAYTESTS.md` |
 | ✅ | Proof 1B: 2 maps, 24 things, 2 people with faces, 2 Arts, a friend, 1 tool function, 10 hands on interactions of 4 kinds, 24 discoveries, 13 leads with 3 hints each | Played start to finish in real Chrome with real keys and mouse |
 | ✅ | Answers in talk, a voice Hesper remembers, names the player chooses | Laptop run and unit tests |
 | ✅ | Pixel art for Hesper, Tam, the player and the thrum | In the build. A test checks every sprite the content names exists |
@@ -42,20 +42,25 @@
 
 ## Waiting on Leanne
 
-**Playtest 2.** About 20 to 25 minutes on the laptop. The exact questions, the answer choices and what each answer decides are in `docs/PLAYTESTS.md`.
-
-Proof 1B passes if she answers Yes to both "did you want to go and use it" questions. She must also not answer No to caring about the thrum or to the rewards feeling real.
+**A go for Proof 2 and a credit cap for it.** The 150 credit cap covered Proof 1B only. 72 were spent.
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🧪 | Playtest 2 | Leanne plays Proof 1B and answers six questions. | Now |
-| 🎨 | Proof 2: art for the world | The hardest part of the art test that is left: a building, a ground tile set and things that look like one world with the people already made. It passes or we choose a fallback style. | Proof 1B gets a yes |
+| 🎨 | Proof 2: art for the world | The part of the art test that is left: the mill, the ground and the things in the yard, drawn so they look like one world with the people already made. It passes or we choose a fallback style. Leanne judges it by looking at it in this same toy. | Leanne says go and sets a credit cap |
 | 🔧 | Proof 3: pipeline | World art and one recorded sound running in this same toy on the play link. | Proof 2 passes |
-| 🌱 | M0: the foundation slice | The Waylodge, a road and the mill with real art, the first three Arts and the first profession. | All three proofs pass |
+| 🌱 | M0: the foundation slice | The Waylodge, a road and the mill with real art, the first three Arts, the first profession and a creature that follows and helps. | All three proofs pass |
 
-If Proof 1B does not get a yes, the table in `docs/PLAYTESTS.md` says what happens instead for each answer.
+## What Playtest 2 changed in the plan
+
+| | Finding | What it changes |
+|---|---|---|
+| 🔗 | Every reward as the key to the next want worked | It is the rule for all content (D24) |
+| 🐾 | She cared about the thrum | A creature that follows and helps moves into the foundation slice |
+| 🕳️ | Her favourite new thing was sending it into gaps | New activities lean first toward choosing where a helper acts, before more dexterity screens (D35) |
+| 🧭 | Her only stuck spot was a thing she could not see from where she stood | The next link of the chain must always show itself (D34) |
+| ⏱️ | She plays twice as fast as estimated | Play time estimates are halved (D37) |
 
 ## What has not been checked
 

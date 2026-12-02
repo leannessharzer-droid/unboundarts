@@ -13,6 +13,7 @@
 //  9. Grind: stepping away keeps the grain, the mouse works, the easier setting widens the band.
 // 10. Call: a lurch makes it flinch and costs a little, never everything. Stepping away leaves the bread where it is.
 // 11. A question followed by hands on work is only answered once the work is done.
+// 12. The end card: nothing looks picked until it is picked, and a blank question is pointed out before the log is copied.
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/extras.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
@@ -560,6 +561,42 @@ await advance();
 await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
 await page.keyboard.press("Escape");
 await sleep(300);
+
+console.log("12. the end card never lets a blank answer slip by unnoticed");
+await page.evaluate(() => { window.__sent = null; void window.__toy.ui.end({ minutes: 10, found: 24, total: 24, copy: (a) => { window.__sent = a; return "LOG " + JSON.stringify(a); } }); });
+await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.end"), null, { timeout: 5000 });
+await sleep(300);
+assert.equal(await page.locator(".card.end .nav").count(), 0, "no button is outlined when the card opens, so nothing looks picked");
+assert.equal(await page.locator(".card.end .opt.picked").count(), 0);
+// answer everything except the first question, the way Leanne's second playtest went
+for (let i = 1; i < 6; i++) await page.locator(".card.end .question").nth(i).locator(".opt").nth(0).click();
+assert.equal(await page.locator(".card.end .opt.picked").count(), 5);
+await page.click("text=Copy my answers and play log");
+await sleep(250);
+assert.equal(await page.evaluate(() => window.__sent), null, "the first press does not copy while a question is blank");
+assert.equal(await page.locator(".card.end .question.missing").count(), 1, "the blank question is marked");
+assert.ok(await page.isVisible("text=Some questions have no answer yet"), "and the card says so");
+await page.screenshot({ path: `${out}x07_end_card_blank.png` });
+// a second press sends it anyway, with the gap named
+await page.click("text=Copy my answers and play log");
+await sleep(250);
+let sent = await page.evaluate(() => window.__sent);
+assert.equal(sent.q1, "No answer", "a blank is written into the log as a blank");
+assert.equal(Object.keys(sent).filter((k) => /^q[1-6]$/.test(k)).length, 6, "all six questions are in the log");
+// picking the answer clears the mark
+await page.locator(".card.end .question").nth(0).locator(".opt").nth(0).click();
+assert.equal(await page.locator(".card.end .question.missing").count(), 0);
+await page.click("text=Copy my answers and play log");
+await sleep(250);
+sent = await page.evaluate(() => window.__sent);
+assert.equal(sent.q1, "Yes");
+// the keyboard still reaches every button: the first arrow press puts the cursor on the first answer
+await page.keyboard.press("ArrowDown");
+await sleep(120);
+assert.equal(await page.locator(".card.end .nav").count(), 1, "an arrow key brings the cursor in");
+await page.click("text=Keep wandering");
+await sleep(300);
+assert.equal((await ui()).modal, false);
 
 console.log("errors:", errors);
 assert.deepEqual(errors, []);

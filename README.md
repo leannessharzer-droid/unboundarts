@@ -28,6 +28,8 @@ The two people, the player and the creature are pixel art. The ground, the build
 
 When you finish, the end card asks six quick questions and copies your answers and play log so you can paste them to Claude. The design is in `docs/PROOF_1B_DESIGN.md`.
 
+**Result:** Leanne played it on 2026-12-02 and it passed. Her answers and what they decided are in `docs/PLAYTESTS.md`.
+
 ## Run it yourself
 
 ```
@@ -40,7 +42,7 @@ npm run build      # makes the dist folder that goes on the play link
 
 ```
 npm run typecheck  # the code agrees with itself
-npm test           # 53 tests of the rules, the content, the art table, saving and the bot players
+npm test           # 54 tests of the rules, the content, the art table, saving and the bot players
 npm run e2e        # three runs in real Chrome: the whole toy, a phone and the awkward corners
 ```
 

@@ -1,0 +1,146 @@
+Playtest 2, Proof 1B (build 0.2.0). Pasted by Leanne on 2026-12-02 at 1:03pm.
+Question 1 was left blank on the end card. Asked again the same day as a click to answer: "Yes".
+
+UNBOUND ARTS PLAY LOG | build 0.2.0
+Play time 9.8 min | discoveries 24 | hints 3 | stepped away 0 | finished yes
+First use of art.artifice: after 15 s on obj.yard.oven | used on 4 things in all
+First use of art.resonance: after 7 s on obj.yard.chime | used on 3 things in all
+First use of cap.fetch: after 11 s on obj.cellar.gap | used on 3 things in all
+First use of cap.reveal: after 25 s on obj.mill.mark | used on 3 things in all
+Hands on pz.mend.oven: 11 s
+Hands on pz.mend.pump: 6 s
+Hands on pz.mend.lever: 10 s
+Hands on pz.grind.flour: 15 s
+Hands on pz.tune.chime: 6 s
+Hands on pz.tune.stone: 11 s
+Hands on pz.call.thrum: 12 s
+Hands on pz.mend.lens: 7 s
+Answers picked in talk: hesper.intro 2, hesper.name 2, hesper.deed.dry 2
+ANSWERS
+q2: Yes
+q3: Yes
+q4: Yes
+q5: Sending it into gaps
+q6: Yes
+TIMELINE
+0:00 new_game 0.2.0
+0:00 enter area.yard
+0:15 choice hesper.intro 2
+0:17 talk hesper.intro
+0:21 talk hesper.remind
+0:40 enter area.mill_front
+0:41 take obj.mill.crate
+0:41 item item.lantern_damaged
+0:41 disc disc.lantern
+0:53 take obj.mill.scrap
+0:53 item item.cog
+0:53 item item.pin
+0:53 disc disc.scrap
+1:06 enter area.yard
+1:32 talk hesper.lesson
+1:32 item item.lantern
+1:32 art art.artifice
+1:32 disc disc.artifice
+1:47 puzzle_start pz.mend.oven
+1:58 puzzle_done pz.mend.oven
+1:58 disc disc.oven
+2:03 puzzle_start pz.mend.pump
+2:09 puzzle_done pz.mend.pump
+2:09 disc disc.pump
+2:19 enter area.mill_front
+2:20 puzzle_start pz.mend.lever
+2:30 puzzle_done pz.mend.lever
+2:30 disc disc.sluice
+3:13 enter area.mill_inside
+3:13 disc disc.inside
+3:14 blocked obj.mill.stone
+3:20 take obj.mill.sack
+3:20 item item.grain
+3:20 disc disc.grain
+3:26 enter area.yard
+3:37 talk tam.intro
+3:37 disc disc.tam
+3:42 talk hesper.wheel
+3:44 talk hesper.wheel2
+3:47 enter area.mill_front
+3:48 enter area.mill_inside
+3:49 puzzle_start pz.grind.flour
+4:04 grind chokes 0
+4:04 puzzle_done pz.grind.flour
+4:04 item item.flour
+4:04 disc disc.flour
+4:31 enter area.yard
+4:35 talk hesper.bake
+4:35 item item.bread
+4:35 disc disc.bread
+4:48 talk tam.lesson
+4:48 art art.resonance
+4:48 disc disc.resonance
+4:55 puzzle_start pz.tune.chime
+5:01 puzzle_done pz.tune.chime
+5:01 disc disc.chime
+5:05 talk hesper.hum
+5:10 enter area.mill_front
+5:11 enter area.mill_inside
+5:12 puzzle_start pz.tune.stone
+5:23 puzzle_done pz.tune.stone
+5:23 disc disc.hatch
+5:26 go obj.mill.hatch
+5:26 enter area.cellar
+5:26 disc disc.cellar
+5:30 instant obj.cellar.gap
+5:36 puzzle_start pz.call.thrum
+5:47 call flinches 1
+5:47 puzzle_done pz.call.thrum
+5:47 cap cap.fetch
+5:47 disc disc.friend
+5:58 instant obj.cellar.gap
+5:58 item item.lens
+5:58 disc disc.lens
+6:12 go obj.cellar.ladder
+6:12 enter area.mill_front
+6:12 enter area.mill_inside
+6:16 puzzle_start pz.mend.lens
+6:23 puzzle_done pz.mend.lens
+6:23 item item.lantern_lensed
+6:23 cap cap.reveal
+6:23 disc disc.reveal
+6:38 instant obj.mill.crack
+6:38 disc disc.moth
+6:48 instant obj.mill.mark
+6:48 disc disc.mark
+6:56 enter area.yard
+6:57 instant obj.yard.bench
+6:57 disc disc.ledger
+7:04 instant obj.yard.drain
+7:04 item item.ring
+7:20 talk hesper.ring
+7:20 disc disc.ring
+7:30 choice hesper.name 2
+7:31 talk hesper.name
+7:31 disc disc.named
+7:36 talk hesper.lens
+7:41 talk tam.friend
+7:45 talk hesper.reveal
+7:58 enter area.mill_front
+8:08 enter area.mill_inside
+8:19 enter area.yard
+8:25 talk hesper.reveal
+8:27 talk tam.friend2
+8:30 hint lead.deed:1
+8:47 hint lead.deed:2
+8:51 hint lead.deed:3
+8:56 enter area.mill_front
+8:58 enter area.mill_inside
+8:58 go obj.mill.hatch
+8:59 enter area.cellar
+9:00 instant obj.cellar.wall
+9:13 go obj.cellar.ladder
+9:13 enter area.mill_front
+9:13 enter area.mill_inside
+9:17 enter area.yard
+9:28 choice hesper.deed.dry 2
+9:29 talk hesper.deed.dry
+9:29 end
+9:29 disc disc.deed
+9:46 feedback {"q2":"Yes","q3":"Yes","q4":"Yes","q5":"Sending it into gaps","q6":"Yes"}
