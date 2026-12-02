@@ -43,15 +43,18 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D35 | 2026-12-02 | New activities lean first toward choosing where a helper acts in the world, before more dexterity screens are added. | "Sending it into gaps" was her favourite new thing to do. It is the only one with no dexterity in it. No hands on screen held her longer than 15 seconds. | Cheap. It is a design lean, not code. | 💡 |
 | D36 | 2026-12-02 | A keyboard cursor must never look like a choice already made. Cards with answers to pick open with no outline. A blank answer is pointed out before anything is sent. | Playtest 2 came back with question 1 blank. The first answer had been outlined when the card opened. | Cheap. | ✅ |
 | D37 | 2026-12-02 | Play time estimates for Leanne are half of what the content suggests. | Both playtests took her under 10 minutes. The second was estimated at 20 to 25. | Cheap. | ✅ |
+| D38 | 2026-12-02 | The art style is chosen: PixelLab pixel art with dark outlines and earthy colours. People on a 40 pixel canvas, ground from standard top down tilesets chained on one grass tile, buildings drawn as front views, things as map objects sized to the people. | Proof 2 look test. Leanne answered that the people and the world belong together, that she loves the look and that nothing is off. | Costly once M0 art is made in it. | ✅ |
+| D39 | 2026-12-02 | New art is judged in pictures built from the real map before any of it is wired into the game. | Proof 2 cost 19 credits and about an hour. Eight of nineteen pictures were thrown away, which would have been wasted wiring. | Cheap. `tools/mock_scene.py` builds a picture from a scene file. | ✅ |
 
 ## Still open
 
 | # | Question | When it must be settled |
 |---|---|---|
-| O1 | Which art style passes the hardest four test? If none does, which fallback do we take? | Proof 2 |
+| O1 | Closed 2026-12-02 by D38: the style passed its look test. | Done |
 | O2 | Where do sound effects and music come from? ElevenLabs and Krea are connected but untested for this. | Before M1 |
 | O3 | Are the names (The Unbound Arts, Alderreach, Waylodge) free to use? No trademark check has been done. | Before anything public |
 | O4 | Should the play link be locked with a password? | Leanne's call |
 | O5 | When does music and background sound get its own test? Playtest 2 passed without either, so it did not block the fun. | Before M0 |
-| O7 | What is the credit cap for Proof 2, art for the world? The 150 credit cap covered Proof 1B only. | Leanne's call, before Proof 2 starts |
+| O7 | Closed 2026-12-02: Leanne set a cap of 150 credits for Proof 2. 19 were spent. | Done |
+| O8 | The drawn mill is five squares wide and the map's mill is eight. Which one changes? | Proof 3 |
 | O6 | Is the thrum the right size? It is as big as a large cat next to the people and the words call it small. | Proof 2 |

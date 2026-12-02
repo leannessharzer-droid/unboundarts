@@ -14,6 +14,39 @@ The same questions are built into the end card of the build, so the answers can 
 
 ---
 
+## Look test 1: the look of the world (Proof 2)
+
+| | |
+|---|---|
+| 🖼️ **What to look at** | `docs/proof2/proof_2_before_and_after.png`: two scenes, the game today on the left and the same scene in new art on the right |
+| ⏱️ **How long** | Two minutes. Looking only, no playing. |
+| 📅 **Asked** | 2026-12-02 |
+| 📥 **Answers** | Received 2026-12-02, as three clicks |
+| 🚦 **Verdict** | **Passed.** The style is chosen. |
+
+### The exact questions and her answers
+
+| # | Question | Answer choices | Leanne's answer |
+|---|---|---|---|
+| 1 | Do the people and the new world look like they belong in the same game? | Yes · Mostly · No | **Yes** |
+| 2 | Do you like this look for your game? | Love it · It is fine · Not for me | **Love it** |
+| 3 | Is anything in the new art off and worth fixing before it goes into the playable toy? | Nothing, it is good · The ground · The mill · The trees or small things | **Nothing, it is good** |
+
+### What each answer decides
+
+| If the answers are | Then |
+|---|---|
+| It belongs together and she likes it | Proof 2 passes. The art goes into the playable toy (Proof 3). |
+| Mostly | What she names gets fixed and shown again. |
+| No on belonging, or the look is not for her | A different style is tried and two are shown side by side. |
+
+### What this decided
+
+1. **Proof 2 passes.** The open question about art style (O1) is closed.
+2. **Next stage: Proof 3.** The same art in the playable toy, including the parts not drawn yet.
+
+---
+
 ## Playtest 2: the mill, second attempt (Proof 1B)
 
 | | |

@@ -1,0 +1,110 @@
+{
+  "art": "art/proof2",
+  "zone": "alderreach.mill_road",
+  "camera": [
+    10.5,
+    20.3
+  ],
+  "ground": {
+    "p": "path",
+    "s": "yard",
+    "~": "water",
+    "c": "water",
+    "W": "yard"
+  },
+  "order": [
+    "path",
+    "yard",
+    "water"
+  ],
+  "tilesets": {
+    "path": "ground_path",
+    "yard": "ground_yard",
+    "water": "ground_water"
+  },
+  "scatter": {
+    "t": {
+      "art": [
+        "tree",
+        "tree",
+        "tree",
+        "tree2"
+      ],
+      "jitter": 8,
+      "drop": 0
+    }
+  },
+  "flat": [
+    {
+      "art": "drain",
+      "at": [
+        4,
+        24
+      ]
+    }
+  ],
+  "things": [
+    {
+      "art": "pump",
+      "at": [
+        5.5,
+        23
+      ]
+    },
+    {
+      "art": "oven",
+      "at": [
+        15,
+        21
+      ]
+    },
+    {
+      "art": "bench",
+      "at": [
+        11,
+        22
+      ]
+    }
+  ],
+  "people": [
+    {
+      "sheet": "hesper",
+      "at": [
+        12.5,
+        21.94
+      ],
+      "facing": 0
+    },
+    {
+      "sheet": "tam",
+      "at": [
+        15.5,
+        23.94
+      ],
+      "facing": 1
+    },
+    {
+      "sheet": "player",
+      "at": [
+        9.2,
+        23.519
+      ],
+      "facing": 3
+    },
+    {
+      "sheet": "thrum",
+      "at": [
+        8.762,
+        23.613
+      ],
+      "facing": 0
+    }
+  ],
+  "grade": {
+    "from": 0.13,
+    "to": 0.45,
+    "hue": 0.065,
+    "sat": 0.92,
+    "val": 0.82
+  }
+}
