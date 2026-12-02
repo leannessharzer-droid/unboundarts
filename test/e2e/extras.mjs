@@ -1,4 +1,5 @@
 // The awkward corners: things a player does by accident, and devices the main playthrough does not cover.
+//  0. One press moves dialogue on: Space, Enter, E, a click, and a keyboard that only reports characters.
 //  1. Space after clicking a tab must not press the tab again.
 //  2. Stepping away from a hands on interaction costs nothing and it can be reopened.
 //  3. A wrong try in Mend explains itself. The easier setting turns parts for you.
@@ -49,6 +50,43 @@ await page.waitForFunction(() => !!window.__toy && !!document.querySelector(".ca
 await sleep(300);
 await page.keyboard.press("Enter");
 await sleep(600);
+console.log("0. one press moves a line of dialogue on, every time, whichever way it is pressed");
+await skip(() => { const s = window.__toy.session.state; s.x = 12.5 * 32; s.y = 22.6 * 32; s.facing = 2; });
+assert.match((await ui()).prompt, /^Space\s*Talk/, "the prompt names the Space key");
+const pressers = {
+  Space: () => page.keyboard.press("Space"),
+  Enter: () => page.keyboard.press("Enter"),
+  E: () => page.keyboard.press("e"),
+  "a click on the box": () => page.click(".say"),
+  // a keyboard that does not report which physical key was pressed, only the character
+  "Space with no key position": () => page.evaluate(() => { for (const type of ["keydown", "keyup"]) window.dispatchEvent(new KeyboardEvent(type, { key: " ", code: "", bubbles: true, cancelable: true })); }),
+};
+const linesSeen = [];
+for (const [name, press] of Object.entries(pressers)) {
+  if (!(await ui()).say) { await page.keyboard.press("Space"); await sleep(350); } // talk to her again for more lines
+  const line = (await ui()).say;
+  assert.ok(line.length > 10, "a line is on screen");
+  await sleep(250);
+  assert.equal((await ui()).say, line, "the whole line shows at once and stays put");
+  assert.match(await page.evaluate(() => document.querySelector(".say .more").innerText), /Space\s*Next/i, "the box says which key moves on");
+  await press();
+  await sleep(300);
+  const next = (await ui()).say;
+  assert.notEqual(next, line, `${name} moved the words on with one press`);
+  linesSeen.push(line);
+}
+assert.equal(linesSeen.length, 5);
+if ((await ui()).say) await advance();
+// the same press that opens a line cannot also skip it: two presses 40 ms apart show the first line, not the second
+await page.keyboard.press("Space");
+await sleep(40);
+await page.keyboard.press("Space");
+await sleep(300);
+assert.ok((await ui()).say.length > 10, "a bounced key does not skip a line unread");
+await advance();
+// browser shortcuts stay with the browser
+assert.equal(await page.evaluate(() => { const e = new KeyboardEvent("keydown", { key: "r", code: "KeyR", ctrlKey: true, bubbles: true, cancelable: true }); window.dispatchEvent(e); return e.defaultPrevented; }), false, "Ctrl R is left for the browser");
+
 // jump to: Mend learned, parts in the bag, standing by the yard pump
 await skip(() => {
   const { session, world } = window.__toy, s = session.state;

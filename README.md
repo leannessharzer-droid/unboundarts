@@ -13,7 +13,7 @@ Works in Chrome on a laptop (keyboard and mouse) and on a phone held sideways (t
 | | Keyboard | Phone | Gamepad |
 |---|---|---|---|
 | Walk | Arrows or WASD | Thumb on the left side of the screen | Left stick |
-| Use | E, Space or Enter | The round button | A |
+| Use and next | Space, E or Enter | The round button. Tap the words to move on. | A |
 | Look | Q | The small Look button | X |
 | Bag, Arts, Discoveries, Menu | B, K, J, M or Esc | The tabs along the top | Y, LB, RB, Start |
 | Back | Esc | Close buttons | B |
@@ -61,9 +61,11 @@ npm run e2e        # three runs in real Chrome: the whole toy, a phone and the a
 - Every feature gets a row in `docs/FEATURE_LEDGER.md`: what the player does, the reward, what gets saved and how it was tested.
 - Every choice that would be costly to undo gets a row in `docs/DECISIONS.md`.
 - Save files from every released version are kept in `test/fixtures` forever. Each new version must still load all of them.
+- Every playtest request comes with exact questions, answer choices and what each answer decides. They are kept in `docs/PLAYTESTS.md`.
 
 ## Where to read more
 
 - `docs/design/The_Unbound_Arts_Game_Design.txt` is Leanne's design document. It is the authority on what the game should feel like.
 - `docs/plan/Unbound_Arts_Master_Plan_v1_1.docx` is the master plan (a plain text copy sits beside it).
 - `docs/DECISIONS.md`, `docs/FEATURE_LEDGER.md` and `docs/STATUS.md` say what is built, why and what comes next.
+- `docs/PLAYTESTS.md` holds the exact questions for each playtest and what was reported.

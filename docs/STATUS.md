@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-02. **Build:** 0.1.0. **Branch:** `proof-1-mill-toy`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-02. **Build:** 0.1.1. **Branch:** `proof-1-mill-toy`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -17,6 +17,7 @@
 | 📘 | Design document | `docs/design/The_Unbound_Arts_Game_Design.txt` |
 | 🗺️ | Master plan v1.1 | `docs/plan` |
 | 🧾 | Decisions and features | `docs/DECISIONS.md` and `docs/FEATURE_LEDGER.md` |
+| 🧪 | Playtest questions and reports | `docs/PLAYTESTS.md` |
 
 ## Done
 
@@ -38,6 +39,16 @@
 1. Play the toy for about 20 minutes on the laptop. A second go on the phone is a bonus.
 2. Answer the five questions on the end card and press Copy.
 3. Paste the result to Claude.
+
+The exact questions, the answer choices and what each answer decides are in `docs/PLAYTESTS.md`. Every future playtest request must come with its own exact questions in the same way.
+
+| # | Question | Answer choices |
+|---|---|---|
+| 1 | After you learned Mend, did you want to go back to the mill? | Yes · A bit · No |
+| 2 | After you learned Tune, did you want to go back again? | Yes, even more · About the same · Less · No |
+| 3 | Which felt better in your hands? | Mend · Tune · Both · Neither |
+| 4 | Did the mill feel like a different place each visit? | Yes · Somewhat · No |
+| 5 | Anything confusing, annoying or great? | Optional. A few words. |
 
 ## Next, in order
 

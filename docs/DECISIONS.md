@@ -25,6 +25,8 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D17 | 2026-12-02 | Three kinds of proof before any stage ships: unit tests, bot players and playthroughs in a real browser at laptop and phone size. | Bots prove there are no dead ends. The browser runs catch what bots cannot see, like a button hidden under another. | Cheap to keep, costly to skip. | ✅ |
 | D18 | 2026-12-02 | `main` holds approved stages only. Each stage is built on its own branch. | Leanne can always open the last version she said yes to. | Cheap. | ✅ |
 | D19 | 2026-12-02 | Play links are hosted on Netlify at `unbound-arts-play.netlify.app`. Search engines are asked to stay away. | Netlify is already part of Leanne's setup. Anyone with the link can open it, so the link is the only lock. | Cheap. The built game is a folder of plain files that any host can serve. | 💡 |
+| D20 | 2026-12-02 | Dialogue shows each line whole at once. One press moves on. Space is the key shown on screen, with E and Enter doing the same. | Leanne's first playtest: a press while a line was still typing only finished the line, which looked like the key not working. | Cheap. A typing effect could return, but only if a press still always moves on. | ✅ |
+| D21 | 2026-12-02 | Every playtest request comes with exact questions, answer choices and what each answer decides. | Leanne asked for it. An open "what did you think" is work for her and gives weak answers. | Cheap. | ✅ |
 
 ## Still open
 

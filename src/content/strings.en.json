@@ -234,7 +234,7 @@
   "ui.title.note": "Grey boxes on purpose. No art yet. This toy tests one thing: does learning a new Art make you want to run back to a place you already know?",
   "ui.new": "New game",
   "ui.continue": "Continue",
-  "ui.controls.keys": "Move: WASD or arrows. Use: E or Space. Look: Q. Bag: B. Arts: K. Discoveries: J. Menu: Esc.",
+  "ui.controls.keys": "Move: WASD or arrows. Use and next: Space, E or Enter. Look: Q. Bag: B. Arts: K. Discoveries: J. Menu: Esc.",
   "ui.controls.touch": "Left thumb moves. The round button uses whatever you are next to.",
   "ui.controls.pad": "Gamepad: left stick moves, A uses, X looks, Y opens the Bag, Start opens the Menu.",
   "ui.sound.note": "Sound is on. It matters for one of the two Arts.",
@@ -294,11 +294,11 @@
   "ui.menu.copy_failed": "Could not copy. Select the text below and copy it by hand.",
   "ui.menu.controls": "Controls",
   "ui.menu.autosave": "The game saves by itself every time something changes.",
-  "ui.prompt.use": "E",
+  "ui.prompt.use": "Space",
   "ui.prompt.look": "Q",
   "ui.choose": "What do you do?",
   "ui.mend.help.pointer": "Drag a part to where it fits. Tap a part to turn it. Pull out anything cracked first.",
-  "ui.mend.help.keys": "Drag a part to where it fits. Click a part to turn it. Pull out anything cracked first. Or use the arrows, E to pick up and place and R to turn.",
+  "ui.mend.help.keys": "Drag a part to where it fits. Click a part to turn it. Pull out anything cracked first. Or use the arrows, Space to pick up and place and R to turn.",
   "ui.mend.tray": "Parts",
   "ui.mend.done": "Mended",
   "ui.mend.wrong_shape": "That part does not belong there.",
@@ -337,5 +337,8 @@
   "ui.end.copy": "Copy my answers and play log",
   "ui.end.keep": "Keep wandering",
   "ui.build": "Toy build {build}",
-  "ui.menu.fullscreen": "Full screen on or off"
+  "ui.menu.fullscreen": "Full screen on or off",
+  "ui.next.keys": "Space",
+  "ui.next.pad": "A",
+  "ui.next.touch": "Tap"
 }

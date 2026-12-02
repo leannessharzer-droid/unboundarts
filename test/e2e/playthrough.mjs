@@ -30,17 +30,10 @@ const ui = () => page.evaluate(() => ({ modal: window.__toy.ui.modal, puzzle: wi
   prompt: document.querySelector(".prompt:not([hidden])")?.textContent ?? "", say: document.querySelector(".say:not([hidden]) p")?.textContent ?? "",
   card: document.querySelector(".layer:not([hidden]) h2")?.textContent ?? "", lead: document.querySelector(".lead")?.dataset.text ?? "" }));
 const has = async (flag) => (await st()).flags.includes(flag);
-/** Words type out a letter at a time. Wait until they stop growing, then return them. */
+/** The words on screen right now. A line shows whole at once. */
 async function saidText() {
-  let last = "", same = 0;
-  for (let i = 0; i < 80; i++) {
-    const now = (await ui()).say;
-    if (now && now === last) same += 1; else same = 0;
-    if (same >= 3) return now;
-    last = now;
-    await sleep(70);
-  }
-  return last;
+  await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p")?.textContent, null, { timeout: 3000 });
+  return (await ui()).say;
 }
 
 /** Walk with real key presses until the player stands on a point given in tiles. */
@@ -70,13 +63,18 @@ async function walkTo(tx, ty, { tol = 5, timeout = 14000 } = {}) {
 }
 const path = async (...pts) => { for (const [x, y] of pts) await walkTo(x, y); };
 
-/** Press E through any words on screen until the game is waiting for the player again, or a card or a puzzle opens. */
-async function advance(max = 14) {
+/**
+ * Press Space through any words on screen until the game is waiting for the player again, or a card or a puzzle opens.
+ * One press must move exactly one line on: more presses than lines means a press was swallowed.
+ */
+async function advance(max = 8) {
   for (let i = 0; i < max; i++) {
     const u = await ui();
     if (!u.say) return u;
-    await page.keyboard.press("e");
-    await sleep(140);
+    await sleep(200); // read it, as a person would
+    await page.keyboard.press("Space");
+    await sleep(200);
+    assert.notEqual((await ui()).say, u.say, `Space moved on from "${u.say.slice(0, 40)}"`);
   }
   throw new Error("words never ended");
 }

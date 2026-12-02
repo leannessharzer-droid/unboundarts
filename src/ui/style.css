@@ -77,9 +77,14 @@ kbd, .key {
   background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 0.75rem 1rem 1.5rem; font-size: 1.04rem; }
 .say p { margin: 0; line-height: 1.45; }
 .say .speaker { font: 700 0.95rem var(--serif); color: var(--amber); margin-bottom: 0.2rem; }
-.say .more { position: absolute; right: 0.9rem; bottom: 0.4rem; font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); opacity: 0; }
-.say.ready .more { opacity: 1; animation: bob 1s ease-in-out infinite; }
+.say .more { position: absolute; right: 0.9rem; bottom: 0.4rem; display: flex; align-items: center; gap: 0.4em; font-size: 0.74rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--muted); animation: bob 1s ease-in-out infinite; }
+.say .more .key { margin-left: 0; text-transform: none; letter-spacing: 0; }
+.say.ready p { animation: line-in 0.14s ease-out; }
+@keyframes line-in { from { opacity: 0; transform: translateY(3px); } }
 @keyframes bob { 50% { transform: translateY(2px); } }
+/* the hint names whatever the player is holding: a key, a gamepad button or a finger */
+.for-keys, .for-pad, .for-touch { display: none; }
+[data-device="keys"] .for-keys, [data-device="pad"] .for-pad, [data-device="touch"] .for-touch { display: inline-block; }
 
 /* ---- cards and panels ---- */
 .layer { pointer-events: auto !important; position: absolute; inset: 0; display: flex; align-items: center; justify-content: center;

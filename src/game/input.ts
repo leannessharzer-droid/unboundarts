@@ -18,6 +18,20 @@ const KEYMAP: Record<string, Btn[]> = {
   ArrowDown: ["down"], KeyS: ["down"],
 };
 
+// Some keyboards, remapping tools and embedded browsers do not report which physical key was pressed.
+// When that happens, go by the character instead, so Space is always Space.
+const KEY_FALLBACK: Record<string, string> = {
+  " ": "Space", spacebar: "Space", enter: "Enter", e: "KeyE", q: "KeyQ", escape: "Escape", esc: "Escape", backspace: "Backspace",
+  b: "KeyB", i: "KeyI", k: "KeyK", j: "KeyJ", m: "KeyM", r: "KeyR",
+  arrowleft: "ArrowLeft", arrowright: "ArrowRight", arrowup: "ArrowUp", arrowdown: "ArrowDown",
+  left: "ArrowLeft", right: "ArrowRight", up: "ArrowUp", down: "ArrowDown", a: "KeyA", d: "KeyD", w: "KeyW", s: "KeyS",
+};
+/** The key as the game knows it: by position when the browser says, by character when it does not. */
+function codeOf(e: KeyboardEvent): string {
+  if (KEYMAP[e.code]) return e.code;
+  return KEY_FALLBACK[(e.key ?? "").toLowerCase()] ?? e.code;
+}
+
 // Standard gamepad layout: A, B, X, Y, LB, RB, then Start at 9 and the pad at 12 to 15.
 const PADMAP: Record<number, Btn> = { 0: "use", 1: "cancel", 2: "look", 3: "bag", 4: "arts", 5: "tracker", 9: "menu", 12: "up", 13: "down", 14: "left", 15: "right" };
 
@@ -38,7 +52,9 @@ export class Input {
   constructor() {
     window.addEventListener("keydown", (e) => {
       if (this.typing(e)) return;
-      const btns = KEYMAP[e.code];
+      if (e.ctrlKey || e.metaKey || e.altKey) return; // browser shortcuts such as Ctrl R belong to the browser
+      const code = codeOf(e);
+      const btns = KEYMAP[code];
       this.fine = e.shiftKey;
       if (!btns) return;
       e.preventDefault();
@@ -49,13 +65,15 @@ export class Input {
         for (const b of btns) if (b === "up" || b === "down" || b === "left" || b === "right") this.onPress(b);
         return;
       }
-      this.down.add(e.code);
+      this.down.add(code);
       for (const b of btns) this.onPress(b);
     });
     window.addEventListener("keyup", (e) => {
       this.fine = e.shiftKey;
+      const code = codeOf(e);
+      this.down.delete(code);
       this.down.delete(e.code);
-      if (KEYMAP[e.code] && !this.typing(e)) e.preventDefault();
+      if (KEYMAP[code] && !this.typing(e)) e.preventDefault();
     });
     // A clicked button keeps the browser's focus, and Space or Enter would then press it a second time
     // while the game also acts on the key. Hand focus straight back so each key does one thing.

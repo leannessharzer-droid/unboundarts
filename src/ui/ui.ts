@@ -273,33 +273,28 @@ export class UI {
 
   // ------------------------------------------------------------------ words at the bottom of the screen
   /** Show one piece of text and wait for the player. The first press finishes the typing, the next one moves on. */
+  /**
+   * One line of words. One press moves on, every time.
+   * The whole line shows at once: an earlier build typed it out letter by letter, and a press while it was
+   * still typing only finished the line, which looked exactly like the key not working.
+   */
   say(text: string, speaker?: string): Promise<void> {
     return new Promise((resolve) => {
-      const body = h("p", {});
-      fill(this.sayBox, speaker ? h("div", { class: "speaker" }, speaker) : null, body, h("div", { class: "more" }, this.model.t("ui.next")));
+      const t = this.model.t;
+      const body = h("p", {}, text);
+      const more = h("div", { class: "more" },
+        h("span", { class: "key for-keys" }, t("ui.next.keys")), h("span", { class: "key for-pad" }, t("ui.next.pad")),
+        h("span", { class: "for-touch" }, t("ui.next.touch")), h("span", {}, t("ui.next")));
+      fill(this.sayBox, speaker ? h("div", { class: "speaker" }, speaker) : null, body, more);
       this.sayBox.hidden = false;
       this.sayBox.classList.remove("ready");
+      void this.sayBox.offsetWidth; // start the little fade again for each new line
+      this.sayBox.classList.add("ready");
       this.prompt.hidden = true;
-      let shown = 0;
-      let done = false;
-      const finish = () => {
-        done = true;
-        body.textContent = text;
-        this.sayBox.classList.add("ready");
-      };
-      const timer = setInterval(() => {
-        shown += 3;
-        if (shown >= text.length) {
-          clearInterval(timer);
-          finish();
-        } else body.textContent = text.slice(0, shown);
-      }, 22);
+      // A very short guard, so the same press that opened this line (or a bouncing key) cannot also skip it unread.
+      const shownAt = performance.now();
       this.sayAdvance = () => {
-        if (!done) {
-          clearInterval(timer);
-          finish();
-          return;
-        }
+        if (performance.now() - shownAt < 160) return;
         this.sayAdvance = null;
         this.sayBox.hidden = true;
         this.sound.play("page");
