@@ -89,7 +89,7 @@ A save from build 0.2.1 may stand the player on what is now solid building. On l
 
 ## Next steps
 
-- [ ] Leanne plays build 0.3.0 and answers the six questions on the end card (Playtest 3).
+- [ ] Leanne plays build 0.3.0 and answers the six questions about function on the end card (Playtest 3).
 - [ ] If it passes, all three proofs are done and M0, the foundation slice, can start.
 - [ ] Decide the sound source with one question.
 

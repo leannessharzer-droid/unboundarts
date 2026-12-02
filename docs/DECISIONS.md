@@ -51,6 +51,7 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D43 | 2026-12-02 | Small things that must read exactly (a hole at the foot of a wall, letters revealed by the lantern, a lever) are drawn pixel by pixel in the bake. Big things come from PixelLab. | The generator blurred the lever and could not be asked for a wall hole that lines up with a wall. Four of seventeen Proof 3 pictures were thrown away. | Cheap. | ✅ |
 | D44 | 2026-12-02 | A save whose spot is now inside a wall, a thing or a doorway is moved to the nearest named spot of the same place when it loads. | Maps will keep changing between builds. A player must never load into a wall. | Cheap. | ✅ |
 | D45 | 2026-12-02 | The end card's questions belong to the playtest, not to the game. Each build asks what its own proof needs. | Playtest 3 asks about art in play, not about the chain. | Cheap. The questions are a list of string keys. | ✅ |
+| D46 | 2026-12-02 | Playtest 3 checks function only: speed, doorways, getting stuck, finding things, controls and anything breaking. The look is not asked about again. | Leanne said the look does not need assessing, function does. She already passed the style in Proof 2. | Cheap. | ✅ |
 
 ## Still open
 

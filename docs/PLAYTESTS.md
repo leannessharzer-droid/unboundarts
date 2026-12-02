@@ -22,7 +22,7 @@ The same questions are built into the end card of the build, so the answers can 
 | ⏱️ **How long** | About 10 minutes (estimated, halved per D37) |
 | 🛑 **Where to stop** | The end card. It comes up after you tell Hesper what the cellar wall says and name the workshop. |
 | 🆕 **Before you start** | Choose **New game**. The story is the same as Playtest 2. The world around it is new. |
-| 👀 **What to watch** | How it looks while you play: the mill, walking in through its door, the room inside, the cellar, the yard and the Waylodge. Whether anything hides, flickers or jumps. |
+| 👀 **What to watch** | Whether everything works: walking in and out of the mill, getting stuck, finding things, keys and buttons, anything freezing. Not the looks: Leanne said function is what needs checking (D46). |
 | 📅 **Asked** | 2026-12-02 |
 | 🚦 **Verdict** | Waiting |
 
@@ -32,26 +32,26 @@ They are on the end card. Click an answer for each, then press **Copy my answers
 
 | # | Question | Answer choices |
 |---|---|---|
-| 1 | Did the game look like the pictures you said yes to? | Yes · Mostly · No |
-| 2 | Walking into the mill and down to the cellar: did it feel like going inside a real building? | Yes · A bit · No |
-| 3 | Did the turning wheel, the running water and the oven fire make the place feel alive? | Yes · A bit · No |
-| 4 | Did anything look wrong while you played? | Nothing · Something hid something · Something flickered or jumped · Something else |
-| 5 | Did it run smoothly on your laptop? | Yes · Some stutter · No |
-| 6 | Could you always find what you were looking for? | Yes · Mostly · No |
-| 7 | If something looked wrong, where was it? Anything else? | Optional. A few words. |
+| 1 | Did it run smoothly on your laptop? | Yes · Some stutter · No |
+| 2 | Did walking in and out of the mill work every time? | Yes · Mostly · No |
+| 3 | Did you ever get stuck on something or walk into something you could not get past? | Never · Once · More than once |
+| 4 | Could you always find what you were looking for? | Yes · Mostly · No |
+| 5 | Did every key, click and button do what you expected? | Yes · Mostly · No |
+| 6 | Did anything freeze, stop working or vanish? | Never · Once · More than once |
+| 7 | If something went wrong, where was it and what were you doing? | Optional. A few words. |
 
 ### What each answer decides
 
-**Proof 3 passes if question 1 is Yes or Mostly, question 2 is not No and question 5 is not No.** Then all three proofs have passed and M0, the foundation slice, can be planned.
+**Proof 3 passes if question 1 is not No, question 2 is Yes or Mostly and question 6 is Never or Once.** Then all three proofs have passed and M0, the foundation slice, can be planned.
 
 | # | If the answer is | Then |
 |---|---|---|
-| 1 | Mostly or No | Question 7 says where. That part is redrawn and shown as a picture before anything else. |
-| 2 | No | Doors get a moment of their own: a short sound of the door, a pause on the threshold or a view of the room as it opens. Two options shown as pictures. |
-| 3 | A bit or No | More things move before M0: leaves, smoke from the Waylodge chimney, birds. |
-| 4 | Anything but Nothing | It is fixed before M0. Question 7 says where. |
-| 5 | Some stutter or No | Speed is measured on her laptop and the cost is cut: fewer trees drawn at once, smaller sheets. This blocks M0. |
-| 6 | Mostly or No | The places she missed get a Sense leak or a person pointing at them (D34). |
+| 1 | Some stutter or No | Speed is measured and cut: fewer trees drawn at once, smaller sheets. No blocks M0. |
+| 2 | Mostly or No | The doorways get wider and the arrival spot moves further in. |
+| 3 | Once or more | The spot in question 7 is fixed. The play log shows where she stood. |
+| 4 | Mostly or No | The places she missed get a Sense leak or a person pointing at them (D34). |
+| 5 | Mostly or No | The key or button she names is fixed. |
+| 6 | Once or more | It is fixed before anything else. The play log is read for the moment it happened. |
 
 ---
 

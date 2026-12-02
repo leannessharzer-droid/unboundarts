@@ -3,14 +3,14 @@
 import type { Btn, Input } from "../game/input";
 import type { Sound } from "../game/audio";
 
-/** The playtest questions on the end card, as string keys. Playtest 3 asks about the world art in play. */
+/** The playtest questions on the end card, as string keys. Playtest 3 asks whether everything works. */
 const END_QUESTIONS: { id: string; answers: string[] }[] = [
-  { id: "q1", answers: ["yes", "mostly", "no"] },
-  { id: "q2", answers: ["yes", "abit", "no"] },
-  { id: "q3", answers: ["yes", "abit", "no"] },
-  { id: "q4", answers: ["nothing", "hidden", "jumpy", "other"] },
-  { id: "q5", answers: ["yes", "stutter", "no"] },
-  { id: "q6", answers: ["yes", "mostly", "no"] },
+  { id: "q1", answers: ["yes", "stutter", "no"] },
+  { id: "q2", answers: ["yes", "mostly", "no"] },
+  { id: "q3", answers: ["never", "once", "more"] },
+  { id: "q4", answers: ["yes", "mostly", "no"] },
+  { id: "q5", answers: ["yes", "mostly", "no"] },
+  { id: "q6", answers: ["never", "once", "more"] },
 ];
 
 type Child = HTMLElement | string | null | undefined | false;

@@ -764,7 +764,7 @@ assert.match(copied, /First use of cap\.reveal: after \d+ s on obj\.mill\.mark \
 assert.match(copied, /Hands on pz\.grind\.flour: \d+ s/);
 assert.match(copied, /Hands on pz\.call\.thrum: \d+ s/);
 assert.match(copied, /Answers picked in talk: hesper\.intro 2, hesper\.name 3, hesper\.deed\.dry 2/);
-assert.match(copied, /q1: Yes\nq2: A bit\nq3: Yes\nq4: Something hid something\nq5: Some stutter\nq6: Yes\nq7: test note/);
+assert.match(copied, /q1: Yes\nq2: Mostly\nq3: Never\nq4: Mostly\nq5: Mostly\nq6: Never\nq7: test note/);
 await page.click("text=Keep wandering");
 await sleep(300);
 s = await st();
