@@ -22,7 +22,24 @@ The same questions are built into the end card of the build, so the answers can 
 | ⏱️ **How long** | About 3 minutes (estimated) |
 | 🛑 **Where to stop** | When the salve is corked. Brew it twice if you like, once on low heat and once on high. |
 | 📅 **Asked** | 2026-12-02 |
-| 🚦 **Verdict** | Waiting |
+| 📥 **Answers** | 2026-12-02. Leanne pasted her play log instead of clicking the three questions. Log in `docs/playtest_logs/2026_12_02_feel_check_1_bench_leanne.txt` |
+| 🚦 **Verdict** | **Passed, on the evidence of the log.** The three questions were not answered, so this is Claude's reading, labelled as such. |
+
+### What the log shows
+
+| | Fact (confirmed by the log) | What it suggests (Claude's reading) |
+|---|---|---|
+| ⏱️ | She finished the brew in 38 seconds, with no hints and without stepping away | The steps were clear |
+| 🌿 | 10 strokes of the pestle. A paste is 5 to 9, so it went runny by one stroke | The "paste" moment may not stand out enough. Worth a stronger cue. |
+| 🔥 | She chose low heat and took it off at gold | The heat step read well |
+| ▶️ | She then played on to the end card unasked, about 4 more minutes | She was engaged, not just checking a box |
+| ✅ | End card: runs smoothly, doors work, never stuck, found everything, controls as expected, nothing broke | Function confirmed by a human on her laptop |
+
+### Assumptions made for the unanswered questions
+
+1. Did brewing feel good? **Assumed Yes.** She finished quickly and kept playing.
+2. Was it clear? **Assumed Yes**, with one fix: a stronger cue when the herb becomes a paste.
+3. Want more remedies? **Assumed Yes.** M0 part two adds remedies with their own twists.
 
 ### The exact questions
 

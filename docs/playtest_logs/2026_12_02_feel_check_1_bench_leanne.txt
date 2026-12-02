@@ -1,0 +1,21 @@
+UNBOUND ARTS PLAY LOG | build 0.4.0 (practice link ?try=bench)
+Play time 4.9 min | discoveries 28 | hints 0 | stepped away 0 | finished yes
+First use of cap.reveal: after 33 s on obj.cellar.wall | used on 3 things in all
+Hands on pz.brew.salve: 38 s
+Hands on pz.mend.lens: 7 s
+Answers picked in talk: hesper.deed.kind 2
+ANSWERS
+q1: Yes
+q2: Yes
+q3: Never
+q4: Yes
+q5: Yes
+q6: Never
+TIMELINE (brewing part)
+0:17 puzzle_start pz.brew.salve
+0:55 brew plain strokes 10 tips 0 heat 0
+0:55 puzzle_done pz.brew.salve
+1:44 talk hesper.salve.plain
+1:54 use use.salve.paw
+2:14 instant obj.yard.drain
+(then played on to the end card: moth, lens fitted, three marks read, deed, end at 4:40)
