@@ -560,11 +560,25 @@ class BrewView implements View {
   private trickle: ToneHandle;
   private say: { key: string; tone: "plain" | "good" | "warn"; until: number } | null = null;
 
-  constructor(private def: BrewPuzzle, private session: Session, private finish: (ok: boolean) => void) {
+  // The controls, written under each tool in the words of the device in hand. The one in use is lit.
+  // Feel check 1: the help line alone did not explain the controls.
+  private labels: Phaser.GameObjects.Text[] = [];
+
+  constructor(private def: BrewPuzzle, private session: Session, private finish: (ok: boolean) => void, scene: Phaser.Scene) {
     this.armed = !session.input.held("use");
     this.bubbles = session.sound.tone(90, 0, "sine");
     this.trickle = session.sound.tone(700, 0, "triangle");
+    const style = { fontFamily: "system-ui, sans-serif", fontSize: "8px", color: "#f0e7d6", align: "center", lineSpacing: 1 };
+    for (const x of [222, 320, 428]) this.labels.push(scene.add.text(x, 58, "", style).setOrigin(0.5, 0).setResolution(4).setDepth(5));
   }
+
+  /** The words for a key on the device the player is using. */
+  private key(what: "use" | "look" | "heat"): string {
+    const d = this.session.input.device;
+    return this.session.t(`ui.brew.key.${what}.${d === "pad" ? "pad" : "keys"}`);
+  }
+
+
 
   private get assist(): boolean {
     return this.session.prefs.assist;
@@ -719,19 +733,6 @@ class BrewView implements View {
     const active = (s: string) => (st.stage === s ? 1 : 0.55);
     const [clo, chi] = crushWindow(def, this.assist);
 
-    // ---- the recipe card, ticking off as it goes
-    const steps = [["crush"], ["pour"], ["heat"]] as const;
-    const order = ["crush", "pour", "heat", "done"];
-    steps.forEach(([s], i) => {
-      const x = 186 + i * 104, past = order.indexOf(st.stage) > i, now = st.stage === s;
-      g.fillStyle(past ? N.moss : now ? N.amber : 0x4a403a, 1);
-      g.fillCircle(x, 64, 5);
-      if (i < 2) {
-        g.fillStyle(0x4a403a, 1);
-        g.fillRect(x + 8, 63, 88, 2);
-      }
-    });
-
     // ---- the mortar
     const mx = 222, my = 214, a1 = active("crush");
     g.fillStyle(0x000000, 0.25);
@@ -846,6 +847,14 @@ class BrewView implements View {
       g.fillStyle(on ? [0xd9a83a, 0xe07a2a, 0xd9422a][h]! : 0x4a403a, st.stage === "heat" ? 1 : 0.5); g.fillCircle(dx, 268, 7);
       for (let k = 0; k <= h; k++) { g.fillStyle(N.bone, on ? 1 : 0.5); g.fillRect(dx - 3 + k * 2.4, 266, 1.4, 4); }
     }
+    // ---- the controls, under each tool. The tool in use is lit, the others dimmed.
+    const t = this.session.t, keys = { use: this.key("use"), look: this.key("look"), heat: this.key("heat") };
+    const tools = [["crush", "ui.brew.controls.mortar"], ["pour", "ui.brew.controls.jug"], ["heat", "ui.brew.controls.pot"]] as const;
+    tools.forEach(([stage, k], i) => {
+      const lit = st.stage === stage;
+      const touch = this.session.input.device === "touch";
+      this.labels[i]!.setText(t(touch ? `${k}.touch` : k, keys)).setColor(lit ? "#ffe9b8" : "#8f857a").setFontStyle(lit ? "bold" : "normal");
+    });
     if (st.stage === "done") {
       // the remedy, corked
       g.fillStyle(N.ink, 1); g.fillRoundedRect(kx - 7, ky - 70, 14, 26, 4);
@@ -857,6 +866,7 @@ class BrewView implements View {
   close(): void {
     this.bubbles.stop();
     this.trickle.stop();
+    for (const l of this.labels) l.destroy();
   }
 }
 
@@ -1291,7 +1301,7 @@ export class OverlayScene extends Phaser.Scene implements PuzzleRunner {
         this.view = new GrindView(def, session, finish);
         session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.grind.help.pointer" : "ui.grind.help.keys"), onLeave: () => finish(false) });
       } else if (def.type === "brew") {
-        const v = new BrewView(def, session, finish);
+        const v = new BrewView(def, session, finish, this);
         this.view = v;
         session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.brew.help.pointer" : "ui.brew.help.keys"), onLeave: () => finish(false), nudge: (dir) => v.nudgeBy(dir) });
       } else {

@@ -23,7 +23,7 @@ The same questions are built into the end card of the build, so the answers can 
 | 🛑 **Where to stop** | When the salve is corked. Brew it twice if you like, once on low heat and once on high. |
 | 📅 **Asked** | 2026-12-02 |
 | 📥 **Answers** | 2026-12-02. Leanne pasted her play log instead of clicking the three questions. Log in `docs/playtest_logs/2026_12_02_feel_check_1_bench_leanne.txt` |
-| 🚦 **Verdict** | **Passed, on the evidence of the log.** The three questions were not answered, so this is Claude's reading, labelled as such. |
+| 🚦 **Verdict** | **Not clear enough.** Claude first read the log as a pass. Leanne then said brewing was hard to understand and she got a bit stuck: crushing, pouring and the heat. Fixed in 0.4.1 by naming the controls on each tool (D50). |
 
 ### What the log shows
 
@@ -35,10 +35,16 @@ The same questions are built into the end card of the build, so the answers can 
 | ▶️ | She then played on to the end card unasked, about 4 more minutes | She was engaged, not just checking a box |
 | ✅ | End card: runs smoothly, doors work, never stuck, found everything, controls as expected, nothing broke | Function confirmed by a human on her laptop |
 
+### What Leanne said after
+
+- "Brewing wasn't particularly easy to understand how to do. I got a bit stuck." Unclear steps: crushing, pouring, the heat.
+- "I don't need the NOW press or hold space. I just need to understand the controls better."
+- "The other games were a bit too easy as well. Like the mending is far too simple."
+
 ### Assumptions made for the unanswered questions
 
 1. Did brewing feel good? **Assumed Yes.** She finished quickly and kept playing.
-2. Was it clear? **Assumed Yes**, with one fix: a stronger cue when the herb becomes a paste.
+2. Was it clear? **Assumed Yes. Wrong.** Leanne: crushing, pouring and the heat were all unclear. She wants the controls explained, not prompts at each moment.
 3. Want more remedies? **Assumed Yes.** M0 part two adds remedies with their own twists.
 
 ### The exact questions

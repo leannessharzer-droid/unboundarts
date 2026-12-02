@@ -55,6 +55,8 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D47 | 2026-12-02 | Human playtests are only for what needs a human: whether a new mechanic is fun, feels right or reads clearly. Looks, art, speed and function are tested by Claude with code and automated play. Proof 3 passed on that basis. | Leanne: "Extensive playtests should only be needed for human aspect needed testing. Everything else you could do with code and your own AI testing." | Cheap. | ✅ |
 | D48 | 2026-12-02 | The apothecary bench is four tool steps (crush, scrape, pour, warm). Only the heat step is timed. The player picks how tight. Mistakes cost the "fine" mark, never the herb. | The design document's crafting rules, and D35: lean away from dexterity. | Cheap. The rules are one file with proofs. | 💡 |
 | D49 | 2026-12-02 | A practice link (`?try=bench`) drops the player in front of one new thing, plays the real game from a set point and never saves. | A feel check should cost Leanne three minutes, not a full play. | Cheap. | ✅ |
+| D50 | 2026-12-02 | Every hands on screen names its controls on the tools themselves, in the words of the device in hand. No moment by moment prompts telling the player what to do next. | Feel check 1: three of four bench steps were unclear. Leanne: "I don't need the NOW press or hold space. I just need to understand the controls better." | Cheap. | ✅ |
+| D51 | 2026-12-02 | The hands on screens are too easy. Mend first: it gets real depth in M0 part two. | Leanne: "the other games were a bit too easy as well. Like the mending is far too simple." | Not applicable. | ✅ |
 
 ## Still open
 

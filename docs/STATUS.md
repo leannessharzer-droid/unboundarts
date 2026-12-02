@@ -7,7 +7,7 @@
 - **All three proofs have passed.** Fun (Proof 1B) and art (Proof 2) by Leanne, the pipeline (Proof 3) on Claude's own testing.
 - **New rule (D47):** Claude tests looks, art, speed and function. Leanne is asked only when a human is needed: is a new mechanic fun, does it feel right.
 - **M0 part one is built:** the remedy bench. A cut paw, greywort by the stream, the Waylodge workroom and a salve brewed by hand. Every input works.
-- **Feel check 1 passed on the evidence of her play log.** She brewed in 38 seconds and played on to the end. Runs smoothly on her laptop, nothing broke.
+- **Feel check 1:** the bench controls were unclear. Fixed in 0.4.1: each tool shows its controls. She also found the hands on screens too easy, Mend most of all.
 
 ## Where everything lives
 
@@ -56,7 +56,7 @@ Nothing. Claude carries on with M0 part two and stops only when a new mechanic n
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| ⚗️ | M0 part two | More remedies, each with its own twist on the bench, and a clearer cue when the herb becomes a paste | Next |
+| 🔧 | M0 part two | Real depth for Mend first (D51), then the other hands on screens, then more remedies | Next |
 | 🎯 | M1: vertical slice | A forest, an underground site, more people and creatures, three linked Arts, one fight and one restoration | After M0 |
 
 ## What Playtest 2 changed in the plan
