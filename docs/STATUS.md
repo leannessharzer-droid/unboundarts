@@ -47,17 +47,18 @@
 | ✅ | **Proof 3, the art in the playable toy** | **Passed on Claude's own testing (D47).** Every thing has a picture in every state, checked by a test. The whole story, a phone and the awkward corners pass in real Chrome. |
 | ✅ | **M0 part one: the remedy bench** | Built and tested by keys, finger and gamepad. Waiting on Leanne's feel check. |
 | ✅ | Ways in and out you walk through, insides as their own places | Unit tests and the laptop run, which walks in and out five times |
+| ✅ | **Mend with depth (0.5.0)** | A crank, hidden wear, parts under parts and wrong spares. Every Mend proven finishable by a careless but patient player. Passed by mouse, keys, finger and the easier setting. |
 | ✅ | Old saves never load into a wall | Unit test with the exact spot the old mill floor used |
 
 ## Waiting on Leanne
 
-Nothing. Claude carries on with M0 part two and stops only when a new mechanic needs a human.
+**Feel check 2:** about 2 minutes at https://unbound-arts-play.netlify.app/?try=mend and three questions (`docs/PLAYTESTS.md`). Claude carries on with the next screen meanwhile.
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🔧 | M0 part two | Real depth for Mend first (D51), then the other hands on screens, then more remedies | Next |
+| 🔧 | M0 part two | Mend has depth (0.5.0, D52). Next: the same for Tune, Grind, Call and Brew, then more remedies | Now |
 | 🎯 | M1: vertical slice | A forest, an underground site, more people and creatures, three linked Arts, one fight and one restoration | After M0 |
 
 ## What Playtest 2 changed in the plan
