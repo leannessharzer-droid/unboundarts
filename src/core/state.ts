@@ -1,6 +1,6 @@
 // The game state holds facts only: what you learned, did and own.
 // Everything else (what is highlighted, what is open, what the tracker shows) is worked out from these facts.
-import type { Cond, Effect } from "./schema";
+import type { Cond, Effect, NodeDef } from "./schema";
 import type { Pack } from "./content";
 
 export interface LogEntry {
@@ -18,6 +18,8 @@ export interface GameState {
   items: Map<string, number>;
   arts: Set<string>;
   caps: Set<string>;
+  nodes: Set<string>; // learned nodes of the Arts' trees
+  uses: Map<string, Set<string>>; // each verb, and the different things it has been used on
   discovered: string[]; // in the order found
   seen: Set<string>; // objects the player has laid eyes on
   hintsUsed: number;
@@ -32,6 +34,7 @@ export type GameEvent =
   | { type: "art"; id: string }
   | { type: "cap"; id: string }
   | { type: "discovery"; id: string }
+  | { type: "node"; id: string }
   | { type: "say"; key: string }
   | { type: "goto"; zone: string; spawn: string }
   | { type: "end" };
@@ -52,6 +55,8 @@ export function newGame(pack: Pack): GameState {
     items: new Map(),
     arts: new Set(),
     caps: new Set(),
+    nodes: new Set(),
+    uses: new Map(),
     discovered: [],
     seen: new Set(),
     hintsUsed: 0,
@@ -72,6 +77,9 @@ export function holds(s: GameState, c: Cond): boolean {
   if ("lacks" in c) return count(s, c.lacks) === 0;
   if ("knows" in c) return s.caps.has(c.knows);
   if ("notKnows" in c) return !s.caps.has(c.notKnows);
+  if ("used" in c) return (s.uses.get(c.used)?.size ?? 0) >= c.things;
+  if ("learned" in c) return s.nodes.has(c.learned);
+  if ("inZone" in c) return s.zone === c.inZone;
   const never: never = c;
   throw new Error("Unknown condition " + JSON.stringify(never));
 }
@@ -143,8 +151,62 @@ export function applyEffects(s: GameState, pack: Pack, effects: Effect[] | undef
       throw new Error("Unknown effect " + JSON.stringify(never));
     }
   }
-  out.push(...checkDiscoveries(s, pack));
+  out.push(...settle(s, pack));
   return out;
+}
+
+/** Note that a verb was used on a thing. Using one verb on many different things is a way into some nodes. */
+export function noteUse(s: GameState, verb: string, objId: string): void {
+  let set = s.uses.get(verb);
+  if (!set) s.uses.set(verb, (set = new Set()));
+  set.add(objId);
+}
+
+/**
+ * Nodes and discoveries are both worked out from facts, and each can make the other hold: a node can grant a flag
+ * that completes a discovery, a discovery can be a way into a node. So both are checked until nothing changes.
+ */
+export function settle(s: GameState, pack: Pack): GameEvent[] {
+  const out: GameEvent[] = [];
+  for (let round = 0; round < 8; round++) {
+    const got = [...checkNodes(s, pack), ...checkDiscoveries(s, pack)];
+    if (!got.length) break;
+    out.push(...got);
+  }
+  return out;
+}
+
+/** Can this node be learned now: every node before it learned, and at least one way in holds (or its capability is known). */
+export function nodeReady(s: GameState, n: NodeDef): boolean {
+  if (!(n.after ?? []).every((id) => s.nodes.has(id))) return false;
+  if (n.cap && s.caps.has(n.cap)) return true;
+  return (n.ways ?? []).some((w) => allHold(s, w.when));
+}
+
+/** Learn every node that is ready. A node's grants can make another ready, so this runs to a standstill. */
+export function checkNodes(s: GameState, pack: Pack): GameEvent[] {
+  const out: GameEvent[] = [];
+  for (let changed = true; changed; ) {
+    changed = false;
+    for (const art of pack.arts.values()) {
+      if (!s.arts.has(art.id)) continue;
+      for (const n of art.nodes) {
+        if (s.nodes.has(n.id) || !nodeReady(s, n)) continue;
+        s.nodes.add(n.id);
+        logEvent(s, "node", n.id);
+        out.push({ type: "node", id: n.id });
+        if (n.grants) out.push(...applyEffects(s, pack, n.grants).filter((e) => e.type !== "node" && e.type !== "discovery"));
+        changed = true;
+      }
+    }
+  }
+  return out;
+}
+
+/** Does the player have a perk from any learned node. */
+export function hasPerk(s: GameState, pack: Pack, perk: string): boolean {
+  for (const art of pack.arts.values()) for (const n of art.nodes) if (n.perk === perk && s.nodes.has(n.id)) return true;
+  return false;
 }
 
 /** Discoveries are declared as conditions. Each one is granted once, the first time its conditions hold. */
@@ -168,4 +230,9 @@ export function placeAt(s: GameState, pack: Pack, zoneId: string, spawnId: strin
   s.zone = zone.id;
   s.x = (spawn[0] + 0.5) * TILE;
   s.y = (spawn[1] + 0.5) * TILE;
+}
+
+/** The remark a companion would make right now, if any: the first whose moment has come and that was never said. */
+export function dueRemark(s: GameState, pack: Pack) {
+  return pack.remarks.find((r) => !s.flags.has(`said.${r.id}`) && allHold(s, r.when)) ?? null;
 }

@@ -5,6 +5,7 @@ import hesper from "../assets/sprites/hesper.png";
 import player from "../assets/sprites/player.png";
 import tam from "../assets/sprites/tam.png";
 import thrum from "../assets/sprites/thrum.png";
+import wren from "../assets/sprites/wren.png";
 import portraitHesper from "../assets/sprites/portrait_hesper.png";
 import portraitTam from "../assets/sprites/portrait_tam.png";
 
@@ -18,7 +19,7 @@ export interface SheetInfo {
 }
 
 export const SHEETS: Record<string, SheetInfo> = manifest;
-export const SHEET_URL: Record<string, string> = { hesper, player, tam, thrum };
+export const SHEET_URL: Record<string, string> = { hesper, player, tam, thrum, wren };
 export const PORTRAIT_URL: Record<string, string> = { hesper: portraitHesper, tam: portraitTam };
 
 export const FACING = ["south", "west", "north", "east"] as const; // the game's facing numbers: 0 down, 1 left, 2 up, 3 right

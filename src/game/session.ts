@@ -9,7 +9,7 @@ import {
 } from "../core/resolver";
 import { deserialize, SaveError, serialize } from "../core/save";
 import type { Effect } from "../core/schema";
-import { applyEffects, logEvent, newGame, type GameEvent, type GameState } from "../core/state";
+import { allHold, applyEffects, dueRemark, hasPerk, logEvent, newGame, type GameEvent, type GameState } from "../core/state";
 import type { ArtEntry, BagEntry, TrackerData, UI, UiModel } from "../ui/ui";
 import type { Sound } from "./audio";
 import type { Input } from "./input";
@@ -186,42 +186,51 @@ export class Session implements UiModel {
         const done = finishAction(this.state, this.pack, action);
         await this.present(done.events, done.key ? () => this.ui.say(this.t(done.key!)) : undefined);
       } else if (out.kind === "dialogue") {
-        const { dialogue, node } = pickDialogueNode(this.state, this.pack, out.dialogueId);
-        const speaker = this.t(dialogue.speakerKey);
-        const face = dialogue.portrait ? PORTRAIT_URL[dialogue.portrait] : undefined;
-        const talk = (keys: string[]) => this.ui.sayAll(keys.map((k) => this.t(k)), speaker, face);
-        const events: GameEvent[] = [];
-        if (node.choice) {
-          // The last line is the question. It stays on screen with the answers under it.
-          await talk(node.lines.slice(0, -1));
-          const ask: Parameters<UI["ask"]>[0] = { speaker, text: this.t(node.lines[node.lines.length - 1]!), options: node.choice.options.map((o) => this.t(o.labelKey)) };
-          if (face) ask.portrait = face;
-          const pick = await this.ui.ask(ask);
-          const settle = () => {
-            const picked = finishDialogueChoice(this.state, this.pack, dialogue.id, node.id, pick);
-            for (const e of picked.events) if (e.type === "flag") this.world.flagSet(e.id);
-            events.push(...picked.events);
-          };
-          // An answer counts at once, so the reply can use a name just chosen. If hands on work follows, it only
-          // counts once that work is done: stepping away must leave the question open, not half answered.
-          if (!node.puzzle) settle();
-          await talk(node.choice.options[pick]!.lines ?? []);
-          if (node.puzzle) {
-            if (!(await this.puzzles.run(node.puzzle))) return;
-            settle();
-          }
-        } else {
-          await talk(node.lines);
-          if (node.puzzle && !(await this.puzzles.run(node.puzzle))) return;
-        }
-        events.push(...finishDialogueNode(this.state, this.pack, dialogue.id, node.id));
-        await this.present(events, node.afterLines ? () => talk(node.afterLines!) : undefined);
+        await this.talkTo(out.dialogueId);
       }
     });
   }
 
+  /** Run one turn of a conversation: the first node whose moment has come, with its answers and any hands on work. */
+  private async talkTo(dialogueId: string): Promise<void> {
+    const { dialogue, node } = pickDialogueNode(this.state, this.pack, dialogueId);
+    const speaker = this.t(dialogue.speakerKey);
+    const face = dialogue.portrait ? PORTRAIT_URL[dialogue.portrait] : undefined;
+    const talk = (keys: string[]) => this.ui.sayAll(keys.map((k) => this.t(k)), speaker, face);
+    const events: GameEvent[] = [];
+    if (node.choice) {
+      // The last line is the question. It stays on screen with the answers under it.
+      await talk(node.lines.slice(0, -1));
+      const ask: Parameters<UI["ask"]>[0] = { speaker, text: this.t(node.lines[node.lines.length - 1]!), options: node.choice.options.map((o) => this.t(o.labelKey)) };
+      if (face) ask.portrait = face;
+      const pick = await this.ui.ask(ask);
+      const settle = () => {
+        const picked = finishDialogueChoice(this.state, this.pack, dialogue.id, node.id, pick);
+        for (const e of picked.events) if (e.type === "flag") this.world.flagSet(e.id);
+        events.push(...picked.events);
+      };
+      // An answer counts at once, so the reply can use a name just chosen. If hands on work follows, it only
+      // counts once that work is done: stepping away must leave the question open, not half answered.
+      if (!node.puzzle) settle();
+      await talk(node.choice.options[pick]!.lines ?? []);
+      if (node.puzzle) {
+        if (!(await this.puzzles.run(node.puzzle))) return;
+        settle();
+      }
+    } else {
+      await talk(node.lines);
+      if (node.puzzle && !(await this.puzzles.run(node.puzzle))) return;
+    }
+    events.push(...finishDialogueNode(this.state, this.pack, dialogue.id, node.id));
+    await this.present(events, node.afterLines ? () => talk(node.afterLines!) : undefined);
+  }
+
   useItem(use: ItemUse): Promise<void> {
     return this.guard(async () => {
+      if (use.dialogue) {
+        await this.talkTo(use.dialogue);
+        return;
+      }
       if (use.puzzle && !(await this.puzzles.run(use.puzzle))) return;
       const events = finishItemUse(this.state, this.pack, use);
       await this.present(events, use.doneKey ? () => this.ui.say(this.t(use.doneKey!)) : undefined);
@@ -249,6 +258,12 @@ export class Session implements UiModel {
           this.ui.toast(this.t("ui.toast.discovery", { name: this.t(d.nameKey) }), "discovery");
           this.sound.play("discovery");
         }
+      }
+      // a node that came with its Art needs no notice of its own: the Art's card says it all
+      if (e.type === "node" && !events.some((x) => x.type === "art")) {
+        const n = [...this.pack.arts.values()].flatMap((a) => a.nodes).find((x) => x.id === e.id)!;
+        this.ui.toast(this.t("ui.node.learned", { name: this.t(n.nameKey) }), "discovery");
+        this.sound.play("unlock");
       }
     }
     this.refreshHud();
@@ -289,6 +304,16 @@ export class Session implements UiModel {
         },
       });
     }
+    await this.speakUp();
+  }
+
+  /** A companion says something by itself when its moment comes: once, and never more than one thing at a time. */
+  private async speakUp(): Promise<void> {
+    const r = dueRemark(this.state, this.pack);
+    if (!r) return;
+    this.state.flags.add(`said.${r.id}`);
+    logEvent(this.state, "remark", r.id);
+    await this.ui.say(this.t(r.key), this.t(r.speakerKey));
   }
 
   /** The player walked into a way out. The world fades, the place changes and the save is brought up to date. */
@@ -299,6 +324,7 @@ export class Session implements UiModel {
       await this.world.changeZone(zone, spawn, face);
       this.refreshHud();
       this.scheduleSave();
+      await this.speakUp();
     } finally {
       this.running -= 1;
     }
@@ -317,6 +343,11 @@ export class Session implements UiModel {
     });
   }
 
+  /** A perk from a learned node of an Art's tree. */
+  perk(name: string): boolean {
+    return hasPerk(this.state, this.pack, name);
+  }
+
   arts(): ArtEntry[] {
     return [...this.state.arts].map((id) => {
       const art = this.pack.arts.get(id)!;
@@ -324,10 +355,21 @@ export class Session implements UiModel {
       const entry: ArtEntry = {
         name: this.t(art.nameKey),
         blurb: this.t(art.blurbKey),
-        nodes: art.nodes.map((n) => {
-          const node: ArtEntry["nodes"][number] = { name: this.t(n.nameKey), desc: this.t(n.descKey), learned: !!n.cap && this.state.caps.has(n.cap) };
-          if (n.needKey) node.need = this.t(n.needKey);
-          return node;
+        nodes: art.nodes.flatMap((n): ArtEntry["nodes"] => {
+          const st = this.state;
+          const after = n.after ?? [];
+          if (st.nodes.has(n.id)) return [{ name: this.t(n.nameKey), desc: this.t(n.descKey), kind: n.kind, status: "learned" as const, ways: [] }];
+          if (after.every((a) => st.nodes.has(a))) {
+            const ways = (n.ways ?? []).map((w) => ({ text: this.t(w.howKey), done: allHold(st, w.when) }));
+            return [{ name: this.t(n.nameKey), desc: this.t(n.descKey), kind: n.kind, status: "open" as const, ways }];
+          }
+          // one step teases: a shape only when something it comes after is already learned
+          const near = after.find((a) => st.nodes.has(a));
+          if (n.silhouette && near) {
+            const prev = art.nodes.find((x) => x.id === near)!;
+            return [{ name: "? ? ?", desc: this.t("ui.arts.shape", { node: this.t(prev.nameKey) }), kind: n.kind, status: "shape" as const, ways: [] }];
+          }
+          return [];
         }),
       };
       if (sense) entry.sense = { name: this.t(sense.nameKey), desc: this.t(sense.descKey), colour: sense.colour };

@@ -723,6 +723,10 @@ await goTo("obj.yard.hesper");
 await use(/Talk/);
 assert.match(await hearAll(), /Greywort grows by the stream/);
 assert.ok(await has("waylodge.open"));
+await closeCard(/New Art: Apothecary/); // Hesper teaches the bench as she opens the workroom
+await shot("unlock_apothecary");
+await page.keyboard.press("e");
+await sleep(900);
 await sleep(2500); // a door takes a moment to swing open
 assert.equal(await pic("obj.yard.lodge_door"), "lodge_door@open");
 await goTo("obj.yard.greywort");
@@ -849,7 +853,7 @@ await page.click("text=Copy my answers and play log");
 await sleep(300);
 await shot("end_card_copied");
 const copied = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.querySelector(".end textarea[readonly]")?.value ?? ""));
-assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.6\.\d/);
+assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.9\.\d/);
 assert.match(copied, /First use of art\.artifice: after \d+ s on obj\.yard\.pump \| used on 4 things in all/);
 assert.match(copied, /First use of art\.resonance: after \d+ s on obj\.yard\.chime \| used on 3 things in all/);
 assert.match(copied, /First use of cap\.fetch: after \d+ s on obj\.cellar\.gap \| used on 3 things in all/);
@@ -862,6 +866,17 @@ await page.click("text=Keep wandering");
 await sleep(300);
 s = await st();
 assert.equal(s.discovered.length, 30, "all thirty discoveries found: " + s.discovered.join(","));
+// the Arts' trees grew from what was done: four things mended, a creature hummed out, a lens fitted, a fine salve
+const nodes = await page.evaluate(() => [...window.__toy.session.state.nodes].sort());
+for (const n of ["node.artifice.quick", "node.artifice.fit", "node.resonance.answer", "node.apothecary.remedy"]) assert.ok(nodes.includes(n), `${n} learned: ${nodes.join(",")}`);
+await page.keyboard.press("k");
+await sleep(300);
+await shot("arts_trees");
+const panel = await page.evaluate(() => document.querySelector(".card.panel")?.textContent ?? "");
+assert.match(panel, /Quick hands/);
+assert.match(panel, /Apothecary/);
+await page.keyboard.press("Escape");
+await sleep(200);
 assert.equal(new Set(s.discovered).size, s.discovered.length);
 assert.match((await ui()).lead, /everything in this toy/);
 

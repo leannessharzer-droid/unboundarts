@@ -3,7 +3,8 @@ import { loadPack, nameVars, t } from "../src/core/content";
 import {
   actionsFor, beginAction, companionOf, finishAction, finishDialogueChoice, finishDialogueNode, finishItemUse, itemUses, opportunities, pickDialogueNode, sensesOn,
 } from "../src/core/resolver";
-import { applyEffects, newGame } from "../src/core/state";
+import { applyEffects, hasPerk, newGame, noteUse } from "../src/core/state";
+import { deserialize, serialize } from "../src/core/save";
 import { currentLead, hintFor } from "../src/core/leads";
 import { rawPack } from "../src/content";
 
@@ -230,7 +231,11 @@ describe("leads and hints", () => {
     const drain = pack.objects.get("obj.yard.drain")!;
     const send = actionsFor(drain, s, pack).find((a) => a.rule.id === "rule.fetch")!;
     expect(beginAction(s, pack, send)).toEqual({ kind: "blocked", key: "need.paw" });
-    // the bench is in the Waylodge, which Hesper opens. It needs greywort and gives a salve.
+    // the bench is in the Waylodge, which Hesper opens. She teaches Apothecary there. It needs greywort and gives a salve.
+    const bench0 = pack.objects.get("obj.lodge.bench")!;
+    expect(actionsFor(bench0, s, pack).some((a) => a.rule.id === "rule.brew")).toBe(false); // no Brew without the Art
+    applyEffects(s, pack, [{ learnArt: "art.apothecary" }]);
+    expect(s.nodes.has("node.apothecary.remedy")).toBe(true);
     const bench = pack.objects.get("obj.lodge.bench")!;
     const brew = actionsFor(bench, s, pack).find((a) => a.rule.id === "rule.brew")!;
     expect(beginAction(s, pack, brew)).toEqual({ kind: "blocked", key: "need.greywort" });
@@ -242,6 +247,42 @@ describe("leads and hints", () => {
     finishItemUse(s, pack, use);
     expect(s.flags.has("thrum.paw.healed")).toBe(true);
     expect(s.items.has("item.salve")).toBe(false);
+    // a fine salve teaches the Careful hand perk
+    applyEffects(s, pack, [{ setFlag: "salve.fine" }]);
+    expect(s.nodes.has("node.apothecary.hand")).toBe(true);
     expect(beginAction(s, pack, send).kind).toBe("text");
+  });
+});
+
+describe("the Arts' trees", () => {
+  it("a node is learned by doing: Quick hands after mending four different things", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
+    expect(s.nodes.has("node.artifice.mend")).toBe(true);
+    expect(hasPerk(s, pack, "mend_turn")).toBe(false);
+    for (const id of ["obj.a", "obj.b", "obj.c"]) noteUse(s, "cap.mend", id);
+    noteUse(s, "cap.mend", "obj.a"); // the same thing twice counts once
+    expect(applyEffects(s, pack, []).some((e) => e.type === "node")).toBe(false);
+    noteUse(s, "cap.mend", "obj.d");
+    expect(applyEffects(s, pack, []).filter((e) => e.type === "node").map((e) => (e as { id: string }).id)).toEqual(["node.artifice.quick"]);
+    expect(hasPerk(s, pack, "mend_turn")).toBe(true);
+  });
+
+  it("a node waits for the nodes it comes after, and never comes from an Art not yet learned", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ setFlag: "thrum.friend" }]);
+    expect(s.nodes.has("node.resonance.answer")).toBe(false); // no Resonance yet
+    applyEffects(s, pack, [{ learnArt: "art.resonance" }]);
+    expect([...s.nodes].sort()).toEqual(["node.resonance.answer", "node.resonance.tune"]);
+  });
+
+  it("an old save learns the nodes its facts already earned, without fanfare", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ learnArt: "art.artifice" }, { learnCap: "cap.reveal" }]);
+    const file = JSON.parse(serialize(s, "0.6.0"));
+    delete file.state.nodes;
+    delete file.state.uses;
+    const back = deserialize(JSON.stringify(file), pack);
+    expect(back.nodes.has("node.artifice.fit")).toBe(true);
   });
 });

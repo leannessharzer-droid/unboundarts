@@ -134,5 +134,30 @@
         "frames": 4
       }
     }
+  },
+  "wren": {
+    "w": 40,
+    "h": 40,
+    "cols": 1,
+    "foot": 39,
+    "top": 1,
+    "anims": {
+      "stand.south": {
+        "row": 0,
+        "frames": 1
+      },
+      "stand.west": {
+        "row": 1,
+        "frames": 1
+      },
+      "stand.north": {
+        "row": 2,
+        "frames": 1
+      },
+      "stand.east": {
+        "row": 3,
+        "frames": 1
+      }
+    }
   }
 }

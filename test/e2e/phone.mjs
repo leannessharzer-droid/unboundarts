@@ -361,7 +361,7 @@ await advance();
 assert.equal((await st()).items["item.lens"], 1);
 
 console.log("8b. the remedy bench by finger");
-await skip(async () => { const s = window.__toy.session; for (const f of ["thrum.named", "thrum.name.soot", "waylodge.open", "greywort.taken"]) s.state.flags.add(f); s.state.items.set("item.greywort", 1);
+await skip(async () => { const s = window.__toy.session; for (const f of ["thrum.named", "thrum.name.soot", "waylodge.open", "greywort.taken"]) s.state.flags.add(f); s.state.items.set("item.greywort", 1); s.state.arts.add("art.apothecary"); s.state.caps.add("cap.brew");
   await window.__toy.world.changeZone("alderreach.waylodge", "door"); s.state.x = 4 * 32; s.state.y = 3.5 * 32; s.state.facing = 2; s.refreshHud(); });
 await sleep(700);
 assert.match((await ui()).prompt, /Brew/);

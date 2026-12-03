@@ -39,6 +39,13 @@ export function validatePack(pack: Pack): Problem[] {
       if (!pack.caps.has(c.knows)) bad(where, `unknown capability ${c.knows}`);
     } else if ("notKnows" in c) {
       if (!pack.caps.has(c.notKnows)) bad(where, `unknown capability ${c.notKnows}`);
+    } else if ("used" in c) {
+      if (!pack.caps.has(c.used)) bad(where, `unknown capability ${c.used}`);
+      else if (!pack.rules.some((r) => r.verb === c.used)) bad(where, `no rule uses ${c.used}`);
+    } else if ("inZone" in c) {
+      if (!pack.zones.has(c.inZone)) bad(where, `unknown place ${c.inZone}`);
+    } else if ("learned" in c) {
+      if (![...pack.arts.values()].some((a) => a.nodes.some((n) => n.id === c.learned))) bad(where, `unknown node ${c.learned}`);
     }
   };
   const conds = (where: string, list: Cond[] | undefined) => (list ?? []).forEach((c) => cond(where, c));
@@ -85,6 +92,7 @@ export function validatePack(pack: Pack): Problem[] {
       key(`${item.id}/${u.id}`, u.labelKey);
       key(`${item.id}/${u.id}`, u.doneKey);
       puzzle(`${item.id}/${u.id}`, u.puzzle);
+      if (u.dialogue && !pack.dialogues.has(u.dialogue)) bad(`${item.id}/${u.id}`, `unknown dialogue ${u.dialogue}`);
     }
   }
 
@@ -110,13 +118,33 @@ export function validatePack(pack: Pack): Problem[] {
     if (!givesVerb) bad(art.id, "an Art must unlock a new action");
     if (!pack.senses.some((s) => art.caps.includes(s.grantedBy))) bad(art.id, "an Art must bring a Sense");
     if (!pack.unlocks.has(art.id)) bad(art.id, "an Art needs an unlock card");
+    const ids = new Set(art.nodes.map((n) => n.id));
     for (const n of art.nodes) {
       key(n.id, n.nameKey);
       key(n.id, n.descKey);
-      key(n.id, n.needKey);
       if (n.cap && !pack.caps.has(n.cap)) bad(n.id, `unknown capability ${n.cap}`);
-      if (!n.cap && !n.needKey) bad(n.id, "a locked node must say what it needs");
+      if (!n.cap && !n.ways?.length) bad(n.id, "a node must have a way in");
+      for (const w of n.ways ?? []) {
+        key(n.id, w.howKey);
+        conds(n.id, w.when);
+      }
+      for (const a of n.after ?? []) if (!ids.has(a)) bad(n.id, `comes after ${a}, which is not in this Art`);
+      effects(n.id, n.grants);
+      // no fake nodes: a perk must change something the screens really read
+      if (n.kind === "perk" && !n.perk && !n.grants?.length) bad(n.id, "a perk must change how something plays");
     }
+    // the tree has no loops
+    const seen = new Set<string>();
+    const walk = (id: string, path: string[]): void => {
+      if (path.includes(id)) {
+        bad(art.id, `the tree loops through ${id}`);
+        return;
+      }
+      if (seen.has(id)) return;
+      seen.add(id);
+      for (const a of art.nodes.find((x) => x.id === id)?.after ?? []) walk(a, [...path, id]);
+    };
+    for (const n of art.nodes) walk(n.id, []);
   }
   for (const u of pack.unlocks.values()) {
     if (u.kind === "art" && !pack.arts.has(u.id)) bad(u.id, "unlock card for an unknown art");
@@ -281,7 +309,7 @@ export function validatePack(pack: Pack): Problem[] {
     }
   }
   // Every {name} used in a string must be a name the pack defines, or a value the code passes in.
-  const known = new Set([...pack.names.flatMap((n) => [n.id, n.id.charAt(0).toUpperCase() + n.id.slice(1)]), "name", "places", "n", "why", "use", "look", "heat", "build", "minutes", "found", "total"]);
+  const known = new Set([...pack.names.flatMap((n) => [n.id, n.id.charAt(0).toUpperCase() + n.id.slice(1)]), "name", "places", "n", "why", "use", "look", "heat", "node", "build", "minutes", "found", "total"]);
   for (const [k, text] of Object.entries(pack.strings)) {
     for (const m of text.matchAll(/\{([a-z]+)\}/g)) if (!known.has(m[1]!)) bad(k, `uses {${m[1]}} but nothing fills it in`);
   }
@@ -289,6 +317,11 @@ export function validatePack(pack: Pack): Problem[] {
   for (const d of pack.discoveries) {
     key(d.id, d.nameKey);
     conds(d.id, d.when);
+  }
+  for (const r of pack.remarks) {
+    key(r.id, r.speakerKey);
+    key(r.id, r.key);
+    conds(r.id, r.when);
   }
   for (const l of pack.leads) {
     key(l.id, l.leadKey);

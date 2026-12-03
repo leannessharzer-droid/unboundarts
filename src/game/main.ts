@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import "../ui/style.css";
 import { rawPack } from "../content";
-import { checkDiscoveries, TILE } from "../core/state";
+import { settle, TILE } from "../core/state";
 import { UI } from "../ui/ui";
 import { Sound } from "./audio";
 import { Input, type Btn } from "./input";
@@ -61,8 +61,17 @@ new Phaser.Game({
  * A link that drops the player straight in front of one new thing to try, for a quick feel check: ?try=bench.
  * It plays the real game from a set point and never saves, so it cannot spoil a real game on the same device.
  */
-const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; flags: string[]; items: Record<string, number>; caps: string[] }> = {
+const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; flags: string[]; items: Record<string, number>; caps: string[]; arts?: string[] }> = {
   // the yard oven: its hinge pin is gone. Hesper knows who made it, and the maker's spares are in the mill.
+  // Thornwick Wood, the day the thrum's paw is healed: the east path is open and Wren is waiting
+  wood: {
+    zone: "alderreach.mill_road", spawn: "wood_edge", caps: ["cap.mend", "cap.tune", "cap.fetch", "cap.brew", "cap.reveal"], arts: ["art.apothecary"],
+    flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill",
+      "seen.mill_inside", "mill.grain.taken", "mill.flour.made", "yard.oven.mended", "bread.baked", "tam.met", "yard.chime.tuned", "mill.stone.tuned", "seen.cellar",
+      "cellar.bread.left", "thrum.friend", "lens.fetched", "thrum.named", "thrum.name.pip", "waylodge.open", "greywort.taken", "salve.made", "thrum.paw.healed",
+      "chat.hesper.wood", "oven.tin.told", "mill.tin.taken"],
+    items: { "item.lantern_lensed": 1 },
+  },
   mend: {
     zone: "alderreach.mill_road", spawn: "start", at: [14, 21.4], caps: ["cap.mend"],
     flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill",
@@ -70,7 +79,7 @@ const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; 
     items: { "item.lantern": 1, "item.flour": 1 },
   },
   bench: {
-    zone: "alderreach.waylodge", spawn: "door", caps: ["cap.mend", "cap.tune", "cap.fetch"],
+    zone: "alderreach.waylodge", spawn: "door", caps: ["cap.mend", "cap.tune", "cap.fetch", "cap.brew"], arts: ["art.apothecary"],
     flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill", "seen.mill_inside",
       "mill.grain.taken", "mill.flour.made", "yard.oven.mended", "bread.baked", "tam.met", "yard.chime.tuned", "mill.stone.tuned", "seen.cellar", "cellar.bread.left",
       "thrum.friend", "lens.fetched", "thrum.named", "thrum.name.pip", "waylodge.open", "greywort.taken"],
@@ -89,7 +98,8 @@ async function start(): Promise<void> {
     for (const c of tryIt.caps) s.caps.add(c);
     for (const [id, n] of Object.entries(tryIt.items)) s.items.set(id, n);
     s.arts.add("art.artifice").add("art.resonance");
-    checkDiscoveries(s, session.pack); // what this point in the story has already found, without a notice for each
+    for (const a of tryIt.arts ?? []) s.arts.add(a);
+    settle(s, session.pack); // what this point in the story has already learned and found, without a notice for each
     session.started = true;
     await world.changeZone(tryIt.zone, tryIt.spawn, 2);
     if (tryIt.at) {

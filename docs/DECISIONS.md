@@ -64,6 +64,11 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D54 | 2026-12-02 | Mend is a quick, clear assembly again. The challenge moves into the world: investigate what a broken thing needs (look at it, ask who made it) and find the part (a small hunt). No crank, no trial and error, nothing that feels like physics. Cracked parts carry a plain label saying they come out first. | Feel check 2: still too easy, the crank was not clear, not fun. Leanne: "I do not like physics. It should not be physics puzzles based." The design document: avoid physics puzzles and brute force experimentation. She picked "investigate first" and "quick fix, hard find", and not a logic puzzle on the screen. | Medium. Each repair needs its own clue and its own find in the world. | 💡 |
 | D55 | 2026-12-02 | The oven is the first repair built this way: its hinge pin is gone, Hesper says who made it and that her maker's spares were kept up high in the mill, and Odile's tin appears on the mill beam only once you know to look up. | One repair first, so the idea gets a feel check before all five are rebuilt. | Cheap. | 💡 |
 
+| D56 | 2026-12-02 | Art trees are learned from facts: a node is learned the moment one of its ways in holds (use, teacher, clue, deed) and the nodes before it are learned. No points to spend. Perks change how a screen really plays. | The design document: discover through use, research, clues and teachers; visible trees that grow; perks that add actions, not percentages. | Medium. One engine for every Art to come. | ✅ |
+| D57 | 2026-12-02 | Mend is frozen as it is in 0.6.0. M1 starts now. The repair brainstorms go into an idea bank for later Arts (Memory, Dreamcraft, Metamorphosis). | Leanne: "This is like 1/100th of the final game. Don't forget the giant idea." Then: "Just build it." | Cheap. | ✅ |
+
+| D58 | 2026-12-03 | Botany is played out in the world, not on a screen: take a cutting, graft it onto a living root, and the root changes for good. Traits follow plain, predictable rules you can see. | The design document: botany performs grafting, planting and care in the environment, with guided predictable trait rules, not blind combination grinding. | Medium. Each new trait or root is content, not code. | 💡 |
+
 ## Still open
 
 | # | Question | When it must be settled |

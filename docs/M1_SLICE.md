@@ -1,0 +1,73 @@
+# M1: the vertical slice
+
+**Started:** 2026-12-02. **Branch:** `m0-foundation` until the slice has its own branch. **Asked for by:** Leanne ("Just build it").
+
+## The short version
+
+- **Why M1 now:** Mend was polished past what one small verb deserves (D57). The giant idea is that every discovery gives a new way to play. M1 is the first build that can show it.
+- **What M1 must hold (master plan):** village, Waylodge, forest, one underground site, 6 to 8 people, 2 to 3 creatures, three linked Arts, the lantern evolving, one obstacle with two solutions, one fight and one restoration. 45 to 90 minutes of play.
+- **Gate:** all 10 acceptance tests in the design document pass. Then one feel check: do the discoveries make you want to keep going?
+
+## Stages
+
+| | Stage | What it adds | Status |
+|---|---|---|---|
+| 1️⃣ | Discovery graph | Real trees for each Art. Nodes learned by doing, by a teacher or by a clue. Perks that change how a screen plays. Shapes one step away. | ✅ 0.7.0 |
+| 2️⃣ | Botany and the forest | The third linked Art. Graft out in the world. A forest with a teacher. | ✅ 0.8.0 |
+| 3️⃣ | The lantern wakes | The lantern becomes a companion with opinions, remarks and a perk choice | ✅ 0.9.0 |
+| 4️⃣ | Creatures and one fight | Creature study, a real time fight where each Art adds a move, and a way through without fighting | Next |
+| 5️⃣ | Underground, two solutions, restoration | An underground site, one obstacle with two working answers, a village project with a lasting change, more people | |
+| 6️⃣ | The ten acceptance tests | Checked one by one, then Leanne's feel check | |
+
+## 1. The discovery graph (0.7.0)
+
+| | Rule | How it works |
+|---|---|---|
+| 🌳 | A node is learned from facts | One of its ways in holds and every node it comes after is learned. Nothing to click, nothing to spend. |
+| 🚪 | Ways in | Use (a verb used on so many different things), a teacher (a flag from talk), a clue or a deed. Each says how in plain words once the node is in view. |
+| ✋ | Kinds | Action (something new to do), perk (a screen plays differently), knowledge |
+| 🔭 | One step teases | A node shows only when the nodes before it are learned. A node marked as a shape shows as "? ? ?" when one node before it is learned. |
+| 🧾 | The checker | Every way in must be possible, at most three nodes before any node, no loops, and a perk must really change something |
+
+| Art | Nodes |
+|---|---|
+| ⚙️ Artifice | Mend. **Quick hands** (perk: parts turn the right way round as you seat them), learned by mending four different things. **Fine fitting**, learned by fitting the lens. |
+| 🔔 Resonance | Tune. **Answering**, learned by humming the thrum out. **Steady ear** (perk: the right note is wider), learned by tuning three different things. |
+| 🧪 Apothecary | New as an Art: Hesper teaches it when she opens the workroom. Remedies. **Careful hand** (perk: gold lasts longer on the heat), learned by brewing a fine remedy. |
+
+Old saves learn every node their facts already earned, quietly, on load.
+
+## 2. Botany and Thornwick Wood (0.8.0)
+
+| | What | How it plays |
+|---|---|---|
+| 🌲 | **Thornwick Wood** | East of the yard. The path opens once the thrum's paw is dressed. Hesper says Wren cut the brambles back. |
+| 👩🏾‍🌾 | **Wren**, the hedge keeper | Teaches Botany on the spot. Reacts to what you grow. |
+| ✂️ | **Cuttings** | Glowcap spawn from the log by the pond. A cane from the bramble. Each plant shares one trait. |
+| 🌿 | **Graft** | Out in the world, not on a screen. Bind a cutting into a living root: the stump in the wood or the old hedge in Hesper's yard. The root changes for good. |
+| 💡 | **Lamp hedge** | Glow on a root. Its buds hold pale blue light. Moths come (they matter in stage 4). |
+| 🌹 | **Thorn hedge** | Thorns on a root. Nothing gets through in a hurry. |
+| ✨ | **Double graft**, learned by doing | Graft with both kinds and the tree adds a new action: a second graft low on a root that already carries one. Glow and thorn together make **witchlight thorn**, which nobody in the valley has grown. |
+
+**Art made:** Wren (2 generations, plus 1 for her game size), the glowcap log, the bramble and the hedge stump (one each). The three grafted looks are drawn by the bake from the stump. **7 generations in all.**
+
+**Tested:** unit tests, 300 bots, and a new browser run (`test/e2e/wood.mjs`) that walks in from the yard, learns Botany, tries a graft with nothing to graft, takes both cuttings, grafts both roots, learns Double graft and grows witchlight thorn.
+
+**Try it:** https://unbound-arts-play.netlify.app/?try=wood
+
+## 3. The lantern wakes (0.9.0)
+
+The design document's lantern chain, step 5: woken through knowledge and a ritual, it gains a personality, points out things and lets you choose how it grows.
+
+| | Step | What the player does |
+|---|---|---|
+| 🗣️ | Knowledge | Hesper: the old Waylodge keepers woke their lamps on the hearthstone. Their own note, and something living that glows. |
+| 🍄 | Three Arts meet | Glowcap spawn from the wood (Botany). The lensed lantern (Artifice). Its own two notes (Resonance). |
+| 🔥 | The ritual | Set it on the Waylodge hearth and sing it its two notes. A Tune with two bands, tighter than the first. |
+| 💬 | It talks | From the Bag: "Talk to it". It has opinions about Hesper, the guilds and you. |
+| 🌗 | It grows one way | **Seek:** a small flame over the nearest thing here you have never done anything with, waiting at the screen's edge if it is off screen. **Shine:** a much wider light in dark places. |
+| 👀 | It notices | Remarks by itself, once each: the cellar wall, the millstones, the wood, your lamp hedge. Leads, never errands (master plan rule). |
+
+**New systems, reusable for every companion to come:** remarks (things a companion says once, when their moment comes) and talking to an item in the Bag.
+
+**Art made:** the hearth (1 generation).

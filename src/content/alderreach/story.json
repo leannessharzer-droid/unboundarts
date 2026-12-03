@@ -107,6 +107,56 @@
      "effects": [
       {
        "setFlag": "waylodge.open"
+      },
+      {
+       "learnArt": "art.apothecary"
+      }
+     ]
+    },
+    {
+     "id": "hesper.wood",
+     "when": [
+      {
+       "flag": "thrum.paw.healed"
+      },
+      {
+       "notFlag": "chat.hesper.wood"
+      }
+     ],
+     "lines": [
+      "hesper.wood.1",
+      "hesper.wood.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.hesper.wood"
+      }
+     ]
+    },
+    {
+     "id": "hesper.waking",
+     "when": [
+      {
+       "has": "item.lantern_lensed"
+      },
+      {
+       "knows": "cap.tune"
+      },
+      {
+       "flag": "waylodge.open"
+      },
+      {
+       "notFlag": "chat.hesper.waking"
+      }
+     ],
+     "lines": [
+      "hesper.waking.1",
+      "hesper.waking.2",
+      "hesper.waking.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.hesper.waking"
       }
      ]
     },
@@ -1049,6 +1099,703 @@
      ]
     }
    ]
+  },
+  {
+   "id": "dlg.graft.stump",
+   "speakerKey": "name.graft",
+   "nodes": [
+    {
+     "id": "stump.add.thorn",
+     "when": [
+      {
+       "flag": "stump.glow"
+      },
+      {
+       "notFlag": "stump.thorn"
+      },
+      {
+       "learned": "node.botany.double"
+      },
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.second"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.thorn2",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "stump.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         },
+         {
+          "setFlag": "stump.both"
+         },
+         {
+          "setFlag": "grafted.both"
+         }
+        ],
+        "lines": [
+         "graft.done.both"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "stump.add.glow",
+     "when": [
+      {
+       "flag": "stump.thorn"
+      },
+      {
+       "notFlag": "stump.glow"
+      },
+      {
+       "learned": "node.botany.double"
+      },
+      {
+       "has": "item.cut.glow"
+      }
+     ],
+     "lines": [
+      "graft.second"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow2",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "stump.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         },
+         {
+          "setFlag": "stump.both"
+         },
+         {
+          "setFlag": "grafted.both"
+         }
+        ],
+        "lines": [
+         "graft.done.both"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "stump.full.glow",
+     "when": [
+      {
+       "flag": "stump.glow"
+      }
+     ],
+     "lines": [
+      "graft.full"
+     ]
+    },
+    {
+     "id": "stump.full.thorn",
+     "when": [
+      {
+       "flag": "stump.thorn"
+      }
+     ],
+     "lines": [
+      "graft.full"
+     ]
+    },
+    {
+     "id": "stump.pick.both",
+     "when": [
+      {
+       "has": "item.cut.glow"
+      },
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "stump.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         }
+        ],
+        "lines": [
+         "graft.done.glow"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.thorn",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "stump.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         }
+        ],
+        "lines": [
+         "graft.done.thorn"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "stump.pick.glow",
+     "when": [
+      {
+       "has": "item.cut.glow"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "stump.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         }
+        ],
+        "lines": [
+         "graft.done.glow"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "stump.pick.thorn",
+     "when": [
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.thorn",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "stump.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         }
+        ],
+        "lines": [
+         "graft.done.thorn"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "stump.none",
+     "lines": [
+      "graft.none"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dlg.graft.hedge",
+   "speakerKey": "name.graft",
+   "nodes": [
+    {
+     "id": "hedge.add.thorn",
+     "when": [
+      {
+       "flag": "hedge.glow"
+      },
+      {
+       "notFlag": "hedge.thorn"
+      },
+      {
+       "learned": "node.botany.double"
+      },
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.second"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.thorn2",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "hedge.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         },
+         {
+          "setFlag": "hedge.both"
+         },
+         {
+          "setFlag": "grafted.both"
+         }
+        ],
+        "lines": [
+         "graft.done.both"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hedge.add.glow",
+     "when": [
+      {
+       "flag": "hedge.thorn"
+      },
+      {
+       "notFlag": "hedge.glow"
+      },
+      {
+       "learned": "node.botany.double"
+      },
+      {
+       "has": "item.cut.glow"
+      }
+     ],
+     "lines": [
+      "graft.second"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow2",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "hedge.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         },
+         {
+          "setFlag": "hedge.both"
+         },
+         {
+          "setFlag": "grafted.both"
+         }
+        ],
+        "lines": [
+         "graft.done.both"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hedge.full.glow",
+     "when": [
+      {
+       "flag": "hedge.glow"
+      }
+     ],
+     "lines": [
+      "graft.full"
+     ]
+    },
+    {
+     "id": "hedge.full.thorn",
+     "when": [
+      {
+       "flag": "hedge.thorn"
+      }
+     ],
+     "lines": [
+      "graft.full"
+     ]
+    },
+    {
+     "id": "hedge.pick.both",
+     "when": [
+      {
+       "has": "item.cut.glow"
+      },
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "hedge.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         }
+        ],
+        "lines": [
+         "graft.done.glow"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.thorn",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "hedge.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         }
+        ],
+        "lines": [
+         "graft.done.thorn"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hedge.pick.glow",
+     "when": [
+      {
+       "has": "item.cut.glow"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "hedge.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         }
+        ],
+        "lines": [
+         "graft.done.glow"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hedge.pick.thorn",
+     "when": [
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.thorn",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "hedge.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         }
+        ],
+        "lines": [
+         "graft.done.thorn"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hedge.none",
+     "lines": [
+      "graft.none"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dlg.wren",
+   "speakerKey": "name.wren",
+   "nodes": [
+    {
+     "id": "wren.double",
+     "when": [
+      {
+       "learned": "node.botany.double"
+      },
+      {
+       "notFlag": "chat.wren.double"
+      }
+     ],
+     "lines": [
+      "wren.double.1",
+      "wren.double.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.wren.double"
+      }
+     ]
+    },
+    {
+     "id": "wren.glow",
+     "when": [
+      {
+       "flag": "grafted.glow"
+      },
+      {
+       "notFlag": "chat.wren.glow"
+      }
+     ],
+     "lines": [
+      "wren.glow.1",
+      "wren.glow.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.wren.glow"
+      }
+     ]
+    },
+    {
+     "id": "wren.thorn",
+     "when": [
+      {
+       "flag": "grafted.thorn"
+      },
+      {
+       "notFlag": "chat.wren.thorn"
+      }
+     ],
+     "lines": [
+      "wren.thorn.1",
+      "wren.thorn.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.wren.thorn"
+      }
+     ]
+    },
+    {
+     "id": "wren.teach",
+     "when": [
+      {
+       "notKnows": "cap.graft"
+      }
+     ],
+     "lines": [
+      "wren.teach.1",
+      "wren.teach.2",
+      "wren.teach.3",
+      "wren.teach.4"
+     ],
+     "effects": [
+      {
+       "learnArt": "art.botany"
+      }
+     ]
+    },
+    {
+     "id": "wren.idle",
+     "lines": [
+      "wren.idle.1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dlg.lantern",
+   "speakerKey": "name.lantern",
+   "nodes": [
+    {
+     "id": "lantern.choose",
+     "when": [
+      {
+       "notFlag": "lantern.perk.seeker"
+      },
+      {
+       "notFlag": "lantern.perk.wide"
+      }
+     ],
+     "lines": [
+      "lantern.choose.1",
+      "lantern.choose.2",
+      "lantern.choose.ask"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.lantern.seeker",
+        "effects": [
+         {
+          "setFlag": "lantern.perk.seeker"
+         }
+        ],
+        "lines": [
+         "lantern.seeker"
+        ]
+       },
+       {
+        "labelKey": "choice.lantern.wide",
+        "effects": [
+         {
+          "setFlag": "lantern.perk.wide"
+         }
+        ],
+        "lines": [
+         "lantern.wide"
+        ]
+       }
+      ]
+     }
+    },
+    {
+     "id": "lantern.hesper",
+     "when": [
+      {
+       "notFlag": "chat.lantern.hesper"
+      }
+     ],
+     "lines": [
+      "lantern.hesper.1",
+      "lantern.hesper.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.lantern.hesper"
+      }
+     ]
+    },
+    {
+     "id": "lantern.unbound",
+     "when": [
+      {
+       "notFlag": "chat.lantern.unbound"
+      }
+     ],
+     "lines": [
+      "lantern.unbound.1",
+      "lantern.unbound.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.lantern.unbound"
+      }
+     ]
+    },
+    {
+     "id": "lantern.idle",
+     "lines": [
+      "lantern.idle.1"
+     ]
+    }
+   ]
   }
  ],
  "puzzles": [
@@ -1347,6 +2094,27 @@
    "readyAt": 0.62,
    "window": 0.28,
    "fineFlag": "salve.fine"
+  },
+  {
+   "id": "pz.tune.waking",
+   "type": "tune",
+   "titleKey": "pz.tune.waking.title",
+   "low": 196,
+   "high": 784,
+   "bands": [
+    {
+     "target": 330,
+     "start": 520,
+     "labelKey": "pz.tune.waking.band1"
+    },
+    {
+     "target": 494,
+     "start": 300,
+     "labelKey": "pz.tune.waking.band2"
+    }
+   ],
+   "toleranceCents": 25,
+   "holdMs": 900
   }
  ],
  "discoveries": [
@@ -1649,6 +2417,56 @@
      "flag": "mill.tin.taken"
     }
    ]
+  },
+  {
+   "id": "disc.wood",
+   "size": "small",
+   "nameKey": "disc.wood",
+   "when": [
+    {
+     "flag": "seen.wood"
+    }
+   ]
+  },
+  {
+   "id": "disc.glowgraft",
+   "size": "small",
+   "nameKey": "disc.glowgraft",
+   "when": [
+    {
+     "flag": "grafted.glow"
+    }
+   ]
+  },
+  {
+   "id": "disc.thorngraft",
+   "size": "small",
+   "nameKey": "disc.thorngraft",
+   "when": [
+    {
+     "flag": "grafted.thorn"
+    }
+   ]
+  },
+  {
+   "id": "disc.doublegraft",
+   "size": "medium",
+   "nameKey": "disc.doublegraft",
+   "when": [
+    {
+     "flag": "grafted.both"
+    }
+   ]
+  },
+  {
+   "id": "disc.lantern.awake",
+   "size": "medium",
+   "nameKey": "disc.lantern.awake",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    }
+   ]
   }
  ],
  "leads": [
@@ -1861,6 +2679,121 @@
     "hint.hesper.2",
     "hint.hesper.3"
    ]
+  },
+  {
+   "id": "lead.wren",
+   "doneWhen": [
+    {
+     "knows": "cap.graft"
+    }
+   ],
+   "leadKey": "lead.wren",
+   "hints": [
+    "hint.wren.1",
+    "hint.wren.2",
+    "hint.wren.3"
+   ]
+  },
+  {
+   "id": "lead.graft",
+   "doneWhen": [
+    {
+     "flag": "grafted.both"
+    }
+   ],
+   "leadKey": "lead.graft",
+   "hints": [
+    "hint.graft.1",
+    "hint.graft.2",
+    "hint.graft.3"
+   ]
+  },
+  {
+   "id": "lead.wake",
+   "doneWhen": [
+    {
+     "flag": "lantern.awake"
+    }
+   ],
+   "leadKey": "lead.wake",
+   "hints": [
+    "hint.wake.1",
+    "hint.wake.2",
+    "hint.wake.3"
+   ]
+  }
+ ],
+ "remarks": [
+  {
+   "id": "remark.wake",
+   "speakerKey": "name.lantern",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    },
+    {
+     "notFlag": "lantern.perk.seeker"
+    },
+    {
+     "notFlag": "lantern.perk.wide"
+    }
+   ],
+   "key": "remark.wake"
+  },
+  {
+   "id": "remark.cellar",
+   "speakerKey": "name.lantern",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    },
+    {
+     "inZone": "alderreach.mill_cellar"
+    }
+   ],
+   "key": "remark.cellar"
+  },
+  {
+   "id": "remark.mill",
+   "speakerKey": "name.lantern",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    },
+    {
+     "inZone": "alderreach.mill_inside"
+    }
+   ],
+   "key": "remark.mill"
+  },
+  {
+   "id": "remark.wood",
+   "speakerKey": "name.lantern",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    },
+    {
+     "inZone": "alderreach.wood"
+    }
+   ],
+   "key": "remark.wood"
+  },
+  {
+   "id": "remark.hedge",
+   "speakerKey": "name.lantern",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    },
+    {
+     "flag": "grafted.glow"
+    },
+    {
+     "inZone": "alderreach.mill_road"
+    }
+   ],
+   "key": "remark.hedge"
   }
  ]
 }

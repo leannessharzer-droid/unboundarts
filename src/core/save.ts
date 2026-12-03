@@ -3,7 +3,7 @@
 import { z } from "zod";
 import type { Pack } from "./content";
 import { exitAt, solidBoxes, tileWalkable } from "./grid";
-import { checkDiscoveries, newGame, TILE, type GameState } from "./state";
+import { newGame, noteUse, settle, TILE, type GameState } from "./state";
 
 export const SAVE_VERSION = 1;
 export const SAVE_FORMAT = "unboundarts-save";
@@ -22,6 +22,8 @@ const SaveV1 = z.object({
     items: z.record(z.string(), z.number()),
     arts: z.array(z.string()),
     caps: z.array(z.string()),
+    nodes: z.array(z.string()).optional(), // added in 0.7.0, missing from older saves
+    uses: z.record(z.string(), z.array(z.string())).optional(),
     discovered: z.array(z.string()),
     seen: z.array(z.string()),
     hintsUsed: z.number(),
@@ -47,6 +49,8 @@ export function serialize(s: GameState, build: string, now: Date = new Date()): 
       items: Object.fromEntries([...s.items.entries()].sort(([a], [b]) => a.localeCompare(b))),
       arts: [...s.arts].sort(),
       caps: [...s.caps].sort(),
+      nodes: [...s.nodes].sort(),
+      uses: Object.fromEntries([...s.uses.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, [...v].sort()])),
       discovered: [...s.discovered],
       seen: [...s.seen].sort(),
       hintsUsed: s.hintsUsed,
@@ -93,6 +97,8 @@ export function deserialize(text: string, pack: Pack): GameState {
     items: new Map(Object.entries(f.items).filter(([id, n]) => pack.items.has(id) && n > 0)),
     arts: new Set(f.arts.filter((id) => pack.arts.has(id))),
     caps: new Set(f.caps.filter((id) => pack.caps.has(id))),
+    nodes: new Set((f.nodes ?? []).filter((id) => [...pack.arts.values()].some((a) => a.nodes.some((n) => n.id === id)))),
+    uses: new Map(Object.entries(f.uses ?? {}).map(([k, v]) => [k, new Set(v)])),
     discovered: f.discovered.filter((id) => pack.discoveries.some((d) => d.id === id)),
     seen: new Set(f.seen.filter((id) => pack.objects.has(id))),
     hintsUsed: f.hintsUsed,
@@ -113,7 +119,9 @@ export function deserialize(text: string, pack: Pack): GameState {
   }
   // An Art always carries its verbs, even if the save somehow lost one.
   for (const artId of s.arts) for (const c of pack.arts.get(artId)?.caps ?? []) s.caps.add(c);
-  // Discoveries are worked out from facts. This grants any the save should already have, once, without fanfare.
-  checkDiscoveries(s, pack);
+  // An older save never counted uses. Rebuild what the play log still remembers.
+  if (!f.uses) for (const l of s.log) if (l.e === "verb" && l.d) { const [verb, obj] = l.d.split(" "); if (verb && obj) noteUse(s, verb, obj); }
+  // Nodes and discoveries are worked out from facts. This grants any the save should already have, once, without fanfare.
+  settle(s, pack);
   return s;
 }

@@ -13,6 +13,9 @@ export const Cond = z.union([
   z.strictObject({ lacks: Id }),
   z.strictObject({ knows: Id }),
   z.strictObject({ notKnows: Id }),
+  z.strictObject({ used: Id, things: z.number().int().positive() }), // a verb used on this many different things
+  z.strictObject({ learned: Id }), // a node of an Art's tree
+  z.strictObject({ inZone: Id }), // the player is in this place right now
 ]);
 export type Cond = z.infer<typeof Cond>;
 
@@ -44,6 +47,7 @@ export const ItemDef = z.strictObject({
         when: z.array(Cond),
         labelKey: Key,
         puzzle: Id.optional(),
+        dialogue: Id.optional(), // talk to the thing itself: an awakened lantern answers
         effects: z.array(Effect),
         doneKey: Key.optional(),
       }),
@@ -66,24 +70,42 @@ export const SenseDef = z.strictObject({
 });
 export type SenseDef = z.infer<typeof SenseDef>;
 
+// A node of an Art's tree. It is learned the moment one of its ways in holds and every node it comes after is learned.
+// Ways in are use, a teacher, a clue or a deed: each says how in plain words once the node is in view (D56).
+export const NodeDef = z.strictObject({
+  id: Id,
+  nameKey: Key,
+  descKey: Key,
+  kind: z.enum(["action", "perk", "knowledge"]),
+  after: z.array(Id).max(3).optional(), // nodes that must be learned first: at most three, so the tree never becomes admin
+  cap: Id.optional(), // learned when the player knows this capability
+  ways: z.array(z.strictObject({ when: z.array(Cond).min(1), howKey: Key })).optional(),
+  grants: z.array(Effect).optional(),
+  perk: z.enum(["mend_turn", "tune_ear", "brew_hand"]).optional(), // a change to how a hands on screen plays
+  silhouette: z.boolean().optional(), // one step away, it shows as a shape with its name hidden
+});
+export type NodeDef = z.infer<typeof NodeDef>;
+
 export const ArtDef = z.strictObject({
   id: Id,
   nameKey: Key,
   blurbKey: Key,
-  caps: z.array(Id).min(1),
-  nodes: z.array(
-    z.strictObject({
-      id: Id,
-      nameKey: Key,
-      descKey: Key,
-      cap: Id.optional(), // learned when the player knows this capability
-      needKey: Key.optional(), // shown on a revealed but locked node
-    }),
-  ),
+  caps: z.array(Id),
+  nodes: z.array(NodeDef),
 });
 export type ArtDef = z.infer<typeof ArtDef>;
 
 // Every unlock must answer three questions: what now, where, what next.
+// Something a companion says by itself when its moment comes, once. It points at things already in reach, never hands
+// out an unlock and never sets an errand (the master plan's "leads, not timers").
+export const RemarkDef = z.strictObject({
+  id: Id,
+  speakerKey: Key,
+  when: z.array(Cond).min(1),
+  key: Key,
+});
+export type RemarkDef = z.infer<typeof RemarkDef>;
+
 export const UnlockDef = z.strictObject({
   id: Id, // an art id or a capability id
   kind: z.enum(["art", "tool", "friend"]),
@@ -365,6 +387,7 @@ export const ContentPack = z.strictObject({
   locations: z.array(LocationDef),
   discoveries: z.array(DiscoveryDef),
   leads: z.array(LeadDef),
+  remarks: z.array(RemarkDef).default([]),
   companions: z.array(CompanionDef),
   names: z.array(NameDef),
   strings: z.record(z.string(), z.string()),

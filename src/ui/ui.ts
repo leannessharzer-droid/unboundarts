@@ -41,7 +41,7 @@ export interface ArtEntry {
   name: string;
   blurb: string;
   sense?: { name: string; desc: string; colour: string };
-  nodes: { name: string; desc: string; learned: boolean; need?: string }[];
+  nodes: { name: string; desc: string; kind: "action" | "perk" | "knowledge"; status: "learned" | "open" | "shape"; ways: { text: string; done: boolean }[] }[];
 }
 export interface TrackerData {
   places: { name: string; count: number }[];
@@ -443,15 +443,21 @@ export class UI {
     const t = this.model.t;
     const arts = this.model.arts();
     if (!arts.length) return h("p", { class: "muted" }, t("ui.arts.empty"));
-    return h("div", { class: "list" }, ...arts.map((a) =>
+    const node = (n: ArtEntry["nodes"][number]) =>
+      h("div", { class: `node ${n.status} ${n.kind}` },
+        h("div", { class: "dot" }, n.status === "learned" ? "" : "?"),
+        h("div", {},
+          h("b", {}, n.name),
+          n.status === "shape" ? null : h("span", { class: "kind" }, t(`ui.arts.kind.${n.kind}`)),
+          h("p", {}, n.desc),
+          n.status === "open" && n.ways.length ? h("ul", { class: "ways" }, ...n.ways.map((w) => h("li", { class: w.done ? "done" : "" }, w.text))) : null));
+    const art = (a: ArtEntry) =>
       h("div", { class: `art ${a.sense?.colour ?? ""}` },
-        h("h3", {}, a.name), h("p", { class: "muted" }, a.blurb),
+        h("h3", {}, a.name),
+        h("p", { class: "muted" }, a.blurb),
         a.sense ? h("p", { class: "sense" }, h("b", {}, `${t("ui.arts.sense")}: ${a.sense.name}. `), a.sense.desc) : null,
-        h("div", { class: "nodes" }, ...a.nodes.map((n) =>
-          h("div", { class: `node ${n.learned ? "learned" : "locked"}` },
-            h("div", { class: "dot" }, n.learned ? "" : "?"),
-            h("div", {}, h("b", {}, n.name), h("p", {}, n.desc), n.learned ? null : h("p", { class: "need" }, `${t("ui.arts.locked")}. ${n.need ?? ""}`)))))),
-    ));
+        h("div", { class: "nodes" }, ...a.nodes.map(node)));
+    return h("div", { class: "list" }, ...arts.map(art));
   }
 
   private trackerBody(): HTMLElement {

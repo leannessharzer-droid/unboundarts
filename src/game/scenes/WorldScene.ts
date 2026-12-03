@@ -54,6 +54,8 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private signs = new Map<string, Phaser.GameObjects.Text>(); // words painted on a board: the name the player chose
   private gDark!: G;
   private gSense!: G;
+  /** The thing the Seeker flame points at, for the tests. */
+  seekId: string | null = null;
   private gFx!: G;
   private labels = new Map<string, { text: Phaser.GameObjects.Text; key: string }>();
   private labelAbove = new Set<string>(); // things whose name has moved above them to stay clear of the player
@@ -742,6 +744,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     if (this.darkAlpha > 0.01) {
       let light = 44;
       for (const id of s.items.keys()) light = Math.max(light, session.pack.items.get(id)?.light ?? 0);
+      if (s.flags.has("lantern.perk.wide")) light += 46; // the Wide flame perk of the woken lantern
       const flicker = s.items.has("item.lantern_damaged") ? 1 + Math.sin(time / 83) * 0.035 + Math.sin(time / 31) * 0.02 : 1 + Math.sin(time / 700) * 0.012;
       const scale = (light / 80) * flicker;
       const half = 128 * scale, px = s.x, py = s.y - 8;
@@ -779,6 +782,33 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     // ---- effects on top
     const gf = this.gFx;
     gf.clear();
+    // ---- the woken lantern's Seeker perk: a small flame over the nearest thing here you have never done anything with
+    if (s.flags.has("lantern.perk.seeker") && !session.busy) {
+      const done = s.uses.get("any");
+      let near: { o: ObjectDef; d: number } | null = null;
+      for (const o of this.objects) {
+        if (done?.has(o.id)) continue;
+        if (!actionsFor(o, s, session.pack).some((a) => a.rule.kind !== "look")) continue;
+        const an = anchorOf(o), d = Math.hypot(an.x - s.x, an.y - s.y);
+        if (!near || d < near.d) near = { o, d };
+      }
+      this.seekId = near?.o.id ?? null;
+      if (near) {
+        const o = near.o, [w] = o.size ?? [1, 1];
+        let cx = (o.at[0] + w / 2) * TILE, top = (this.tops.get(o.id) ?? o.at[1] * TILE) - 10 + Math.sin(time / 300) * 2;
+        // off screen, the flame waits at the edge nearest the thing, so it still says which way
+        const v = this.cameras.main.worldView;
+        cx = Phaser.Math.Clamp(cx, v.x + 14, v.right - 14);
+        top = Phaser.Math.Clamp(top, v.y + 30, v.bottom - 30);
+        gf.fillStyle(0xffb347, 0.25 + Math.sin(time / 180) * 0.1);
+        gf.fillCircle(cx, top, 9);
+        gf.fillStyle(0xffd27a, 0.9);
+        gf.fillTriangle(cx - 4, top + 3, cx + 4, top + 3, cx, top - 7);
+        gf.fillStyle(0xfff6dc, 1);
+        gf.fillTriangle(cx - 2, top + 3, cx + 2, top + 3, cx, top - 2);
+      }
+    }
+
     this.pulses = this.pulses.filter((p) => time - p.t0 < 1100);
     for (const p of this.pulses) {
       const u = (time - p.t0) / 1100;

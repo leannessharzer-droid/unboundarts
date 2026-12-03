@@ -95,6 +95,31 @@
           ]
         }
       ]
+    },
+    {
+      "id": "item.cut.glow",
+      "nameKey": "item.cut.glow.name",
+      "descKey": "item.cut.glow.desc"
+    },
+    {
+      "id": "item.cut.thorn",
+      "nameKey": "item.cut.thorn.name",
+      "descKey": "item.cut.thorn.desc"
+    },
+    {
+      "id": "item.lantern_awake",
+      "nameKey": "item.lantern_awake.name",
+      "descKey": "item.lantern_awake.desc",
+      "light": 124,
+      "uses": [
+        {
+          "id": "use.lantern.talk",
+          "when": [],
+          "labelKey": "use.lantern.talk",
+          "dialogue": "dlg.lantern",
+          "effects": []
+        }
+      ]
     }
   ],
   "caps": [
@@ -117,6 +142,21 @@
       "id": "cap.reveal",
       "nameKey": "cap.reveal.name",
       "descKey": "cap.reveal.desc"
+    },
+    {
+      "id": "cap.brew",
+      "nameKey": "cap.brew.name",
+      "descKey": "cap.brew.desc"
+    },
+    {
+      "id": "cap.graft",
+      "nameKey": "cap.graft.name",
+      "descKey": "cap.graft.desc"
+    },
+    {
+      "id": "cap.lantern",
+      "nameKey": "cap.lantern.name",
+      "descKey": "cap.lantern.desc"
     }
   ],
   "senses": [
@@ -138,7 +178,8 @@
       "tags": [
         "aff.resonant",
         "aff.echoing",
-        "aff.callable"
+        "aff.callable",
+        "aff.waking"
       ],
       "colour": "teal"
     },
@@ -162,6 +203,27 @@
         "aff.marked_below"
       ],
       "colour": "violet"
+    },
+    {
+      "id": "sense.essence",
+      "nameKey": "sense.essence.name",
+      "descKey": "sense.essence.desc",
+      "grantedBy": "cap.brew",
+      "tags": [
+        "aff.brewable"
+      ],
+      "colour": "moss"
+    },
+    {
+      "id": "sense.growth",
+      "nameKey": "sense.growth.name",
+      "descKey": "sense.growth.desc",
+      "grantedBy": "cap.graft",
+      "tags": [
+        "aff.graftable",
+        "aff.trait"
+      ],
+      "colour": "moss"
     }
   ],
   "arts": [
@@ -177,13 +239,48 @@
           "id": "node.artifice.mend",
           "nameKey": "node.artifice.mend.name",
           "descKey": "node.artifice.mend.desc",
+          "kind": "action",
           "cap": "cap.mend"
+        },
+        {
+          "id": "node.artifice.quick",
+          "nameKey": "node.artifice.quick.name",
+          "descKey": "node.artifice.quick.desc",
+          "kind": "perk",
+          "perk": "mend_turn",
+          "after": [
+            "node.artifice.mend"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "used": "cap.mend",
+                  "things": 4
+                }
+              ],
+              "howKey": "node.artifice.quick.how"
+            }
+          ]
         },
         {
           "id": "node.artifice.fit",
           "nameKey": "node.artifice.fit.name",
           "descKey": "node.artifice.fit.desc",
-          "needKey": "node.artifice.fit.need"
+          "kind": "knowledge",
+          "after": [
+            "node.artifice.mend"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "knows": "cap.reveal"
+                }
+              ],
+              "howKey": "node.artifice.fit.how"
+            }
+          ]
         }
       ]
     },
@@ -199,13 +296,143 @@
           "id": "node.resonance.tune",
           "nameKey": "node.resonance.tune.name",
           "descKey": "node.resonance.tune.desc",
+          "kind": "action",
           "cap": "cap.tune"
         },
         {
           "id": "node.resonance.answer",
           "nameKey": "node.resonance.answer.name",
           "descKey": "node.resonance.answer.desc",
-          "needKey": "node.resonance.answer.need"
+          "kind": "action",
+          "after": [
+            "node.resonance.tune"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "flag": "thrum.friend"
+                }
+              ],
+              "howKey": "node.resonance.answer.how"
+            }
+          ]
+        },
+        {
+          "id": "node.resonance.ear",
+          "nameKey": "node.resonance.ear.name",
+          "descKey": "node.resonance.ear.desc",
+          "kind": "perk",
+          "perk": "tune_ear",
+          "after": [
+            "node.resonance.tune"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "used": "cap.tune",
+                  "things": 3
+                }
+              ],
+              "howKey": "node.resonance.ear.how"
+            }
+          ]
+        },
+        {
+          "id": "node.resonance.wake",
+          "nameKey": "node.resonance.wake.name",
+          "descKey": "node.resonance.wake.desc",
+          "kind": "knowledge",
+          "after": [
+            "node.resonance.tune"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "flag": "lantern.awake"
+                }
+              ],
+              "howKey": "node.resonance.wake.how"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "art.apothecary",
+      "nameKey": "art.apothecary.name",
+      "blurbKey": "art.apothecary.blurb",
+      "caps": [
+        "cap.brew"
+      ],
+      "nodes": [
+        {
+          "id": "node.apothecary.remedy",
+          "nameKey": "node.apothecary.remedy.name",
+          "descKey": "node.apothecary.remedy.desc",
+          "kind": "action",
+          "cap": "cap.brew"
+        },
+        {
+          "id": "node.apothecary.hand",
+          "nameKey": "node.apothecary.hand.name",
+          "descKey": "node.apothecary.hand.desc",
+          "kind": "perk",
+          "perk": "brew_hand",
+          "after": [
+            "node.apothecary.remedy"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "flag": "salve.fine"
+                }
+              ],
+              "howKey": "node.apothecary.hand.how"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "art.botany",
+      "nameKey": "art.botany.name",
+      "blurbKey": "art.botany.blurb",
+      "caps": [
+        "cap.graft"
+      ],
+      "nodes": [
+        {
+          "id": "node.botany.graft",
+          "nameKey": "node.botany.graft.name",
+          "descKey": "node.botany.graft.desc",
+          "kind": "action",
+          "cap": "cap.graft"
+        },
+        {
+          "id": "node.botany.double",
+          "nameKey": "node.botany.double.name",
+          "descKey": "node.botany.double.desc",
+          "kind": "action",
+          "after": [
+            "node.botany.graft"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "flag": "grafted.glow"
+                },
+                {
+                  "flag": "grafted.thorn"
+                }
+              ],
+              "howKey": "node.botany.double.how"
+            }
+          ]
         }
       ]
     }
@@ -246,6 +473,32 @@
       "nowKey": "unlock.reveal.now",
       "whereKey": "unlock.reveal.where",
       "nextKey": "unlock.reveal.next"
+    },
+    {
+      "id": "art.apothecary",
+      "kind": "art",
+      "titleKey": "unlock.apothecary.title",
+      "senseKey": "unlock.apothecary.sense",
+      "nowKey": "unlock.apothecary.now",
+      "whereKey": "unlock.apothecary.where",
+      "nextKey": "unlock.apothecary.next"
+    },
+    {
+      "id": "art.botany",
+      "kind": "art",
+      "titleKey": "unlock.botany.title",
+      "senseKey": "unlock.botany.sense",
+      "nowKey": "unlock.botany.now",
+      "whereKey": "unlock.botany.where",
+      "nextKey": "unlock.botany.next"
+    },
+    {
+      "id": "cap.lantern",
+      "kind": "friend",
+      "titleKey": "unlock.lantern.title",
+      "nowKey": "unlock.lantern.now",
+      "whereKey": "unlock.lantern.where",
+      "nextKey": "unlock.lantern.next"
     }
   ],
   "rules": [
@@ -301,7 +554,7 @@
     {
       "id": "rule.brew",
       "tag": "aff.brewable",
-      "verb": null,
+      "verb": "cap.brew",
       "kind": "puzzle",
       "puzzleType": "brew",
       "labelKey": "verb.brew",
@@ -349,6 +602,31 @@
       "kind": "instant",
       "labelKey": "verb.reveal",
       "priority": 95
+    },
+    {
+      "id": "rule.cutting",
+      "tag": "aff.trait",
+      "verb": "cap.graft",
+      "kind": "take",
+      "labelKey": "verb.cutting",
+      "priority": 70
+    },
+    {
+      "id": "rule.graft",
+      "tag": "aff.graftable",
+      "verb": "cap.graft",
+      "kind": "talk",
+      "labelKey": "verb.graft",
+      "priority": 80
+    },
+    {
+      "id": "rule.wake",
+      "tag": "aff.waking",
+      "verb": "cap.tune",
+      "kind": "puzzle",
+      "puzzleType": "tune",
+      "labelKey": "verb.wake",
+      "priority": 88
     }
   ],
   "companions": [

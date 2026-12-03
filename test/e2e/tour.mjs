@@ -17,7 +17,7 @@ const STOPS = {
   yard_lodge: { zone: road, at: [16.5, 21.2], face: 2, flags: [...mended, "bread.baked", "yard.chime.tuned"], caps: ["cap.mend", "cap.tune"] },
   greywort: { zone: road, at: [14.5, 13.4], face: 2, flags: [...late, "waylodge.open", "lens.fetched"], caps: ["cap.mend", "cap.tune", "cap.fetch"] },
   lodge_open: { zone: road, at: [18, 21.4], face: 2, flags: [...late, "waylodge.open", "lens.fetched"], caps: ["cap.mend", "cap.tune", "cap.fetch"] },
-  lodge_inside: { zone: "alderreach.waylodge", at: [4, 4.6], face: 2, flags: [...late, "waylodge.open", "lens.fetched", "greywort.taken"], caps: ["cap.mend", "cap.tune", "cap.fetch"], items: { "item.greywort": 1 } },
+  lodge_inside: { zone: "alderreach.waylodge", at: [4, 4.6], face: 2, flags: [...late, "waylodge.open", "lens.fetched", "greywort.taken"], caps: ["cap.mend", "cap.tune", "cap.fetch", "cap.brew"], items: { "item.greywort": 1 } },
   sign: { zone: road, at: [8.5, 11.6], face: 2, flags: [...late.filter((f) => f !== "sign.hum"), "sign.mistake"], caps: ["cap.mend", "cap.tune", "cap.fetch"] },
   mill_first: { zone: road, at: [8.5, 12.6], face: 2 },
   mill_wall: { zone: road, at: [7.4, 10.5], face: 2, flags: ["mill.lantern.taken"] },

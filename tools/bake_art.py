@@ -17,7 +17,7 @@ What it changes on the way:
 
 Usage: python3 tools/bake_art.py            (run it after any change to art/world)
 """
-import colorsys, hashlib, json, math, os
+import colorsys, hashlib, json, math, os, random
 import numpy as np
 from PIL import Image, ImageDraw
 
@@ -708,6 +708,52 @@ def bake_m0(th):
     th.add("lodge_door@open", door, (137, 149))
 
 
+def bake_m1(th):
+    """M1, Thornwick Wood: the glowcaps, the bramble and the hedge stump, and the stump as each graft changes it."""
+    for name in ("glowcap", "bramble", "hearth"):
+        th.add(name, load(name))
+    stump = load("hedgestump")
+    th.add("hedgestump", stump)
+
+    def edges(im, top_frac):
+        """Opaque pixels with clear air above them, in the top part of the picture: the tips and tops of stems."""
+        px = im.load()
+        out = []
+        for y in range(1, int(im.height * top_frac)):
+            for x in range(im.width):
+                if px[x, y][3] > 0 and px[x, y - 1][3] == 0:
+                    out.append((x, y))
+        return out
+
+    def glow(im):
+        im = im.copy()
+        px = im.load()
+        for (x, y) in edges(im, 0.7):
+            px[x, y] = (168, 228, 255, 255)
+            if y + 1 < im.height and px[x, y + 1][3]:
+                px[x, y + 1] = (96, 170, 226, 255)
+        return im
+
+    def thorns(im):
+        im = im.copy()
+        px = im.load()
+        for y in range(im.height):
+            for x in range(im.width):
+                r, g, b, a = px[x, y]
+                if a and y < im.height * 0.75 and max(r, g, b) - min(r, g, b) < 40:
+                    px[x, y] = (min(255, r // 2 + 70), g // 3 + 20, b // 3 + 28, a)  # grey stems go the red of bramble canes
+        rnd = random.Random("thorns")
+        for (x, y) in edges(im, 0.75):
+            for dx in (-1, 1):
+                if 0 <= x + dx < im.width and px[x + dx, y][3] == 0 and rnd.random() < 0.45:
+                    px[x + dx, y] = (226, 206, 190, 255)
+        return im
+
+    th.add("hedgestump@glow", glow(stump))
+    th.add("hedgestump@thorn", thorns(stump))
+    th.add("hedgestump@both", glow(thorns(stump)))
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sets = bake_ground()
@@ -719,6 +765,7 @@ def main():
     bake_small(th)
     bake_variants(th)
     bake_m0(th)
+    bake_m1(th)
     table, size = th.pack()
     json.dump({"tile": T, "sources": sources_hash(), "ground": sets, "frames": table, "anims": th.anims}, open(os.path.join(OUT, "world.json"), "w"), separators=(",", ":"))
     print(f"ground sets: {', '.join(sets)}")

@@ -438,7 +438,7 @@ await sleep(200);
 assert.equal((await ui()).modal, false, "B closes it");
 // the remedy bench with the pad only: A to crush, X to scrape, hold A to pour, d pad for heat, A to take it off
 await skip(async () => { const { session, world } = window.__toy, s = session.state;
-  for (const f of ["waylodge.open", "lens.fetched", "thrum.friend"]) s.flags.add(f); s.flags.delete("salve.made"); s.items.set("item.greywort", 1);
+  for (const f of ["waylodge.open", "lens.fetched", "thrum.friend"]) s.flags.add(f); s.flags.delete("salve.made"); s.items.set("item.greywort", 1); s.arts.add("art.apothecary"); s.caps.add("cap.brew");
   await world.changeZone("alderreach.waylodge", "door"); s.x = 4 * 32; s.y = 3.5 * 32; s.facing = 2; session.refreshHud(); });
 const btn = async (i, ms = 90) => { await page.evaluate((k) => { window.__pad.buttons[k].pressed = true; }, i); await sleep(ms); await page.evaluate((k) => { window.__pad.buttons[k].pressed = false; }, i); await sleep(110); };
 await btn(0);

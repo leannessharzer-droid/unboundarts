@@ -112,7 +112,7 @@ class MendView implements View {
   }
 
   private place(partId: string, slotId: string): boolean {
-    const result = tryPlace(this.st, partId, slotId, this.session.prefs.assist);
+    const result = tryPlace(this.st, partId, slotId, this.session.prefs.assist || this.session.perk("mend_turn"));
     if (result === "ok") {
       this.session.sound.play("snap");
       this.flash.set(slotId, this.clock);
@@ -401,7 +401,7 @@ class TuneView implements View {
 
   /** How forgiving the note window is. A fingertip is blunter than a mouse pointer, so touch gets half as much again. */
   private get widen(): number {
-    return (this.session.prefs.assist ? 2 : 1) * (this.session.input.device === "touch" ? 1.5 : 1);
+    return (this.session.prefs.assist ? 2 : 1) * (this.session.input.device === "touch" ? 1.5 : 1) * (this.session.perk("tune_ear") ? 1.35 : 1);
   }
 
   private showLabel(): void {
@@ -598,11 +598,16 @@ class BrewView implements View {
     return this.session.prefs.assist;
   }
 
+  /** The Careful hand perk: the gold of the heat step lasts half as long again. */
+  private get hand(): boolean {
+    return this.session.perk("brew_hand");
+  }
+
   /** For the automated playthroughs: how the work stands. */
   get progress() {
     const { st, def } = this;
     return { stage: st.stage, presses: st.presses, level: st.level, heat: st.heat, colour: st.colour, runny: st.runny, scorched: st.scorched,
-      crush: crushWindow(def, this.assist), pour: pourBand(def, this.assist), window: heatWindow(def, this.assist) };
+      crush: crushWindow(def, this.assist), pour: pourBand(def, this.assist), window: heatWindow(def, this.assist, this.hand) };
   }
 
   private react(ev: BrewEvent): void {
@@ -633,7 +638,7 @@ class BrewView implements View {
     const { st } = this;
     if (st.stage === "crush") this.react(scrape(st, this.def, this.assist));
     else if (st.stage === "pour") this.react(tipBack(st));
-    else if (st.stage === "heat") this.react(takeOff(st, this.def, this.assist));
+    else if (st.stage === "heat") this.react(takeOff(st, this.def, this.assist, this.hand));
   }
 
   private heatBy(dir: number): void {
@@ -723,10 +728,10 @@ class BrewView implements View {
       this.trickle.set(620 + (1 - st.level) * 500, holding ? 0.012 : 0);
     } else this.trickle.set(700, 0);
     if (st.stage === "heat") {
-      this.react(warm(st, def, dt, this.assist));
+      this.react(warm(st, def, dt, this.assist, this.hand));
       this.bubbles.set(70 + st.heat * 30, 0.008 + st.heat * 0.008);
     }
-    const [lo, hi] = heatWindow(def, this.assist);
+    const [lo, hi] = heatWindow(def, this.assist, this.hand);
     const base = st.stage === "crush" ? (st.presses === 0 ? "ui.brew.step.crush" : st.presses < crushWindow(def, this.assist)[0] ? "ui.brew.crushing" : st.runny ? "ui.brew.runny" : "ui.brew.paste")
       : st.stage === "pour" ? "ui.brew.step.pour"
       : st.colour < lo ? "ui.brew.step.heat" : st.colour <= hi ? "ui.brew.ready" : "ui.brew.scorched";
@@ -819,7 +824,7 @@ class BrewView implements View {
 
     // ---- the pot on its burner
     const kx = 428, ky = 214, a3 = active("heat");
-    const [hlo, hhi] = heatWindow(def, this.assist);
+    const [hlo, hhi] = heatWindow(def, this.assist, this.hand);
     // flame size follows the dial
     if (st.stage === "heat") {
       const f = 0.5 + st.heat * 0.35;

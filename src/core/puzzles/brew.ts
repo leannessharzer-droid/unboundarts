@@ -41,9 +41,9 @@ export function pourBand(def: BrewPuzzle, assist = false): [number, number] {
   return [Math.max(0.05, mid - half), Math.min(0.98, mid + half)];
 }
 
-/** The colour to take it off at. */
-export function heatWindow(def: BrewPuzzle, assist = false): [number, number] {
-  const half = (def.window / 2) * (assist ? 2 : 1);
+/** The colour to take it off at. The Careful hand perk widens it by half. */
+export function heatWindow(def: BrewPuzzle, assist = false, hand = false): [number, number] {
+  const half = (def.window / 2) * (assist ? 2 : 1) * (hand ? 1.5 : 1);
   return [def.readyAt - half, def.readyAt + half];
 }
 
@@ -101,11 +101,11 @@ export function setHeat(st: BrewState, heat: Heat): void {
 }
 
 /** Time on the burner. */
-export function warm(st: BrewState, def: BrewPuzzle, dtMs: number, assist = false): BrewEvent {
+export function warm(st: BrewState, def: BrewPuzzle, dtMs: number, assist = false, hand = false): BrewEvent {
   if (st.stage !== "heat") return null;
   const before = st.colour;
   st.colour += (HEAT_RATE[st.heat] * dtMs) / 1000;
-  const [lo, hi] = heatWindow(def, assist);
+  const [lo, hi] = heatWindow(def, assist, hand);
   if (before < lo && st.colour >= lo) return "ready";
   if (before <= hi && st.colour > hi) {
     st.scorched = true;
@@ -115,9 +115,9 @@ export function warm(st: BrewState, def: BrewPuzzle, dtMs: number, assist = fals
 }
 
 /** Take it off the heat. Too early and it is not ready yet, and nothing happens. Any time after, it is done. */
-export function takeOff(st: BrewState, def: BrewPuzzle, assist = false): BrewEvent {
+export function takeOff(st: BrewState, def: BrewPuzzle, assist = false, hand = false): BrewEvent {
   if (st.stage !== "heat") return null;
-  if (st.colour < heatWindow(def, assist)[0]) return "not_ready";
+  if (st.colour < heatWindow(def, assist, hand)[0]) return "not_ready";
   st.stage = "done";
   return "done";
 }

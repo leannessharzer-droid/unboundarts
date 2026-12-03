@@ -17,10 +17,11 @@ describe("bot players", () => {
       expect(r.ended, `seed-${i} got stuck after: ${r.trail.slice(-8).join(" > ")}`).toBe(true);
       // optional: the chime, Hesper's ring, the moth, the miller's notice and Hesper's ledger
       expect(s.discovered.length, `seed-${i}`).toBeGreaterThanOrEqual(pack.discoveries.length - 5);
-      expect(currentLead(s, pack)).toBeUndefined();
+      // the mill story is done. The wood (M1) is a branch that may still be open.
+      expect([undefined, "lead.wren", "lead.graft"]).toContain(currentLead(s, pack)?.id);
       steps.push(r.steps);
     }
-    expect(Math.max(...steps)).toBeLessThan(400);
+    expect(Math.max(...steps)).toBeLessThan(600); // the wood added a branch to wander
   });
 
   it("every discovery can be found", () => {

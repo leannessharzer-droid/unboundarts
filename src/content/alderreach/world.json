@@ -17,7 +17,7 @@
     "tgggggggpgggcggtttgttttt",
     "tggppppppppgcccccccccccc",
     "tggggggpppgggggggtgggggt",
-    "tgtgggggppggggtggggggtgt",
+    "tgtgggggppggggtggggggtgg",
     "tgggggggppgggggggggggggt",
     "tggggtggppggggggggtggggt",
     "tgggggggppggggg#####gggt",
@@ -45,6 +45,10 @@
     "waylodge_door": [
      17.5,
      20
+    ],
+    "wood_edge": [
+     22,
+     13
     ]
    },
    "raceFlag": "mill.sluice.mended",
@@ -131,6 +135,23 @@
        "flag": "waylodge.open"
       }
      ]
+    },
+    {
+     "id": "exit.wood",
+     "at": [
+      23,
+      13
+     ],
+     "to": {
+      "zone": "alderreach.wood",
+      "spawn": "from_road"
+     },
+     "face": 3,
+     "when": [
+      {
+       "flag": "thrum.paw.healed"
+      }
+     ]
     }
    ],
    "scenery": [
@@ -146,6 +167,18 @@
      "at": [
       18,
       20
+     ]
+    },
+    {
+     "art": "bramble",
+     "at": [
+      23.5,
+      14
+     ],
+     "when": [
+      {
+       "notFlag": "thrum.paw.healed"
+      }
      ]
     }
    ]
@@ -354,6 +387,66 @@
      "flat": true
     }
    ]
+  },
+  {
+   "id": "alderreach.wood",
+   "nameKey": "zone.wood",
+   "rows": [
+    "tttttttttttttttttttttttttt",
+    "ttggggttgggggttggggggggttt",
+    "tgggggggggtggggggggtgggggt",
+    "tgggpppggggggggggggggtgggt",
+    "tggpppppggggtgggggggggggtt",
+    "tggpppppgggggggggg~~~gggtt",
+    "tgggpppgggggtggggg~~~~gggt",
+    "tggggpgggggggggggggg~~gggt",
+    "pppppppppppggggtgggggggggt",
+    "tgggggggggpppggggggggggtgt",
+    "tggtggggggggppppppgggggggt",
+    "tgggggggtgggggggppgggtgggt",
+    "tggggggggggggggggppggggggt",
+    "tgggtgggggggggggggppgggggt",
+    "tggggggggggtgggggggppggtgt",
+    "tgggggggggggggggggggppgggt",
+    "ttggggtgggggggggtggggggttt",
+    "tttttttttttttttttttttttttt"
+   ],
+   "spawns": {
+    "from_road": [
+     1,
+     8
+    ]
+   },
+   "areas": [
+    {
+     "id": "area.wood",
+     "rect": [
+      1,
+      1,
+      24,
+      16
+     ],
+     "onEnter": [
+      {
+       "setFlag": "seen.wood"
+      }
+     ]
+    }
+   ],
+   "exits": [
+    {
+     "id": "exit.road",
+     "at": [
+      0,
+      8
+     ],
+     "to": {
+      "zone": "alderreach.mill_road",
+      "spawn": "wood_edge"
+     },
+     "face": 1
+    }
+   ]
   }
  ],
  "locations": [
@@ -367,6 +460,11 @@
    "nameKey": "loc.mill",
    "seenFlag": "seen.mill",
    "key": true
+  },
+  {
+   "id": "loc.wood",
+   "nameKey": "loc.wood",
+   "seenFlag": "seen.wood"
   }
  ],
  "objects": [
@@ -2261,12 +2359,12 @@
    "zone": "alderreach.mill_inside",
    "loc": "loc.mill",
    "at": [
-    2,
+    3,
     1
    ],
    "solid": false,
    "anchor": [
-    2.5,
+    3.5,
     2.1
    ],
    "visibleWhen": [
@@ -2279,7 +2377,7 @@
     "labelKey": "label.tin",
     "art": "tin",
     "artAt": [
-     2.5,
+     3.5,
      1.45
     ]
    },
@@ -2326,6 +2424,419 @@
      "text": [
       {
        "key": "look.tin.empty"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.wood.wren",
+   "zone": "alderreach.wood",
+   "loc": "loc.wood",
+   "at": [
+    5,
+    5
+   ],
+   "look": {
+    "shape": "npc",
+    "labelKey": "name.wren",
+    "sprite": "wren"
+   },
+   "affords": [
+    {
+     "tag": "aff.talkable",
+     "dialogue": "dlg.wren"
+    }
+   ]
+  },
+  {
+   "id": "obj.wood.glowcap",
+   "zone": "alderreach.wood",
+   "loc": "loc.wood",
+   "at": [
+    19,
+    3
+   ],
+   "solid": false,
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.glowcap",
+    "art": "glowcap"
+   },
+   "affords": [
+    {
+     "tag": "aff.trait",
+     "when": [
+      {
+       "lacks": "item.cut.glow"
+      }
+     ],
+     "labelKey": "verb.cutting.glow",
+     "text": [
+      {
+       "key": "take.cut.glow"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.cut.glow"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "knows": "cap.graft"
+        }
+       ],
+       "key": "look.glowcap.known"
+      },
+      {
+       "key": "look.glowcap"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.wood.bramble",
+   "zone": "alderreach.wood",
+   "loc": "loc.wood",
+   "at": [
+    9,
+    12
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.bramble",
+    "art": "bramble"
+   },
+   "affords": [
+    {
+     "tag": "aff.trait",
+     "when": [
+      {
+       "lacks": "item.cut.thorn"
+      }
+     ],
+     "labelKey": "verb.cutting.thorn",
+     "text": [
+      {
+       "key": "take.cut.thorn"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.cut.thorn"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "knows": "cap.graft"
+        }
+       ],
+       "key": "look.bramble.known"
+      },
+      {
+       "key": "look.bramble"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.wood.stump",
+   "zone": "alderreach.wood",
+   "loc": "loc.wood",
+   "at": [
+    13,
+    6
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.stump",
+    "art": "hedgestump"
+   },
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "stump.glow"
+      },
+      {
+       "flag": "stump.thorn"
+      }
+     ],
+     "state": "both",
+     "labelKey": "label.stump.both"
+    },
+    {
+     "when": [
+      {
+       "flag": "stump.glow"
+      }
+     ],
+     "state": "glow",
+     "labelKey": "label.stump.glow"
+    },
+    {
+     "when": [
+      {
+       "flag": "stump.thorn"
+      }
+     ],
+     "state": "thorn",
+     "labelKey": "label.stump.thorn"
+    }
+   ],
+   "affords": [
+    {
+     "tag": "aff.graftable",
+     "dialogue": "dlg.graft.stump",
+     "when": [
+      {
+       "notFlag": "stump.both"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "stump.glow"
+        },
+        {
+         "flag": "stump.thorn"
+        }
+       ],
+       "key": "look.host.both"
+      },
+      {
+       "when": [
+        {
+         "flag": "stump.glow"
+        }
+       ],
+       "key": "look.host.glow"
+      },
+      {
+       "when": [
+        {
+         "flag": "stump.thorn"
+        }
+       ],
+       "key": "look.host.thorn"
+      },
+      {
+       "when": [
+        {
+         "knows": "cap.graft"
+        }
+       ],
+       "key": "look.stump.known"
+      },
+      {
+       "key": "look.stump"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.yard.hedge",
+   "zone": "alderreach.mill_road",
+   "loc": "loc.yard",
+   "at": [
+    2,
+    14
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.hedge",
+    "art": "hedgestump"
+   },
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "hedge.glow"
+      },
+      {
+       "flag": "hedge.thorn"
+      }
+     ],
+     "state": "both",
+     "labelKey": "label.hedge.both"
+    },
+    {
+     "when": [
+      {
+       "flag": "hedge.glow"
+      }
+     ],
+     "state": "glow",
+     "labelKey": "label.hedge.glow"
+    },
+    {
+     "when": [
+      {
+       "flag": "hedge.thorn"
+      }
+     ],
+     "state": "thorn",
+     "labelKey": "label.hedge.thorn"
+    }
+   ],
+   "affords": [
+    {
+     "tag": "aff.graftable",
+     "dialogue": "dlg.graft.hedge",
+     "when": [
+      {
+       "notFlag": "hedge.both"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "hedge.glow"
+        },
+        {
+         "flag": "hedge.thorn"
+        }
+       ],
+       "key": "look.host.both"
+      },
+      {
+       "when": [
+        {
+         "flag": "hedge.glow"
+        }
+       ],
+       "key": "look.host.glow"
+      },
+      {
+       "when": [
+        {
+         "flag": "hedge.thorn"
+        }
+       ],
+       "key": "look.host.thorn"
+      },
+      {
+       "when": [
+        {
+         "knows": "cap.graft"
+        }
+       ],
+       "key": "look.hedge.known"
+      },
+      {
+       "key": "look.hedge"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.lodge.hearth",
+   "zone": "alderreach.waylodge",
+   "loc": "loc.yard",
+   "at": [
+    6,
+    2
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.hearth",
+    "art": "hearth"
+   },
+   "affords": [
+    {
+     "tag": "aff.waking",
+     "when": [
+      {
+       "has": "item.lantern_lensed"
+      },
+      {
+       "notFlag": "lantern.awake"
+      }
+     ],
+     "requires": {
+      "when": [
+       {
+        "has": "item.cut.glow"
+       }
+      ],
+      "missingKey": "need.waking"
+     },
+     "puzzle": "pz.tune.waking",
+     "effects": [
+      {
+       "take": "item.cut.glow"
+      },
+      {
+       "take": "item.lantern_lensed"
+      },
+      {
+       "give": "item.lantern_awake"
+      },
+      {
+       "setFlag": "lantern.awake"
+      },
+      {
+       "learnCap": "cap.lantern"
+      }
+     ],
+     "doneKey": "done.waking"
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "lantern.awake"
+        }
+       ],
+       "key": "look.hearth.after"
+      },
+      {
+       "when": [
+        {
+         "flag": "chat.hesper.waking"
+        }
+       ],
+       "key": "look.hearth.known"
+      },
+      {
+       "key": "look.hearth"
       }
      ]
     }

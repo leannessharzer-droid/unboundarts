@@ -3,7 +3,7 @@
 // What you can do to a thing is worked out here from what you know and what the thing is.
 import type { Afford, Effect, ObjectDef, RuleDef, SenseDef } from "./schema";
 import type { Pack } from "./content";
-import { allHold, applyEffects, logEvent, type GameEvent, type GameState } from "./state";
+import { allHold, applyEffects, logEvent, noteUse, type GameEvent, type GameState } from "./state";
 
 export interface Action {
   objId: string;
@@ -67,7 +67,11 @@ export function beginAction(s: GameState, pack: Pack, action: Action): Outcome {
     logEvent(s, "blocked", action.objId);
     return { kind: "blocked", key: afford.requires.missingKey };
   }
-  if (rule.verb) logEvent(s, "verb", `${rule.verb} ${action.objId}`);
+  if (rule.verb) {
+    logEvent(s, "verb", `${rule.verb} ${action.objId}`);
+    noteUse(s, rule.verb, action.objId);
+  }
+  if (rule.kind !== "look") noteUse(s, "any", action.objId); // anything done to a thing, beyond looking
   if (rule.kind === "puzzle") {
     if (!afford.puzzle) throw new Error(`Object ${action.objId} tag ${afford.tag} needs a puzzle`);
     logEvent(s, "puzzle_start", afford.puzzle);
@@ -126,6 +130,7 @@ export interface ItemUse {
   useId: string;
   labelKey: string;
   puzzle?: string;
+  dialogue?: string;
   effects: Effect[];
   doneKey?: string;
 }
@@ -138,6 +143,7 @@ export function itemUses(s: GameState, pack: Pack, itemId: string): ItemUse[] {
     if (!allHold(s, u.when)) continue;
     const use: ItemUse = { itemId, useId: u.id, labelKey: u.labelKey, effects: u.effects };
     if (u.puzzle) use.puzzle = u.puzzle;
+    if (u.dialogue) use.dialogue = u.dialogue;
     if (u.doneKey) use.doneKey = u.doneKey;
     out.push(use);
   }

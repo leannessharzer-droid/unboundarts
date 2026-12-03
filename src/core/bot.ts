@@ -79,7 +79,7 @@ function doAction(s: GameState, pack: Pack, a: Action, done: Set<string>, rnd: (
 }
 
 /** Play until the toy ends or the step budget runs out. Prefers moves it has not tried in this exact world state. */
-export function runBot(s: GameState, pack: Pack, seed: string, maxSteps = 400): BotResult {
+export function runBot(s: GameState, pack: Pack, seed: string, maxSteps = 600): BotResult {
   const rnd = seeded(seed);
   const trail: string[] = [];
   const tried = new Map<string, number>();
