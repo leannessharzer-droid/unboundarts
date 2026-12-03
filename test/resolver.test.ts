@@ -115,6 +115,10 @@ describe("the chain: each reward is the key to the next want", () => {
     expect([...s.items.keys()]).toEqual(["item.flour"]);
     expect(rules("obj.mill.stone", s)).toEqual(["rule.look"]); // one sack, one grind: nothing to grind twice
     // Hesper will not bake until her oven shuts and her pump runs, and she says which one is missing
+    // first she says who built the oven and where its maker kept her spare pins
+    expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.oven");
+    finishDialogueNode(s, pack, "dlg.hesper", "hesper.oven");
+    expect(s.flags.has("oven.tin.told")).toBe(true);
     expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.bake_oven");
     applyEffects(s, pack, [{ setFlag: "yard.oven.mended" }]);
     expect(pickDialogueNode(s, pack, "dlg.hesper").node.id).toBe("hesper.bake_pump");

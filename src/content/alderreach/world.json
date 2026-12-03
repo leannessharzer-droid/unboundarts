@@ -627,10 +627,21 @@
      "puzzle": "pz.mend.oven",
      "effects": [
       {
+       "take": "item.hingepin"
+      },
+      {
        "setFlag": "yard.oven.mended"
       }
      ],
-     "doneKey": "done.oven"
+     "doneKey": "done.oven",
+     "requires": {
+      "when": [
+       {
+        "has": "item.hingepin"
+       }
+      ],
+      "missingKey": "need.oven"
+     }
     }
    ]
   },
@@ -2240,6 +2251,81 @@
      "text": [
       {
        "key": "look.card"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.mill.tin",
+   "zone": "alderreach.mill_inside",
+   "loc": "loc.mill",
+   "at": [
+    2,
+    1
+   ],
+   "solid": false,
+   "anchor": [
+    2.5,
+    2.1
+   ],
+   "visibleWhen": [
+    {
+     "flag": "oven.tin.told"
+    }
+   ],
+   "look": {
+    "shape": "wall",
+    "labelKey": "label.tin",
+    "art": "tin",
+    "artAt": [
+     2.5,
+     1.45
+    ]
+   },
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "mill.tin.taken"
+      }
+     ],
+     "state": "taken",
+     "labelKey": "label.tin.taken"
+    }
+   ],
+   "affords": [
+    {
+     "tag": "aff.takeable",
+     "when": [
+      {
+       "notFlag": "mill.tin.taken"
+      }
+     ],
+     "text": [
+      {
+       "key": "take.tin"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.hingepin"
+      },
+      {
+       "setFlag": "mill.tin.taken"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "when": [
+      {
+       "flag": "mill.tin.taken"
+      }
+     ],
+     "text": [
+      {
+       "key": "look.tin.empty"
       }
      ]
     }

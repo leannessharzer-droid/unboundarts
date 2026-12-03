@@ -169,62 +169,59 @@ async function drag(from, to) {
   await sleep(160);
 }
 /** Solve a Mend interaction with the mouse: pull out anything cracked, turn each part by clicking it, drag it home. */
-const mendNext = () => page.evaluate(() => window.__toy.overlay.active ? window.__toy.kit.mendNext() : null);
-/** Solve a Mend with the mouse, the way a careless but patient player would: no size checks, the crank finds faults. */
 async function solveMendMouse(name) {
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(350);
   await shot(`mend_${name}`);
+  let m = await mend();
+  for (const sl of m.slots.filter((s) => s.state === "broken")) await drag([sl.pos.x, sl.pos.y], [sl.pos.x + 70, sl.pos.y + 60]);
   // one deliberately wrong try first: it must cost nothing
-  const m = await mend();
-  const wrong = m.parts.find((p) => !p.placed && !p.scrapped && m.slots.some((s) => s.shape !== p.shape && s.state === "empty"));
+  m = await mend();
+  const wrong = m.parts.find((p) => m.slots.some((s) => s.shape !== p.shape && s.state === "empty"));
   if (wrong) {
     const sl = m.slots.find((s) => s.shape !== wrong.shape && s.state === "empty");
     await drag([wrong.pos.x, wrong.pos.y], [sl.pos.x, sl.pos.y]);
     assert.ok((await mend()).parts.find((p) => p.id === wrong.id).placed === false, "a wrong part must not seat");
     await sleep(500);
   }
-  let tests = 0, shown = false;
-  for (let guard = 0; guard < 120; guard++) {
-    const mv = await mendNext();
-    if (!mv) break;
-    if (mv.do === "wait") { await sleep(150); continue; }
-    if (mv.do === "place") await drag([mv.at.x, mv.at.y], [mv.to.x, mv.to.y]);
-    else { const c = await toClient([mv.at.x, mv.at.y]); await page.mouse.click(c[0], c[1]); await sleep(mv.do === "turn" ? 120 : 380); }
-    if (mv.do === "test") {
-      tests++;
-      await page.waitForFunction(() => !window.__toy.overlay.view?.run, null, { timeout: 5000 });
-      if (!shown && (await page.evaluate(() => document.querySelector(".chrome-status")?.textContent ?? ""))) { await shot(`mend_${name}_crank`); shown = true; }
+  for (let guard = 0; guard < 24; guard++) {
+    m = await mend();
+    const part = m.parts.find((p) => !p.placed);
+    if (!part) break;
+    const slot = m.slots.find((s) => s.shape === part.shape && s.state === "empty");
+    await drag([part.pos.x, part.pos.y], [slot.pos.x, slot.pos.y]);
+    const after = (await page.evaluate(() => window.__toy.overlay.active)) ? await mend() : null;
+    const still = after?.parts.find((p) => p.id === part.id);
+    if (still && !still.placed) {
+      await sleep(450); // let it glide home, then click it once to turn it
+      const again = (await mend()).parts.find((p) => p.id === part.id);
+      if (!again) break;
+      const c = await toClient([again.pos.x, again.pos.y]);
+      await page.mouse.click(c[0], c[1]);
+      await sleep(120);
     }
   }
-  assert.ok(tests >= 1, "a mend is proven by the crank");
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
+  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(200);
 }
-/** Solve a Mend interaction with the keyboard only: arrows to choose, Space to pick up, place, take out or crank, R to turn. */
+/** Solve a Mend interaction with the keyboard only. */
 async function solveMendKeys() {
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(300);
-  const cursor = () => page.evaluate(() => { const v = window.__toy.overlay.view; if (!v?.pickables) return null; const l = v.pickables(); return { mode: v.mode, at: Math.min(v.pickIndex, l.length - 1), list: l.map((p) => p.id), slots: v.openSlots().map((s) => s.id), slotAt: v.slotIndex }; });
-  const moveTo = async (id, inSlots) => {
-    for (let i = 0; i < 12; i++) {
-      const c = await cursor();
-      if (!c) return;
-      const list = inSlots ? c.slots : c.list, now = inSlots ? Math.min(c.slotAt, list.length - 1) : c.at;
-      if (list[now] === id) return;
-      await page.keyboard.press("ArrowRight");
-      await sleep(50);
+  for (let guard = 0; guard < 60; guard++) {
+    // the view goes away a moment before the overlay says it is done, so read both at once
+    const v = await page.evaluate(() => { const o = window.__toy.overlay, v = o.view; return o.active && v?.st ? { mode: v.mode, placed: v.st.parts.filter((p) => p.placed).length, broken: v.st.slots.filter((s) => s.state === "broken").length } : null; });
+    if (!v) break;
+    if (v.mode === "pick") { await page.keyboard.press("e"); await sleep(90); continue; }
+    await page.keyboard.press("e");
+    await sleep(110);
+    const now = await page.evaluate(() => window.__toy.overlay.active && window.__toy.overlay.view?.st ? window.__toy.overlay.view.st.parts.filter((p) => p.placed).length : 99);
+    if (now === v.placed) {
+      // did not seat: try turning, and after four turns try the next slot
+      await page.keyboard.press("r");
+      await sleep(70);
+      if (guard % 5 === 4) { await page.keyboard.press("ArrowRight"); await sleep(70); }
     }
-    throw new Error(`the cursor never reached ${id}`);
-  };
-  for (let guard = 0; guard < 160; guard++) {
-    const mv = await mendNext();
-    if (!mv) break;
-    if (mv.do === "wait") { await sleep(150); continue; }
-    if (mv.do === "test") { await moveTo("crank"); await page.keyboard.press("e"); await sleep(300); await page.waitForFunction(() => !window.__toy.overlay.view?.run, null, { timeout: 5000 }); }
-    else if (mv.do === "pull") { await moveTo(mv.slot); await page.keyboard.press("e"); await sleep(90); }
-    else if (mv.do === "turn") { await moveTo(mv.part); await page.keyboard.press("r"); await sleep(70); }
-    else { await moveTo(mv.part); await page.keyboard.press("e"); await sleep(80); await moveTo(mv.slot, true); await page.keyboard.press("e"); await sleep(110); }
   }
   await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
   await sleep(200);
@@ -553,9 +550,26 @@ assert.ok(Math.abs(s.x - 8.5 * T) < 2 && Math.abs(s.y - 10.5 * T) < 2, "leaving 
 await goTo("obj.yard.hesper");
 await use(/Talk/);
 await saidText();
-assert.match(await hearAll(), /oven/i, "she says what is missing");
+assert.match(await hearAll(), /Odile/, "she says who built the oven and where its maker kept her pins");
+assert.ok(await has("oven.tin.told"));
 assert.ok(!(await st()).items["item.bread"]);
 assert.equal(await pic("obj.yard.oven"), "oven", "the oven stands cold with its door off");
+// the oven cannot be mended yet: its hinge pin is gone, and the game says so plainly
+await goTo("obj.yard.oven");
+await use(/Mend.*Bread oven/);
+assert.match(await saidText(), /hinge pin is not broken/);
+await advance();
+assert.equal((await ui()).puzzle, false, "no Mend screen without the pin");
+// Odile's tin, up on the beam in the mill, only shows once Hesper has said to look up
+await leave("exit.mill_door", INSIDE);
+await sleep(300);
+await shot("odile_tin");
+await goTo("obj.mill.tin");
+await use(/Take.*Odile's tin/);
+await advance();
+assert.equal((await st()).items["item.hingepin"], 1);
+assert.equal(await pic("obj.mill.tin"), "tin@taken");
+await leave("exit.out", ROAD);
 await goTo("obj.yard.oven");
 await use(/Mend.*Bread oven/);
 await solveMendMouse("oven");
@@ -835,7 +849,7 @@ await page.click("text=Copy my answers and play log");
 await sleep(300);
 await shot("end_card_copied");
 const copied = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.querySelector(".end textarea[readonly]")?.value ?? ""));
-assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.5\.\d/);
+assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.6\.\d/);
 assert.match(copied, /First use of art\.artifice: after \d+ s on obj\.yard\.pump \| used on 4 things in all/);
 assert.match(copied, /First use of art\.resonance: after \d+ s on obj\.yard\.chime \| used on 3 things in all/);
 assert.match(copied, /First use of cap\.fetch: after \d+ s on obj\.cellar\.gap \| used on 3 things in all/);
@@ -847,7 +861,7 @@ assert.match(copied, /q1: Yes\nq2: Mostly\nq3: Never\nq4: Mostly\nq5: Mostly\nq6
 await page.click("text=Keep wandering");
 await sleep(300);
 s = await st();
-assert.equal(s.discovered.length, 29, "all twenty nine discoveries found: " + s.discovered.join(","));
+assert.equal(s.discovered.length, 30, "all thirty discoveries found: " + s.discovered.join(","));
 assert.equal(new Set(s.discovered).size, s.discovered.length);
 assert.match((await ui()).lead, /everything in this toy/);
 

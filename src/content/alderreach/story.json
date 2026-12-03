@@ -417,6 +417,36 @@
      ]
     },
     {
+     "id": "hesper.oven",
+     "when": [
+      {
+       "knows": "cap.mend"
+      },
+      {
+       "flag": "mill.sluice.mended"
+      },
+      {
+       "notFlag": "yard.oven.mended"
+      },
+      {
+       "notFlag": "oven.tin.told"
+      },
+      {
+       "lacks": "item.hingepin"
+      }
+     ],
+     "lines": [
+      "hesper.oven.1",
+      "hesper.oven.2",
+      "hesper.oven.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "oven.tin.told"
+      }
+     ]
+    },
+    {
      "id": "hesper.bake",
      "when": [
       {
@@ -1028,26 +1058,25 @@
    "titleKey": "pz.mend.lantern.title",
    "slots": [
     {
-     "id": "s.wick",
-     "shape": "wick",
-     "x": 0.5,
-     "y": 0.7,
-     "rot": 0
-    },
-    {
      "id": "s.shutter",
      "shape": "shutter",
-     "x": 0.52,
-     "y": 0.35,
+     "x": 0.27,
+     "y": 0.4,
      "rot": 0
     },
     {
      "id": "s.pane",
      "shape": "pane",
-     "x": 0.47,
-     "y": 0.42,
-     "rot": 0,
-     "under": "s.shutter"
+     "x": 0.73,
+     "y": 0.4,
+     "rot": 0
+    },
+    {
+     "id": "s.wick",
+     "shape": "wick",
+     "x": 0.5,
+     "y": 0.68,
+     "rot": 0
     }
    ],
    "parts": [
@@ -1062,11 +1091,6 @@
     {
      "id": "p.pane",
      "shape": "pane"
-    },
-    {
-     "id": "p.wick.stub",
-     "shape": "wick",
-     "size": 1
     }
    ]
   },
@@ -1076,43 +1100,28 @@
    "titleKey": "pz.mend.pump.title",
    "slots": [
     {
-     "id": "s.valve",
-     "shape": "ring",
-     "x": 0.8,
-     "y": 0.55,
-     "rot": 0,
-     "fitted": true
-    },
-    {
      "id": "s.arm",
      "shape": "arm",
-     "x": 0.48,
+     "x": 0.36,
      "y": 0.45,
      "rot": 1
     },
     {
      "id": "s.spring",
      "shape": "spring",
-     "x": 0.43,
+     "x": 0.68,
      "y": 0.55,
-     "rot": 0,
-     "worn": true,
-     "under": "s.arm"
+     "rot": 0
     }
    ],
    "parts": [
-    {
-     "id": "p.arm",
-     "shape": "arm"
-    },
     {
      "id": "p.spring",
      "shape": "spring"
     },
     {
-     "id": "p.spring.stiff",
-     "shape": "spring",
-     "size": 3
+     "id": "p.arm",
+     "shape": "arm"
     }
    ]
   },
@@ -1122,28 +1131,26 @@
    "titleKey": "pz.mend.lever.title",
    "slots": [
     {
-     "id": "s.arm",
-     "shape": "arm",
-     "x": 0.68,
-     "y": 0.52,
-     "rot": 2
+     "id": "s.cog",
+     "shape": "cog",
+     "x": 0.3,
+     "y": 0.5,
+     "rot": 0,
+     "broken": true
     },
     {
      "id": "s.pin",
      "shape": "pin",
-     "x": 0.63,
-     "y": 0.42,
-     "rot": 1,
-     "under": "s.arm"
+     "x": 0.56,
+     "y": 0.34,
+     "rot": 1
     },
     {
-     "id": "s.cog",
-     "shape": "cog",
-     "x": 0.28,
-     "y": 0.5,
-     "rot": 0,
-     "broken": true,
-     "size": 3
+     "id": "s.arm",
+     "shape": "arm",
+     "x": 0.74,
+     "y": 0.64,
+     "rot": 2
     }
    ],
    "parts": [
@@ -1154,18 +1161,12 @@
     {
      "id": "p.cog",
      "shape": "cog",
-     "item": "item.cog",
-     "size": 3
+     "item": "item.cog"
     },
     {
      "id": "p.pin",
      "shape": "pin",
      "item": "item.pin"
-    },
-    {
-     "id": "p.cog.spare",
-     "shape": "cog",
-     "size": 2
     }
    ]
   },
@@ -1175,62 +1176,29 @@
    "titleKey": "pz.mend.lens.title",
    "slots": [
     {
-     "id": "s.stop",
-     "shape": "pin",
-     "x": 0.86,
-     "y": 0.42,
-     "rot": 0,
-     "size": 1
-    },
-    {
-     "id": "s.clip",
-     "shape": "ring",
-     "x": 0.6,
-     "y": 0.48,
-     "rot": 0,
-     "fitted": true
-    },
-    {
      "id": "s.lens",
      "shape": "lens",
-     "x": 0.55,
-     "y": 0.54,
-     "rot": 1,
-     "under": "s.clip"
+     "x": 0.38,
+     "y": 0.5,
+     "rot": 1
     },
     {
      "id": "s.spring",
      "shape": "spring",
-     "x": 0.22,
+     "x": 0.72,
      "y": 0.5,
-     "rot": 1,
-     "worn": true
+     "rot": 1
     }
    ],
    "parts": [
-    {
-     "id": "p.lens",
-     "shape": "lens",
-     "item": "item.lens"
-    },
     {
      "id": "p.spring",
      "shape": "spring"
     },
     {
-     "id": "p.spring.weak",
-     "shape": "spring",
-     "size": 1
-    },
-    {
-     "id": "p.stop",
-     "shape": "pin",
-     "size": 1
-    },
-    {
-     "id": "p.stop.long",
-     "shape": "pin",
-     "size": 3
+     "id": "p.lens",
+     "shape": "lens",
+     "item": "item.lens"
     }
    ]
   },
@@ -1293,40 +1261,37 @@
    "titleKey": "pz.mend.oven.title",
    "slots": [
     {
-     "id": "s.handle",
-     "shape": "ring",
-     "x": 0.6,
-     "y": 0.48,
-     "rot": 0,
-     "fitted": true
+     "id": "s.hinge",
+     "shape": "pin",
+     "x": 0.24,
+     "y": 0.34,
+     "rot": 1,
+     "broken": true
     },
     {
      "id": "s.latch",
      "shape": "arm",
-     "x": 0.55,
-     "y": 0.6,
-     "rot": 0,
-     "worn": true,
-     "under": "s.handle"
+     "x": 0.56,
+     "y": 0.62,
+     "rot": 0
     },
     {
-     "id": "s.hinge",
-     "shape": "pin",
-     "x": 0.22,
+     "id": "s.handle",
+     "shape": "ring",
+     "x": 0.8,
      "y": 0.36,
-     "rot": 1,
-     "broken": true
+     "rot": 0
     }
    ],
    "parts": [
     {
-     "id": "p.hinge",
-     "shape": "pin"
+     "id": "p.handle",
+     "shape": "ring"
     },
     {
-     "id": "p.hinge.short",
+     "id": "p.hinge",
      "shape": "pin",
-     "size": 1
+     "item": "item.hingepin"
     },
     {
      "id": "p.latch",
@@ -1674,6 +1639,16 @@
      "flag": "thrum.paw.healed"
     }
    ]
+  },
+  {
+   "id": "disc.tin",
+   "size": "small",
+   "nameKey": "disc.tin",
+   "when": [
+    {
+     "flag": "mill.tin.taken"
+    }
+   ]
   }
  ],
  "leads": [
@@ -1745,6 +1720,20 @@
     "hint.grind.1",
     "hint.grind.2",
     "hint.grind.3"
+   ]
+  },
+  {
+   "id": "lead.oven",
+   "doneWhen": [
+    {
+     "flag": "yard.oven.mended"
+    }
+   ],
+   "leadKey": "lead.oven",
+   "hints": [
+    "hint.oven.1",
+    "hint.oven.2",
+    "hint.oven.3"
    ]
   },
   {

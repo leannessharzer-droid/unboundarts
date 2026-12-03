@@ -14,6 +14,26 @@ The same questions are built into the end card of the build, so the answers can 
 
 ---
 
+## Feel check 3: the oven, investigate and find (M0 part two)
+
+| | |
+|---|---|
+| 🔗 **Link** | https://unbound-arts-play.netlify.app/?try=mend on the laptop. You start in the yard with flour. It never touches your real save. |
+| ⏱️ **How long** | About 3 minutes (estimated) |
+| 🛑 **Where to stop** | When Hesper bakes the bread |
+| 📅 **Asked** | 2026-12-02 |
+| 📥 **Answers** | Waiting |
+
+### The exact questions
+
+| # | Question | Answers | What each answer decides |
+|---|---|---|---|
+| 1 | Did finding the pin feel like a real find? | Yes / Sort of / No | **Yes:** the other four repairs get their own clue and find. **Sort of or No:** ask what was missing before building more. |
+| 2 | Was it clear what to do at each step? | Yes / Mostly / No | **Mostly or No:** ask which step, then fix its words or the lead. |
+| 3 | Is this the right amount of challenge for an early repair? | Too easy / About right / Too hard | **Too easy:** later repairs need two clues and a harder find. **About right:** later ones step up gently. **Too hard:** stronger hints. |
+
+---
+
 ## Feel check 2: a deeper Mend (M0 part two)
 
 | | |
@@ -22,7 +42,15 @@ The same questions are built into the end card of the build, so the answers can 
 | ⏱️ **How long** | About 2 minutes (estimated) |
 | 🛑 **Where to stop** | When the oven door is mended |
 | 📅 **Asked** | 2026-12-02 |
-| 📥 **Answers** | Waiting |
+| 📥 **Answers** | 2026-12-02, in chat |
+| 🚦 **Verdict** | **Did not pass.** Withdrawn (D54). |
+
+### Her answers
+
+1. Hard enough? **Too easy still.**
+2. Was the crank clear? **No.** "I didn't understand that I had to remove stuff."
+3. Enjoyed working out what was wrong? **Not really.**
+4. What would make it fun? "I do not like physics. It should not be physics puzzles based, it says this in the game design information." Then, from four directions: **investigate first** and **quick fix, hard find**. Not the maker's marks logic puzzle.
 
 ### The exact questions
 

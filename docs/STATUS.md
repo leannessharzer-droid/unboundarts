@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-02. **Build:** 0.5.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-02. **Build:** 0.6.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -8,7 +8,8 @@
 - **New rule (D47):** Claude tests looks, art, speed and function. Leanne is asked only when a human is needed: is a new mechanic fun, does it feel right.
 - **M0 part one is built:** the remedy bench. A cut paw, greywort by the stream, the Waylodge workroom and a salve brewed by hand. Every input works.
 - **Feel check 1:** the bench controls were unclear. Fixed in 0.4.1: each tool shows its controls. Her second try: a fine salve in 30 seconds, no hints. She also found the hands on screens too easy, Mend most of all.
-- **M0 part two, step one (0.5.0):** Mend is now a puzzle about finding what is wrong. Hidden wear, parts under other parts, spares of the wrong size and a crank to prove it. Waiting on Feel check 2.
+- **Feel check 2 did not pass:** the crank puzzle was too easy, unclear and felt like physics. Withdrawn.
+- **0.6.0:** Mend is a quick, clear screen again. The challenge is in the world: the oven's pin is gone, Hesper names its maker and the maker's tin waits in the mill. Waiting on Feel check 3.
 
 ## Where everything lives
 
@@ -47,18 +48,18 @@
 | ✅ | **Proof 3, the art in the playable toy** | **Passed on Claude's own testing (D47).** Every thing has a picture in every state, checked by a test. The whole story, a phone and the awkward corners pass in real Chrome. |
 | ✅ | **M0 part one: the remedy bench** | Built and tested by keys, finger and gamepad. Waiting on Leanne's feel check. |
 | ✅ | Ways in and out you walk through, insides as their own places | Unit tests and the laptop run, which walks in and out five times |
-| ✅ | **Mend with depth (0.5.0)** | A crank, hidden wear, parts under parts and wrong spares. Every Mend proven finishable by a careless but patient player. Passed by mouse, keys, finger and the easier setting. |
+| ✅ | **The oven, investigate and find (0.6.0)** | A clue in the world, Hesper's lead to the maker, a tin that appears once you know to look. Played in the full story by mouse. |
 | ✅ | Old saves never load into a wall | Unit test with the exact spot the old mill floor used |
 
 ## Waiting on Leanne
 
-**Feel check 2:** about 2 minutes at https://unbound-arts-play.netlify.app/?try=mend and three questions (`docs/PLAYTESTS.md`). Claude carries on with the next screen meanwhile.
+**Feel check 3:** about 3 minutes at https://unbound-arts-play.netlify.app/?try=mend and three questions (`docs/PLAYTESTS.md`).
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🔧 | M0 part two | Mend has depth (0.5.0, D52). Next: the same for Tune, Grind, Call and Brew, then more remedies | Now |
+| 🔧 | M0 part two | Investigate and find for the other four repairs, then the other hands on screens, then more remedies | After Feel check 3 |
 | 🎯 | M1: vertical slice | A forest, an underground site, more people and creatures, three linked Arts, one fight and one restoration | After M0 |
 
 ## What Playtest 2 changed in the plan

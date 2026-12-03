@@ -105,6 +105,7 @@ describe("play log", () => {
     beginAction(s, pack, mendPump);
     finishAction(s, pack, mendPump);
     s.playMs = 95_000;
+    s.items.set("item.hingepin", 1); // the oven only takes its maker's pin
     const oven = pack.objects.get("obj.yard.oven")!;
     beginAction(s, pack, actionsFor(oven, s, pack).find((a) => a.rule.id === "rule.mend")!);
     s.playMs = 200_000;

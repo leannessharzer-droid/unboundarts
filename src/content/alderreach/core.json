@@ -29,6 +29,11 @@
       "descKey": "item.pin.desc"
     },
     {
+      "id": "item.hingepin",
+      "nameKey": "item.hingepin.name",
+      "descKey": "item.hingepin.desc"
+    },
+    {
       "id": "item.grain",
       "nameKey": "item.grain.name",
       "descKey": "item.grain.desc"

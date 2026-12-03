@@ -2,11 +2,11 @@
 // The rules of each live in src/core/puzzles. This file is only the hands and the eyes.
 import Phaser from "phaser";
 import { tileWalkable } from "../../core/grid";
-import type { BrewPuzzle, CallPuzzle, GrindPuzzle, MendPuzzle, MendShape, TunePuzzle } from "../../core/schema";
+import type { BrewPuzzle, CallPuzzle, GrindPuzzle, MendPuzzle, TunePuzzle } from "../../core/schema";
 import { crush, crushWindow, heatWindow, isFine, pour, pourBand, scrape, setHeat, settle, startBrew, takeOff, tipBack, warm, type BrewEvent, type BrewState, type Heat } from "../../core/puzzles/brew";
 import { callClose, callOff, nudgeHum, setHum, startCall, stepCall, wantedNote, type CallState } from "../../core/puzzles/call";
 import { grindBand, inBand, startGrind, stepGrind, type GrindState } from "../../core/puzzles/grind";
-import { covered, pullSlot, rotatePart, runTest, SIZE_SCALE, startMend, trayParts, tryPlace, type Fault, type MendState, type TestResult } from "../../core/puzzles/mend";
+import { clearSlot, mendDone, rotatePart, startMend, tryPlace, type MendState } from "../../core/puzzles/mend";
 import { freqAt, inTune, nudge, offBy, posOf, setFreq, startTune, stepTune, type TuneState } from "../../core/puzzles/tune";
 import { logEvent, TILE } from "../../core/state";
 import type { ToneHandle } from "../audio";
@@ -47,12 +47,10 @@ function backdrop(g: G, x: number, y: number, w: number, h: number): void {
 }
 
 // ====================================================================== Mend
-type MendPick = { kind: "part" | "slot" | "crank"; id: string };
-
 class MendView implements View {
   private st: MendState;
   private pos = new Map<string, { x: number; y: number; hx: number; hy: number }>();
-  private drag: { kind: "part" | "slot"; id: string; sx: number; sy: number; t0: number; moved: boolean; x: number; y: number } | null = null;
+  private drag: { kind: "part" | "broken"; id: string; sx: number; sy: number; t0: number; moved: boolean; x: number; y: number } | null = null;
   private keys = false; // true while the player is using buttons instead of a pointer
   private mode: "pick" | "hold" = "pick";
   private pickIndex = 0;
@@ -62,23 +60,23 @@ class MendView implements View {
   private doneAt: number | null = null;
   private clock = 0;
   private flash = new Map<string, number>();
-  /** Where the crank stopped, kept on screen until that slot changes. */
-  private marks = new Map<string, { why: Fault; part: string | null }>();
-  /** The drive running through the slots after a turn of the crank. */
-  private run: { t0: number; path: Pt[]; result: TestResult } | null = null;
-  private crankAngle = 0;
-  private label: Phaser.GameObjects.Text;
   private readonly board = { x: 130, y: 62, w: 380, h: 150 };
   private readonly trayY = 258;
   private readonly S = 21;
-  private readonly crank = { x: 130 + 380 - 26, y: 62 + 150 - 30 };
-  private readonly HOP = 210; // ms for the drive to pass from one slot to the next
+
+  /** A plain label on each cracked part, so it is clear it has to come out before anything goes in. */
+  private outLabels = new Map<string, Phaser.GameObjects.Text>();
 
   constructor(private def: MendPuzzle, private session: Session, private finish: (ok: boolean) => void, scene: Phaser.Scene) {
     this.st = startMend(def);
     this.layoutTray();
-    const style = { fontFamily: "system-ui, sans-serif", fontSize: "8px", color: "#f0e7d6", align: "center" };
-    this.label = scene.add.text(this.crank.x, this.crank.y - 30, session.t("ui.mend.crank"), style).setOrigin(0.5, 0.5).setResolution(4).setDepth(5);
+    const style = { fontFamily: "system-ui, sans-serif", fontSize: "8px", color: "#f0e7d6", backgroundColor: "#1f1a17", padding: { x: 3, y: 1 }, align: "center" };
+    const key = session.input.device === "touch" ? "ui.mend.out.touch" : "ui.mend.out";
+    for (const sl of this.st.slots) {
+      if (sl.state !== "broken") continue;
+      const p = this.slotPos(sl.id);
+      this.outLabels.set(sl.id, scene.add.text(p.x, p.y - 34, session.t(key), style).setOrigin(0.5, 1).setResolution(4).setDepth(5));
+    }
   }
 
   private slotPos(id: string): Pt {
@@ -86,57 +84,31 @@ class MendView implements View {
     return { x: this.board.x + sl.x * this.board.w, y: this.board.y + sl.y * this.board.h };
   }
 
-  private size(n: number): number {
-    return this.S * (SIZE_SCALE[n] ?? 1);
-  }
-
   private layoutTray(): void {
-    const loose = trayParts(this.st);
-    const gap = loose.length > 1 ? Math.min(76, (this.board.w - 60) / (loose.length - 1)) : 0;
+    const loose = this.st.parts.filter((p) => !p.placed);
     loose.forEach((p, i) => {
-      const hx = 320 + (i - (loose.length - 1) / 2) * gap, hy = this.trayY;
+      const hx = 320 + (i - (loose.length - 1) / 2) * 76, hy = this.trayY;
       const cur = this.pos.get(p.id);
       if (cur) {
         cur.hx = hx;
         cur.hy = hy;
-      } else {
-        // a part just taken out of a slot starts where the slot is and glides down to the tray
-        const from = this.st.slots.find((s) => s.partId === undefined && this.lastPulledFrom === s.id);
-        const at = from ? this.slotPos(from.id) : { x: hx, y: hy };
-        this.pos.set(p.id, { x: at.x, y: at.y, hx, hy });
-      }
+      } else this.pos.set(p.id, { x: hx, y: hy, hx, hy });
     });
   }
-  private lastPulledFrom: string | null = null;
 
-  private busy(): boolean {
-    return this.doneAt !== null || this.run !== null;
-  }
-
-  private pickables(): MendPick[] {
+  private pickables(): { kind: "part" | "broken"; id: string }[] {
     return [
-      ...trayParts(this.st).map((p) => ({ kind: "part" as const, id: p.id })),
-      ...this.st.slots.filter((s) => s.state !== "empty").map((s) => ({ kind: "slot" as const, id: s.id })),
-      { kind: "crank" as const, id: "crank" },
+      ...this.st.slots.filter((s) => s.state === "broken").map((s) => ({ kind: "broken" as const, id: s.id })),
+      ...this.st.parts.filter((p) => !p.placed).map((p) => ({ kind: "part" as const, id: p.id })),
     ];
   }
 
-  /** Slots a held part could go into. Covered ones are listed so trying them explains why not. */
   private openSlots() {
     return this.st.slots.filter((s) => s.state !== "filled");
   }
 
   private say(key: string, tone: "plain" | "good" | "warn" = "plain"): void {
     this.session.ui.puzzleStatus(key ? this.session.t(key) : "", tone);
-  }
-
-  /** A crank mark stays until the slot it points at changes. */
-  private tidyMarks(): void {
-    for (const [id, m] of this.marks) {
-      const sl = this.st.slots.find((s) => s.id === id)!;
-      const still = m.why === "jammed" ? sl.state === "broken" : m.why === "missing" ? sl.state === "empty" : sl.partId === m.part;
-      if (!still) this.marks.delete(id);
-    }
   }
 
   private place(partId: string, slotId: string): boolean {
@@ -146,31 +118,27 @@ class MendView implements View {
       this.flash.set(slotId, this.clock);
       this.say("");
       this.layoutTray();
-      this.tidyMarks();
+      if (mendDone(this.st)) {
+        this.doneAt = this.clock;
+        this.session.sound.play("mended");
+        this.say("ui.mend.done", "good");
+      }
       return true;
     }
     this.session.sound.play("wrong");
     if (result === "wrong_shape") this.say("ui.mend.wrong_shape", "warn");
     else if (result === "wrong_way") this.say("ui.mend.wrong_way", "warn");
     else if (result === "jammed") this.say("ui.mend.jammed", "warn");
-    else if (result === "covered") this.say("ui.mend.covered", "warn");
     return false;
   }
 
   private pull(slotId: string): void {
-    const r = pullSlot(this.st, slotId);
-    if (r === "covered") {
-      this.session.sound.play("wrong");
-      this.say("ui.mend.covered", "warn");
-      return;
+    if (clearSlot(this.st, slotId)) {
+      this.outLabels.get(slotId)?.destroy();
+      this.outLabels.delete(slotId);
+      this.session.sound.play("pull");
+      this.say("ui.mend.pulled");
     }
-    if (r === "nothing") return;
-    this.session.sound.play("pull");
-    this.say(r === "scrapped" ? "ui.mend.scrapped" : r === "cleared" ? "ui.mend.pulled" : "ui.mend.lifted", r === "scrapped" ? "warn" : "plain");
-    this.lastPulledFrom = slotId;
-    this.layoutTray();
-    this.lastPulledFrom = null;
-    this.tidyMarks();
   }
 
   private turn(partId: string): void {
@@ -179,57 +147,22 @@ class MendView implements View {
     this.lastTouched = partId;
   }
 
-  /** Turn the crank: the drive runs slot to slot and stops at the first thing wrong. */
-  private test(): void {
-    if (this.busy()) return;
-    const result = runTest(this.st, this.session.prefs.assist);
-    const stop = result.ok ? this.st.slots.length : this.st.slots.findIndex((s) => s.id === result.faults[0]!.slot) + 1;
-    const path: Pt[] = [{ ...this.crank }, ...this.st.slots.slice(0, stop).map((s) => this.slotPos(s.id))];
-    this.run = { t0: this.clock, path, result };
-    this.marks.clear();
-    this.say("");
-    this.session.sound.play("crank");
-  }
-
-  private endRun(): void {
-    const r = this.run!.result;
-    this.run = null;
-    if (r.ok) {
-      this.doneAt = this.clock;
-      this.session.sound.play("mended");
-      this.say("ui.mend.done", "good");
-      logEvent(this.session.state, "mend", `${this.def.id} tests ${this.st.tests} tries ${this.st.tries}`);
-      return;
-    }
-    for (const f of r.faults) {
-      const sl = this.st.slots.find((s) => s.id === f.slot)!;
-      this.marks.set(f.slot, { why: f.why, part: sl.partId ?? null });
-      this.flash.set(`stop:${f.slot}`, this.clock);
-    }
-    this.session.sound.play("catch");
-    this.say(`ui.mend.test.${r.faults[0]!.why}`, "warn");
-  }
-
   // ---- pointer
   down(p: Pt): void {
-    if (this.busy()) return;
+    if (this.doneAt !== null) return;
     this.keys = false;
     this.mode = "pick";
     this.held = null;
-    if (Math.hypot(p.x - this.crank.x, p.y - this.crank.y) < 24) {
-      this.test();
-      return;
+    let best: { kind: "part" | "broken"; id: string; d: number } | null = null;
+    for (const sl of this.st.slots) {
+      if (sl.state !== "broken") continue;
+      const q = this.slotPos(sl.id), d = Math.hypot(p.x - q.x, p.y - q.y);
+      if (d < 27 && (!best || d < best.d)) best = { kind: "broken", id: sl.id, d };
     }
-    let best: { kind: "part" | "slot"; id: string; d: number } | null = null;
-    for (const part of trayParts(this.st)) {
+    for (const part of this.st.parts) {
+      if (part.placed) continue;
       const q = this.pos.get(part.id)!, d = Math.hypot(p.x - q.x, p.y - q.y);
       if (d < 30 && (!best || d < best.d)) best = { kind: "part", id: part.id, d };
-    }
-    // a slot on top wins over the one under it
-    for (const sl of this.st.slots) {
-      if (sl.state === "empty") continue;
-      const q = this.slotPos(sl.id), d = Math.hypot(p.x - q.x, p.y - q.y) + (covered(this.st, sl.id) ? 12 : 0);
-      if (d < 26 && (!best || d < best.d)) best = { kind: "slot", id: sl.id, d };
     }
     if (!best) return;
     const at = best.kind === "part" ? this.pos.get(best.id)! : this.slotPos(best.id);
@@ -254,52 +187,52 @@ class MendView implements View {
     const d = this.drag;
     this.drag = null;
     if (!d) return;
-    if (d.kind === "slot") {
-      // a tap or a drag out of the slot takes the part out
+    if (d.kind === "broken") {
       const q = this.slotPos(d.id);
-      if (!d.moved || Math.hypot(p.x - q.x, p.y - q.y) > 26) this.pull(d.id);
+      if (Math.hypot(p.x - q.x, p.y - q.y) > 30 || !d.moved) this.pull(d.id);
       return;
     }
     if (!d.moved && this.clock - d.t0 < 320) {
       this.turn(d.id); // a tap turns the part
       return;
     }
-    const near = this.nearestOpenSlot(p.x, p.y);
-    if (near) this.place(d.id, near);
+    const snap = this.session.prefs.assist ? 46 : 30;
+    let near: { id: string; d: number } | null = null;
+    for (const sl of this.openSlots()) {
+      const q = this.slotPos(sl.id), dist = Math.hypot(p.x - q.x, p.y - q.y);
+      if (dist < snap && (!near || dist < near.d)) near = { id: sl.id, d: dist };
+    }
+    if (near) this.place(d.id, near.id);
   }
 
   wheel(): void {
     const id = this.drag?.kind === "part" ? this.drag.id : this.lastTouched;
-    if (id && trayParts(this.st).some((p) => p.id === id)) this.turn(id);
+    if (id && !this.st.parts.find((p) => p.id === id)?.placed) this.turn(id);
   }
 
   // ---- buttons
   handle(btn: Btn): void {
-    if (btn === "cancel" && this.mode === "pick" && !this.busy()) {
-      this.finish(false);
-      return;
-    }
-    if (this.busy()) return;
+    if (this.doneAt !== null) return;
     this.keys = true;
     const step = btn === "left" || btn === "up" ? -1 : btn === "right" || btn === "down" ? 1 : 0;
     if (this.mode === "pick") {
       const list = this.pickables();
+      if (!list.length) return;
       this.pickIndex = Math.min(this.pickIndex, list.length - 1);
       const cur = list[this.pickIndex]!;
       if (step) {
         this.pickIndex = (this.pickIndex + step + list.length) % list.length;
         this.session.sound.play("tick");
       } else if (btn === "use") {
-        if (cur.kind === "crank") this.test();
-        else if (cur.kind === "slot") this.pull(cur.id);
+        if (cur.kind === "broken") this.pull(cur.id);
         else {
           this.mode = "hold";
           this.held = cur.id;
-          const shape = this.st.parts.find((p) => p.id === cur.id)!.shape;
-          this.slotIndex = Math.max(0, this.openSlots().findIndex((s) => s.shape === shape && s.state === "empty" && !covered(this.st, s.id)));
+          this.slotIndex = Math.max(0, this.openSlots().findIndex((s) => s.shape === this.st.parts.find((p) => p.id === cur.id)!.shape && s.state === "empty"));
           this.session.sound.play("tick");
         }
       } else if ((btn === "rotate" || btn === "look") && cur.kind === "part") this.turn(cur.id);
+      else if (btn === "cancel") this.finish(false);
       return;
     }
     const slots = this.openSlots();
@@ -327,7 +260,8 @@ class MendView implements View {
   update(dt: number): void {
     this.clock += dt;
     // loose parts glide back to their place in the tray
-    for (const part of trayParts(this.st)) {
+    for (const part of this.st.parts) {
+      if (part.placed) continue;
       const q = this.pos.get(part.id)!;
       if (this.drag?.kind === "part" && this.drag.id === part.id && this.drag.moved) continue;
       let tx = q.hx, ty = q.hy;
@@ -343,81 +277,52 @@ class MendView implements View {
       q.x += (tx - q.x) * k;
       q.y += (ty - q.y) * k;
     }
-    if (this.run) {
-      this.crankAngle += dt * 0.012;
-      if (this.clock - this.run.t0 > (this.run.path.length - 1) * this.HOP + 120) this.endRun();
+    if (this.doneAt !== null && this.clock - this.doneAt > 850) {
+      this.doneAt = null;
+      this.finish(true);
     }
-    if (this.doneAt !== null) {
-      this.crankAngle += dt * 0.012;
-      if (this.clock - this.doneAt > 900) {
-        this.doneAt = null;
-        this.finish(true);
-      }
-    }
-  }
-
-  private drawPart(g: G, shape: MendShape, x: number, y: number, s: number, rot: number, colour: number, hole: number, dots: number): void {
-    g.fillStyle(N.ink, 1);
-    drawShape(g, shape, x, y + 1.5, s * 1.07, rot, true, N.ink);
-    g.fillStyle(colour, 1);
-    drawShape(g, shape, x, y, s, rot, true, hole);
-    if (dots) this.drawDots(g, x, y + s + 6, dots, N.ink);
-  }
-
-  /** The easier setting stamps each part and slot with its size, one to three dots. */
-  private drawDots(g: G, x: number, y: number, n: number, colour: number): void {
-    g.fillStyle(colour, 0.9);
-    for (let i = 0; i < n; i++) g.fillCircle(x + (i - (n - 1) / 2) * 4, y, 1.3);
   }
 
   draw(g: G, time: number): void {
-    const b = this.board, S = this.S, assist = this.session.prefs.assist;
+    const b = this.board, S = this.S;
     backdrop(g, b.x - 20, b.y - 16, b.w + 40, 258);
     // the workings: a plate with rivets
     g.fillStyle(0x1f1a17, 1);
     g.fillRoundedRect(b.x, b.y, b.w, b.h, 6);
     g.fillStyle(0x3a322b, 1);
     for (const [rx, ry] of [[8, 8], [b.w - 8, 8], [8, b.h - 8], [b.w - 8, b.h - 8]] as [number, number][]) g.fillCircle(b.x + rx, b.y + ry, 2.5);
-    // the drive: from the crank through every slot in order
-    const line = [this.crank, ...this.st.slots.map((s) => this.slotPos(s.id))];
     g.lineStyle(1, 0x3a322b, 1);
-    for (let i = 1; i < line.length; i++) g.lineBetween(line[i - 1]!.x, line[i - 1]!.y, line[i]!.x, line[i]!.y);
+    for (let i = 1; i < this.st.slots.length; i++) {
+      const a = this.slotPos(this.st.slots[i - 1]!.id), c = this.slotPos(this.st.slots[i]!.id);
+      g.lineBetween(a.x, a.y, c.x, c.y);
+    }
     // tray
     g.fillStyle(0x231e1a, 1);
     g.fillRoundedRect(b.x, this.trayY - 34, b.w, 68, 6);
 
     const dragSlot = this.drag?.kind === "part" && this.drag.moved ? this.nearestOpenSlot(this.drag.x, this.drag.y) : null;
-    // lower slots first, so the ones on top are drawn over them
-    const order = [...this.st.slots].sort((a, c) => Number(!a.under) - Number(!c.under));
-    for (const sl of order) {
-      const p = this.slotPos(sl.id), s = this.size(sl.size);
+    for (const sl of this.st.slots) {
+      const p = this.slotPos(sl.id);
       const flash = this.flash.get(sl.id);
       const glow = flash !== undefined ? Math.max(0, 1 - (this.clock - flash) / 500) : 0;
-      const stop = this.flash.get(`stop:${sl.id}`);
-      const shake = stop !== undefined && this.clock - stop < 450 ? Math.sin((this.clock - stop) / 22) * 2 * (1 - (this.clock - stop) / 450) : 0;
-      const x = p.x + shake, y = p.y;
-      const dots = assist ? sl.size : 0;
-      const under = covered(this.st, sl.id); // a part underneath another is drawn in shadow
       if (sl.state === "filled") {
-        const part = this.st.parts.find((q) => q.id === sl.partId)!;
-        const done = this.doneAt !== null ? 0.5 + Math.sin((this.clock - this.doneAt) / 90) * 0.5 : 0;
-        // a worn part looks like any other. Only the crank or taking it out tells.
-        this.drawPart(g, sl.shape, x, y, this.size(part.size), sl.rot, mix(mix(mix(0xd9c27a, 0xfff3c8, glow), 0xfff3c8, done), 0x1f1a17, under ? 0.45 : 0), 0x1f1a17, dots);
+        g.fillStyle(N.ink, 1);
+        drawShape(g, sl.shape, p.x, p.y + 1.5, S * 1.07, sl.rot, true, N.ink);
+        g.fillStyle(mix(0xd9c27a, 0xfff3c8, glow), 1);
+        drawShape(g, sl.shape, p.x, p.y, S, sl.rot, true, 0x1f1a17);
       } else {
-        // the empty socket shows the size of part it wants
         g.fillStyle(0x120f0d, 1);
-        drawShape(g, sl.shape, x, y, s * 1.04, sl.rot, true, 0x1f1a17);
+        drawShape(g, sl.shape, p.x, p.y, S * 1.04, sl.rot, true, 0x1f1a17);
         const hot = dragSlot === sl.id || (this.keys && this.mode === "hold" && this.openSlots()[this.slotIndex]?.id === sl.id);
         g.lineStyle(hot ? 2.2 : 1.3, hot ? N.amber : N.bone, hot ? 1 : 0.45);
-        drawShape(g, sl.shape, x, y, s * 1.04, sl.rot, false, 0);
-        if (dots) this.drawDots(g, x, y + s + 6, dots, N.bone);
+        drawShape(g, sl.shape, p.x, p.y, S * 1.04, sl.rot, false, 0);
         if (sl.state === "broken") {
-          const dragging = this.drag?.kind === "slot" && this.drag.id === sl.id && this.drag.moved;
-          const bx = dragging ? this.drag!.x : x + Math.sin(time / 60) * 0.4, by = dragging ? this.drag!.y : y;
+          const dragging = this.drag?.kind === "broken" && this.drag.id === sl.id && this.drag.moved;
+          const bx = dragging ? this.drag!.x : p.x + Math.sin(time / 60) * 0.4, by = dragging ? this.drag!.y : p.y;
           g.fillStyle(N.ink, 1);
-          drawShape(g, sl.shape, bx, by + 1.5, s * 1.02, sl.rot, true, N.ink);
-          g.fillStyle(under ? mix(N.warn, 0x1f1a17, 0.45) : N.warn, 1);
-          drawShape(g, sl.shape, bx, by, s * 0.95, sl.rot, true, 0x1f1a17);
+          drawShape(g, sl.shape, bx, by + 1.5, S * 1.02, sl.rot, true, N.ink);
+          g.fillStyle(N.warn, 1);
+          drawShape(g, sl.shape, bx, by, S * 0.95, sl.rot, true, 0x1f1a17);
           g.lineStyle(1.6, N.ink, 1);
           g.beginPath();
           g.moveTo(bx - 12, by - 9);
@@ -427,61 +332,33 @@ class MendView implements View {
           g.strokePath();
         }
       }
-      // where the crank stopped
-      if (this.marks.has(sl.id)) {
-        g.lineStyle(2, N.warn, 0.7 + Math.sin(time / 180) * 0.3);
-        g.strokeCircle(x, y, s + 8);
-      }
-    }
-    // the crank
-    const c = this.crank;
-    g.fillStyle(N.ink, 1);
-    g.fillCircle(c.x, c.y + 1.5, 15);
-    g.fillStyle(0x6b5a48, 1);
-    g.fillCircle(c.x, c.y, 14);
-    g.fillStyle(0x3a322b, 1);
-    g.fillCircle(c.x, c.y, 4);
-    const hx = c.x + Math.cos(this.crankAngle) * 10, hy = c.y + Math.sin(this.crankAngle) * 10;
-    g.lineStyle(3, 0xd9c27a, 1);
-    g.lineBetween(c.x, c.y, hx, hy);
-    g.fillStyle(0xd9c27a, 1);
-    g.fillCircle(hx, hy, 3.5);
-    // the drive running through the slots
-    if (this.run) {
-      const u = (this.clock - this.run.t0) / this.HOP, i = Math.min(Math.floor(u), this.run.path.length - 2), f = Math.min(1, u - i);
-      const a = this.run.path[i]!, z = this.run.path[i + 1] ?? a;
-      g.lineStyle(2, N.amber, 0.9);
-      for (let k = 1; k <= i; k++) g.lineBetween(this.run.path[k - 1]!.x, this.run.path[k - 1]!.y, this.run.path[k]!.x, this.run.path[k]!.y);
-      const px = a.x + (z.x - a.x) * f, py = a.y + (z.y - a.y) * f;
-      g.lineBetween(a.x, a.y, px, py);
-      g.fillStyle(0xfff3c8, 1);
-      g.fillCircle(px, py, 3);
     }
     // loose parts, the dragged or held one last so it sits on top
-    const loose = trayParts(this.st);
+    const loose = this.st.parts.filter((p) => !p.placed);
     const topId = this.drag?.kind === "part" ? this.drag.id : this.held;
-    loose.sort((a, z) => Number(a.id === topId) - Number(z.id === topId));
+    loose.sort((a, c) => Number(a.id === topId) - Number(c.id === topId));
     for (const part of loose) {
       const q = this.pos.get(part.id)!;
       const lifted = part.id === topId;
-      // lifted, a part is drawn at the size it will be in its slot, so a spare that is too small or too big shows
-      const s = this.size(part.size) * (lifted ? 1 : 0.9);
+      const s = lifted ? S * 1.1 : S * 0.86;
       g.fillStyle(0x000000, 0.3);
       drawShape(g, part.shape, q.x + 2, q.y + (lifted ? 6 : 3), s, part.rot, true, 0x000000);
-      this.drawPart(g, part.shape, q.x, q.y, s, part.rot, 0xcfc7b6, 0x2b2521, assist ? part.size : 0);
+      g.fillStyle(N.ink, 1);
+      drawShape(g, part.shape, q.x, q.y, s * 1.09, part.rot, true, N.ink);
+      g.fillStyle(0xcfc7b6, 1);
+      drawShape(g, part.shape, q.x, q.y, s, part.rot, true, 0x2b2521);
     }
     // the button cursor
-    if (this.keys && this.mode === "pick" && !this.busy()) {
-      const list = this.pickables();
-      const cur = list[Math.min(this.pickIndex, list.length - 1)];
+    if (this.keys && this.mode === "pick" && this.doneAt === null) {
+      const cur = this.pickables()[Math.min(this.pickIndex, this.pickables().length - 1)];
       if (cur) {
-        const q = cur.kind === "part" ? this.pos.get(cur.id)! : cur.kind === "crank" ? this.crank : this.slotPos(cur.id);
+        const q = cur.kind === "part" ? this.pos.get(cur.id)! : this.slotPos(cur.id);
         g.lineStyle(2, N.amber, 0.6 + Math.sin(time / 160) * 0.35);
-        g.strokeCircle(q.x, q.y, cur.kind === "crank" ? 22 : 30);
+        g.strokeCircle(q.x, q.y, 30);
       }
     }
     if (this.doneAt !== null) {
-      const u = (this.clock - this.doneAt) / 900;
+      const u = (this.clock - this.doneAt) / 850;
       g.lineStyle(3, N.amber, 1 - u);
       g.strokeRoundedRect(b.x - 4 - u * 10, b.y - 4 - u * 10, b.w + 8 + u * 20, b.h + 8 + u * 20, 8);
     }
@@ -498,7 +375,7 @@ class MendView implements View {
   }
 
   close(): void {
-    this.label.destroy();
+    for (const l of this.outLabels.values()) l.destroy();
   }
 }
 

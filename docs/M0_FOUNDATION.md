@@ -56,35 +56,30 @@
 
 The bench is a new mechanic. Whether it feels good is the only thing Claude cannot test. The check is in `docs/PLAYTESTS.md` under **Feel check 1**.
 
-## 5. Part two, step one: Mend gets depth (0.5.0)
+## 5. Part two: Mend moves its challenge into the world (0.6.0)
 
-Leanne found Mend far too simple (D51). Every fault showed, the tray held exactly the parts needed and turning was the only thinking. Now:
+**What happened:** 0.5.0 made the Mend screen a puzzle (a crank, hidden wear, layers, wrong sized spares). Leanne tried it: still too easy, the crank was not clear and it was not fun. It also read as physics, which the design document rules out. It is withdrawn (D54).
 
-| | New idea | What the player does | What a mistake costs |
-|---|---|---|---|
-| ⚙️ | **The crank** | Turns it to test. The drive runs slot to slot and stops at the first fault, with a mark and a reason. | Nothing. Turn it as often as you like. |
-| 🕳️ | **Hidden wear** | A worn part looks like any other. The crank grinds on it, or taking it out shows it. | Nothing. Worn parts go on the scrap pile. |
-| 🧱 | **Parts under parts** | A part drawn in shadow sits under another. Lift the top one off, fix the one below, put the top one back. | Nothing. A sound part comes out the way it went in. |
-| 📏 | **Spares that look right** | Same shape, a size too small or too big. The empty slot shows the size it wants, so a careful eye spots them. Otherwise they seat, then slip on the crank. | Nothing. It goes back to the tray. |
+**Her pick:** investigate first, and quick fix, hard find. Not a logic puzzle on the screen.
 
-| | Mend | What is in it | Turns of the crank, careless but patient |
-|---|---|---|---|
-| 🏮 | Lantern (the first) | The pane sits under the shutter. A wick stub that is too short. | 1 |
-| 💧 | Yard pump | A worn spring under the handle. A spring that is too stiff. | 2 |
-| 🔥 | Oven door | A cracked hinge, a worn latch under the handle, a pin that is too short | 2 |
-| 🔧 | Sluice lever | A cracked cog, a pin under the arm, a spare cog that is too small | 1 |
-| 🔍 | Lens stand (the last) | A worn spring, the lens under its clip, two wrong spares | 5 |
+| | Step | What the player does |
+|---|---|---|
+| 🔎 | Look | The oven: the latch and handle are only loose, but the hinge pin is gone, and nothing you carry fits |
+| 🗣️ | Ask | Hesper: Odile Brask built it and made every pin herself. She kept spares in a tin, up high, at the mill. |
+| 🧭 | Find | Inside the mill, Odile's tin is now on the beam. It was always there. You never looked up. |
+| 🖐️ | Fix | The Mend screen, short and clear. The cracked hinge is labelled "drag it out". |
 
-**Proof nobody is stuck:** the content checker plays every Mend as a player who never compares sizes and trusts only the crank, with and without the easier setting, and refuses any it cannot finish. The browser tests play the real screens the same way by mouse, keys, finger and the easier setting.
+**Only the oven is rebuilt so far.** The other four repairs wait for Leanne's feel check (D55).
 
-**Try it:** https://unbound-arts-play.netlify.app/?try=mend starts you at the oven.
+**Try it:** https://unbound-arts-play.netlify.app/?try=mend starts you in the yard with flour in your bag and the oven broken.
 
 ## Next steps
 
 - [ ] Leanne tries the bench (about 3 minutes) and answers three questions.
-- [x] Mend gets depth (0.5.0).
-- [ ] Leanne tries the oven Mend (about 2 minutes) and answers Feel check 2.
-- [ ] The same depth for Tune, Grind, Call and Brew, then more remedies, then M1.
+- [x] Mend gets depth (0.5.0). Withdrawn after Feel check 2.
+- [x] The oven rebuilt as investigate and find (0.6.0).
+- [ ] Leanne tries it (about 3 minutes) and answers Feel check 3.
+- [ ] Then the other four repairs, then Tune, Grind, Call and Brew, then M1.
 
 ## Things to double check
 

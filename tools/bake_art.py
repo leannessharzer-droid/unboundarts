@@ -667,6 +667,33 @@ def bake_m0(th):
         "..kkkkkkkkkkkk..",
     ], key), (8, 14))
 
+    # Odile's tin of spare pins, up on a beam in the mill, and the same tin opened and empty
+    key = {"k": INK, "t": (122, 128, 124, 255), "h": (168, 174, 166, 255), "d": (84, 88, 86, 255), "o": (176, 118, 64, 255), "b": (102, 74, 52, 255), "r": (150, 64, 52, 255)}
+    th.add("tin", pixels([
+        "...kkkkkkkk...",
+        "..khhhhhhhhk..",
+        "..kkkkkkkkkk..",
+        "..kthtttottk..",
+        "..ktttotttdk..",
+        "..ktttttttdk..",
+        "..kkkkkkkkkk..",
+        "kkkkkkkkkkkkkk",
+        "kbbbbbbbbbbbbk",
+        "kkkkkkkkkkkkkk",
+    ], key), (7, 10))
+    th.add("tin@taken", pixels([
+        ".kkkk.........",
+        "khhhhk........",
+        ".kkkkkkkkkkk..",
+        "..kddddddddk..",
+        "..ktttttrrdk..",
+        "..ktttttttdk..",
+        "..kkkkkkkkkk..",
+        "kkkkkkkkkkkkkk",
+        "kbbbbbbbbbbbbk",
+        "kkkkkkkkkkkkkk",
+    ], key), (7, 10))
+
     # the Waylodge door standing open, on the picture of the Waylodge
     lodge = load("lodge")
     door = Image.new("RGBA", lodge.size, (0, 0, 0, 0))

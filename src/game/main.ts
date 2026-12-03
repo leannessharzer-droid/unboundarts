@@ -62,11 +62,12 @@ new Phaser.Game({
  * It plays the real game from a set point and never saves, so it cannot spoil a real game on the same device.
  */
 const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; flags: string[]; items: Record<string, number>; caps: string[] }> = {
-  // the yard oven: a cracked hinge, a worn latch under the handle and a spare pin that is too short
+  // the yard oven: its hinge pin is gone. Hesper knows who made it, and the maker's spares are in the mill.
   mend: {
     zone: "alderreach.mill_road", spawn: "start", at: [14, 21.4], caps: ["cap.mend"],
-    flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended"],
-    items: { "item.lantern": 1 },
+    flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill",
+      "seen.mill_inside", "mill.grain.taken", "mill.flour.made", "chat.hesper.mill", "chat.hesper.mill.b", "chat.hesper.wheel"],
+    items: { "item.lantern": 1, "item.flour": 1 },
   },
   bench: {
     zone: "alderreach.waylodge", spawn: "door", caps: ["cap.mend", "cap.tune", "cap.fetch"],
