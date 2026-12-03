@@ -9,7 +9,7 @@ import {
 } from "../core/resolver";
 import { deserialize, SaveError, serialize } from "../core/save";
 import type { Effect } from "../core/schema";
-import { allHold, applyEffects, dueRemark, hasPerk, logEvent, newGame, type GameEvent, type GameState } from "../core/state";
+import { allHold, applyEffects, arrive, dueRemark, hasPerk, logEvent, newGame, type GameEvent, type GameState } from "../core/state";
 import type { ArtEntry, BagEntry, TrackerData, UI, UiModel } from "../ui/ui";
 import type { Sound } from "./audio";
 import type { Input } from "./input";
@@ -288,7 +288,10 @@ export class Session implements UiModel {
       this.world.sensePulse(colour);
       this.refreshHud();
     }
-    for (const e of events) if (e.type === "goto") await this.world.changeZone(e.zone, e.spawn);
+    for (const e of events) if (e.type === "goto") {
+      await this.world.changeZone(e.zone, e.spawn);
+      await this.arrived();
+    }
     for (const e of events) {
       if (e.type !== "end") continue;
       this.saveNow();
@@ -360,8 +363,15 @@ export class Session implements UiModel {
       logEvent(this.state, "fight", "down");
       await this.world.changeZone("alderreach.waylodge", "door", 2);
       await this.ui.say(this.t("beast.down"));
+      await this.arrived();
       this.refreshHud();
     });
+  }
+
+  /** Whatever grew here while the player was away shows now. */
+  private async arrived(): Promise<void> {
+    const events = arrive(this.state, this.pack);
+    if (events.length) await this.present(events);
   }
 
   /** The player walked into a way out. The world fades, the place changes and the save is brought up to date. */
@@ -370,6 +380,7 @@ export class Session implements UiModel {
     try {
       this.sound.play("door");
       await this.world.changeZone(zone, spawn, face);
+      await this.arrived();
       this.refreshHud();
       this.scheduleSave();
       await this.speakUp();

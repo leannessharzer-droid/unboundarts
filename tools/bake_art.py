@@ -754,6 +754,97 @@ def bake_m1(th):
     th.add("hedgestump@both", glow(thorns(stump)))
 
 
+def bake_m15(th):
+    """M1.5, the Seedvault and the common field: the vault props, the burrow and the plot as it is sown, grows and is reaped."""
+    for name in ("seedcabinet", "stall"):
+        th.add(name, load(name))
+    press = load("seedpress")
+    th.add("seedpress", press)
+    mended = press.copy()
+    px = mended.load()
+    for y in range(mended.height):
+        for x in range(mended.width):
+            r, g, b, a = px[x, y]
+            if a and r > 150 and g > 100:  # the pale wood and brass catch the light once it turns again
+                px[x, y] = (min(255, r + 18), min(255, g + 14), b, a)
+    th.add("seedpress@mended", mended)
+
+    # the burrow: a dark mouth in the earth with rungs going down, drawn here so it sits flat on any ground
+    w, h = 44, 28
+    bur = Image.new("RGBA", (w, h))
+    bp = bur.load()
+    cx, cy = w / 2, h / 2
+    for y in range(h):
+        for x in range(w):
+            d = ((x + 0.5 - cx) / (w / 2)) ** 2 + ((y + 0.5 - cy) / (h / 2)) ** 2
+            if d <= 1:
+                bp[x, y] = (92, 66, 44, 255) if d > 0.62 else (24, 18, 16, 255)
+                if 0.62 < d <= 0.72:
+                    bp[x, y] = (62, 44, 30, 255)
+    for ry in (9, 14, 19):  # wooden rungs
+        for x in range(int(cx) - 5, int(cx) + 6):
+            bp[x, ry] = (150, 112, 70, 255)
+            bp[x, ry + 1] = (98, 70, 44, 255)
+    for x in (int(cx) - 6, int(cx) + 6):
+        for y in range(7, 23):
+            if bp[x, y][3]:
+                bp[x, y] = (120, 88, 56, 255)
+    th.add("burrow", bur)
+
+    plot = load("plot")
+    th.add("plot", plot)
+    # the bed of soil inside the fence: dark brown pixels
+    pp = plot.load()
+    soil = [(x, y) for y in range(plot.height) for x in range(plot.width) if pp[x, y][3] and pp[x, y][0] < 110 and pp[x, y][0] > pp[x, y][2] and pp[x, y][1] < 90]
+    rnd = random.Random("field")
+
+    def sown():
+        im = plot.copy()
+        q = im.load()
+        for (x, y) in soil:
+            if (x * 3 + y * 5) % 11 == 0:
+                q[x, y] = (214, 176, 72, 255)
+        return im
+
+    def grown(height, ripe):
+        im = plot.copy()
+        q = im.load()
+        stems = [(x, y) for (x, y) in soil if (x + y * 2) % 3 == 0 and rnd.random() < 0.7]
+        stems.sort(key=lambda p: p[1])
+        for (x, y) in stems:
+            for k in range(height):
+                yy = y - k
+                if yy < 0:
+                    break
+                top = k >= height - 2
+                q[x, yy] = (236, 196, 86, 255) if (top and ripe) else (196, 160, 70, 255) if ripe else (120, 168, 72, 255)
+        return im
+
+    th.add("plot@sown", sown())
+    th.add("plot@grown", grown(7, True))
+    th.add("plot@reaped", grown(2, True))
+
+    chime = load("chime") if os.path.exists(os.path.join(SRC, "chime.png")) else None
+    if chime is not None:
+        th.add("chime@tuned", outline(chime, (150, 230, 170, 255)))
+
+
+def outline(im, colour):
+    """A one pixel ring of colour round everything opaque: a thing that rings true glows at its edge."""
+    out = Image.new("RGBA", (im.width + 2, im.height + 2))
+    out.paste(im, (1, 1))
+    src = out.load()
+    ring = out.copy()
+    rp = ring.load()
+    for y in range(out.height):
+        for x in range(out.width):
+            if src[x, y][3]:
+                continue
+            if any(0 <= x + dx < out.width and 0 <= y + dy < out.height and src[x + dx, y + dy][3] for dx, dy in ((1, 0), (-1, 0), (0, 1), (0, -1))):
+                rp[x, y] = colour
+    return ring
+
+
 def main():
     os.makedirs(OUT, exist_ok=True)
     sets = bake_ground()
@@ -766,6 +857,7 @@ def main():
     bake_variants(th)
     bake_m0(th)
     bake_m1(th)
+    bake_m15(th)
     table, size = th.pack()
     json.dump({"tile": T, "sources": sources_hash(), "ground": sets, "frames": table, "anims": th.anims}, open(os.path.join(OUT, "world.json"), "w"), separators=(",", ":"))
     print(f"ground sets: {', '.join(sets)}")

@@ -1,7 +1,7 @@
 // Loads a content pack, checks it against the schemas and builds lookup tables.
 import { ContentPack } from "./schema";
 import type {
-  RemarkDef,
+  RemarkDef, GrowthDef,
   ArtDef, CapDef, CompanionDef, DialogueDef, DiscoveryDef, ItemDef, LeadDef, LocationDef, NameDef, ObjectDef, PuzzleDef, RuleDef, SenseDef, UnlockDef, ZoneDef,
 } from "./schema";
 
@@ -23,6 +23,7 @@ export interface Pack {
   discoveries: DiscoveryDef[];
   leads: LeadDef[];
   remarks: RemarkDef[];
+  growths: GrowthDef[];
   companions: CompanionDef[];
   names: NameDef[];
   strings: Record<string, string>;
@@ -55,6 +56,7 @@ export function loadPack(input: unknown): Pack {
   index(raw.discoveries, "discovery");
   index(raw.leads, "lead");
   index(raw.remarks, "remark");
+  index(raw.growths, "growth");
   index(raw.senses, "sense");
   index(raw.companions, "companion");
   index(raw.names, "name");
@@ -76,6 +78,7 @@ export function loadPack(input: unknown): Pack {
     discoveries: raw.discoveries,
     leads: raw.leads,
     remarks: raw.remarks,
+    growths: raw.growths,
     companions: raw.companions,
     names: raw.names,
     strings: raw.strings,

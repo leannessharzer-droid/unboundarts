@@ -429,6 +429,71 @@
      ]
     },
     {
+     "id": "hesper.market",
+     "when": [
+      {
+       "has": "item.sunbread"
+      },
+      {
+       "notFlag": "market.open"
+      }
+     ],
+     "lines": [
+      "hesper.market.1",
+      "hesper.market.2",
+      "hesper.market.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "market.open"
+      }
+     ]
+    },
+    {
+     "id": "hesper.seed",
+     "when": [
+      {
+       "has": "item.seed.sunbarley"
+      },
+      {
+       "notFlag": "chat.hesper.seed"
+      }
+     ],
+     "lines": [
+      "hesper.seed.1",
+      "hesper.seed.2",
+      "hesper.seed.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.hesper.seed"
+      }
+     ]
+    },
+    {
+     "id": "hesper.sown",
+     "when": [
+      {
+       "flag": "field.sown"
+      },
+      {
+       "notFlag": "hedge.glow"
+      },
+      {
+       "notFlag": "chat.hesper.sown"
+      }
+     ],
+     "lines": [
+      "hesper.sown.1",
+      "hesper.sown.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.hesper.sown"
+      }
+     ]
+    },
+    {
      "id": "hesper.done",
      "when": [
       {
@@ -2128,6 +2193,205 @@
      ]
     }
    ]
+  },
+  {
+   "id": "dlg.corin",
+   "speakerKey": "name.corin",
+   "nodes": [
+    {
+     "id": "corin.grind",
+     "when": [
+      {
+       "has": "item.sheaf"
+      }
+     ],
+     "lines": [
+      "corin.grind.1",
+      "corin.grind.2"
+     ],
+     "effects": [
+      {
+       "take": "item.sheaf"
+      },
+      {
+       "give": "item.sunbread"
+      },
+      {
+       "setFlag": "mill.corin"
+      }
+     ]
+    },
+    {
+     "id": "corin.meet",
+     "when": [
+      {
+       "notFlag": "chat.corin.meet"
+      }
+     ],
+     "lines": [
+      "corin.meet.1",
+      "corin.meet.2",
+      "corin.meet.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.corin.meet"
+      }
+     ]
+    },
+    {
+     "id": "corin.after",
+     "when": [
+      {
+       "flag": "mill.corin"
+      }
+     ],
+     "lines": [
+      "corin.after.1"
+     ]
+    },
+    {
+     "id": "corin.idle",
+     "lines": [
+      "corin.idle.1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dlg.pell",
+   "speakerKey": "name.pell",
+   "nodes": [
+    {
+     "id": "pell.meet",
+     "when": [
+      {
+       "notFlag": "chat.pell.meet"
+      }
+     ],
+     "lines": [
+      "pell.meet.1",
+      "pell.meet.2",
+      "pell.meet.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.pell.meet"
+      }
+     ]
+    },
+    {
+     "id": "pell.greywort",
+     "when": [
+      {
+       "lacks": "item.greywort"
+      },
+      {
+       "lacks": "item.salve"
+      }
+     ],
+     "lines": [
+      "pell.greywort"
+     ],
+     "effects": [
+      {
+       "give": "item.greywort"
+      }
+     ]
+    },
+    {
+     "id": "pell.idle",
+     "lines": [
+      "pell.idle.1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dlg.ivy",
+   "speakerKey": "name.ivy",
+   "nodes": [
+    {
+     "id": "ivy.calm",
+     "when": [
+      {
+       "flag": "beast.calm"
+      },
+      {
+       "notFlag": "chat.ivy.beast"
+      }
+     ],
+     "lines": [
+      "ivy.calm.1",
+      "ivy.calm.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.ivy.beast"
+      }
+     ]
+    },
+    {
+     "id": "ivy.fled",
+     "when": [
+      {
+       "flag": "beast.fled"
+      },
+      {
+       "notFlag": "chat.ivy.beast"
+      }
+     ],
+     "lines": [
+      "ivy.fled.1"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.ivy.beast"
+      }
+     ]
+    },
+    {
+     "id": "ivy.meet",
+     "when": [
+      {
+       "notFlag": "chat.ivy.meet"
+      }
+     ],
+     "lines": [
+      "ivy.meet.1",
+      "ivy.meet.2",
+      "ivy.meet.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.ivy.meet"
+      }
+     ]
+    },
+    {
+     "id": "ivy.moths",
+     "when": [
+      {
+       "notFlag": "chat.ivy.moths"
+      }
+     ],
+     "lines": [
+      "ivy.moths.1",
+      "ivy.moths.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.ivy.moths"
+      }
+     ]
+    },
+    {
+     "id": "ivy.idle",
+     "lines": [
+      "ivy.idle.1"
+     ]
+    }
+   ]
   }
  ],
  "puzzles": [
@@ -2443,6 +2707,65 @@
      "target": 494,
      "start": 300,
      "labelKey": "pz.tune.waking.band2"
+    }
+   ],
+   "toleranceCents": 25,
+   "holdMs": 900
+  },
+  {
+   "id": "pz.mend.winch",
+   "type": "mend",
+   "titleKey": "pz.mend.winch.title",
+   "slots": [
+    {
+     "id": "s.cog",
+     "shape": "cog",
+     "x": 0.3,
+     "y": 0.5,
+     "rot": 0,
+     "broken": true
+    },
+    {
+     "id": "s.arm",
+     "shape": "arm",
+     "x": 0.62,
+     "y": 0.45,
+     "rot": 1
+    },
+    {
+     "id": "s.pin",
+     "shape": "pin",
+     "x": 0.8,
+     "y": 0.6,
+     "rot": 0
+    }
+   ],
+   "parts": [
+    {
+     "id": "p.arm",
+     "shape": "arm"
+    },
+    {
+     "id": "p.cog",
+     "shape": "cog"
+    },
+    {
+     "id": "p.pin",
+     "shape": "pin"
+    }
+   ]
+  },
+  {
+   "id": "pz.tune.vaultbell",
+   "type": "tune",
+   "titleKey": "pz.tune.vaultbell.title",
+   "low": 196,
+   "high": 784,
+   "bands": [
+    {
+     "target": 392,
+     "start": 600,
+     "labelKey": "pz.tune.vaultbell.band"
     }
    ],
    "toleranceCents": 25,
@@ -2859,6 +3182,66 @@
      "flag": "beast.fled"
     }
    ]
+  },
+  {
+   "id": "disc.seedvault",
+   "size": "medium",
+   "nameKey": "disc.seedvault",
+   "when": [
+    {
+     "flag": "seen.seedvault"
+    }
+   ]
+  },
+  {
+   "id": "disc.vaultbell",
+   "size": "small",
+   "nameKey": "disc.vaultbell",
+   "when": [
+    {
+     "flag": "vault.bell.tuned"
+    }
+   ]
+  },
+  {
+   "id": "disc.sunbarley",
+   "size": "small",
+   "nameKey": "disc.sunbarley",
+   "when": [
+    {
+     "flag": "vault.seed.taken"
+    }
+   ]
+  },
+  {
+   "id": "disc.field",
+   "size": "medium",
+   "nameKey": "disc.field",
+   "when": [
+    {
+     "flag": "field.grown"
+    }
+   ]
+  },
+  {
+   "id": "disc.corin",
+   "size": "small",
+   "nameKey": "disc.corin",
+   "when": [
+    {
+     "flag": "mill.corin"
+    }
+   ]
+  },
+  {
+   "id": "disc.market",
+   "size": "major",
+   "nameKey": "disc.market",
+   "when": [
+    {
+     "flag": "market.open"
+    }
+   ]
   }
  ],
  "leads": [
@@ -3127,6 +3510,48 @@
     "hint.hollow.2",
     "hint.hollow.3"
    ]
+  },
+  {
+   "id": "lead.vault",
+   "doneWhen": [
+    {
+     "flag": "vault.seed.taken"
+    }
+   ],
+   "leadKey": "lead.vault",
+   "hints": [
+    "hint.vault.1",
+    "hint.vault.2",
+    "hint.vault.3"
+   ]
+  },
+  {
+   "id": "lead.field",
+   "doneWhen": [
+    {
+     "flag": "field.grown"
+    }
+   ],
+   "leadKey": "lead.field",
+   "hints": [
+    "hint.field.1",
+    "hint.field.2",
+    "hint.field.3"
+   ]
+  },
+  {
+   "id": "lead.market",
+   "doneWhen": [
+    {
+     "flag": "market.open"
+    }
+   ],
+   "leadKey": "lead.market",
+   "hints": [
+    "hint.market.1",
+    "hint.market.2",
+    "hint.market.3"
+   ]
   }
  ],
  "remarks": [
@@ -3219,6 +3644,60 @@
     }
    ],
    "key": "remark.hollow"
+  },
+  {
+   "id": "remark.vault",
+   "speakerKey": "name.lantern",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    },
+    {
+     "inZone": "alderreach.seedvault"
+    }
+   ],
+   "key": "remark.vault"
+  },
+  {
+   "id": "remark.market",
+   "speakerKey": "name.lantern",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    },
+    {
+     "flag": "market.open"
+    },
+    {
+     "inZone": "alderreach.mill_road"
+    }
+   ],
+   "key": "remark.market"
+  }
+ ],
+ "growths": [
+  {
+   "id": "grow.field",
+   "zone": "alderreach.mill_road",
+   "when": [
+    {
+     "flag": "field.sown"
+    },
+    {
+     "flag": "hedge.glow"
+    },
+    {
+     "notFlag": "field.grown"
+    }
+   ],
+   "effects": [
+    {
+     "setFlag": "field.grown"
+    },
+    {
+     "say": "grow.field"
+    }
+   ]
   }
  ]
 }

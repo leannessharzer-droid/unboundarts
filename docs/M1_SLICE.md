@@ -16,8 +16,8 @@
 | 2️⃣ | Botany and the forest | The third linked Art. Graft out in the world. A forest with a teacher. | ✅ 0.8.0 |
 | 3️⃣ | The lantern wakes | The lantern becomes a companion with opinions, remarks and a perk choice | ✅ 0.9.0 |
 | 4️⃣ | Creatures and one fight | Creature study, a real time fight where each Art adds a move, and a way through without fighting | ✅ 0.10.0 |
-| 5️⃣ | Underground, two solutions, restoration | An underground site, one obstacle with two working answers, a village project with a lasting change, more people | Next |
-| 6️⃣ | The ten acceptance tests | Checked one by one, then Leanne's feel check | |
+| 5️⃣ | Underground, two solutions, restoration | An underground site, one obstacle with two working answers, a village project with a lasting change, more people | ✅ 0.11.0 |
+| 6️⃣ | The ten acceptance tests | Checked one by one, then Leanne's feel check | Next |
 
 ## 1. The discovery graph (0.7.0)
 
@@ -93,3 +93,27 @@ The design document's lantern chain, step 5: woken through knowledge and a ritua
 **Art made:** the Thornback (1 generation, four sides). **10 generations in M1 so far.**
 
 **Try it:** https://unbound-arts-play.netlify.app/?try=hollow (a thorn hedge already grown, a salve in the Bag).
+
+## 5. The Seedvault and the common field (0.11.0)
+
+| | What | How it plays |
+|---|---|---|
+| 🕳️ | **The burrow** | Once the Thornback is calm or gone, the burrow under the Hollow rock is open. Rungs go down. Somebody built this. |
+| 🏛️ | **The Seedvault** | An underground keep of the Common Arts. Three of your Arts each open one part of it. |
+| ⚙️ | **Artifice** | Mend the seed press and its chain hauls a panel back. A seed cabinet is behind it. |
+| 🔔 | **Resonance** | Tune the vault bell and the worn plaque can be heard: "Sow where the light stays." |
+| 👁️ | **Reveal** | One drawer in the cabinet glints violet. Inside is sunbarley seed. |
+| 🌾 | **Botany, the restoration** | Sow it in the bare plot in Hesper's yard. The frost off the wood kills it. Graft a glowcap onto the old hedge beside it and the lamp hedge keeps the frost off. Go away and come back: a gold field. You learn Sowing. |
+| 🌱 | **Things that grow while you are away** | A new engine rule (D61): a change can wait until the player next arrives in a place. Hundreds of plants, repairs and rumours can use it. |
+| 🧑‍🌾 | **Corin** | The old miller comes back when the barley stands. Bring him a sheaf and he grinds it and bakes the first sunbread. |
+| 🏪 | **The market** | Give Hesper the sunbread and by morning there is a stall in her yard. Pell the trader sells and gives greywort. The yard stays changed for good. |
+| 🦋 | **Ivy** | The moth catcher arrives in the wood once the moths come back. She reads moth maps and remembers how the Hollow ended. |
+| 🔀 | **One obstacle, two answers** | The Thornback guards the burrow: drive it out with flares, or treat it and it lets you by. Both open the Seedvault. Ivy remembers which. |
+
+**People now:** Hesper, Tam, Wren, Corin, Pell and Ivy to meet, Odile through her notes and tin, and the lantern. **6 people to talk to, inside the 6 to 8 the plan asks for.**
+
+**Tested in Chrome, keyboard only:** `test/e2e/vault.mjs` plays the whole chain: down the burrow, the press, the plaque before and after the bell, Reveal, sowing, the cold ground, the hedge, away and back, reaping, Corin, Hesper and Pell. Pictures checked: the plot sown, grown and reaped, the mended press.
+
+**Art made:** seed cabinet, seed press, plot and stall (4 generations), Corin, Pell and Ivy (2 each, then 1 each for the small size). The burrow and the field states are drawn by the bake. **About 23 generations in M1 so far.**
+
+**Try it:** https://unbound-arts-play.netlify.app/?try=vault (the Thornback already calm, a glowcap cutting in the Bag).

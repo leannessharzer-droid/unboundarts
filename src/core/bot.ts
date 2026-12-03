@@ -5,7 +5,7 @@ import type { Pack } from "./content";
 import { reachableTiles, withinReach } from "./grid";
 import { seeded } from "./puzzles/mend";
 import { actionsFor, beginAction, finishAction, finishDialogueChoice, finishDialogueNode, finishItemUse, itemUses, pickDialogueNode, type Action } from "./resolver";
-import { allHold, applyEffects, placeAt, TILE, type GameEvent, type GameState } from "./state";
+import { allHold, applyEffects, arrive, placeAt, TILE, type GameEvent, type GameState } from "./state";
 
 export interface BotResult {
   ended: boolean;
@@ -18,7 +18,10 @@ function tileOf(s: GameState): [number, number] {
 }
 
 function follow(s: GameState, pack: Pack, events: GameEvent[]): void {
-  for (const e of events) if (e.type === "goto") placeAt(s, pack, e.zone, e.spawn);
+  for (const e of events) if (e.type === "goto") {
+    placeAt(s, pack, e.zone, e.spawn);
+    follow(s, pack, arrive(s, pack));
+  }
 }
 
 /** Fire the "entered an area" effects for every area the bot can currently walk into. */
@@ -51,7 +54,10 @@ function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string
     const [w, h] = exit.size ?? [1, 1];
     let reachable = false;
     for (let r = exit.at[1]; r < exit.at[1] + h; r++) for (let c = exit.at[0]; c < exit.at[0] + w; c++) if (tiles.has(`${c},${r}`)) reachable = true;
-    if (reachable) moves.push({ label: `exit:${zone.id}/${exit.id}`, run: () => placeAt(s, pack, exit.to.zone, exit.to.spawn) });
+    if (reachable) moves.push({ label: `exit:${zone.id}/${exit.id}`, run: () => {
+      placeAt(s, pack, exit.to.zone, exit.to.spawn);
+      follow(s, pack, arrive(s, pack));
+    } });
   }
   // a creature that can fight: the bot can only open it up the ways a player can (a thorn hedge, or its own note hummed)
   const cr = zone.creature;

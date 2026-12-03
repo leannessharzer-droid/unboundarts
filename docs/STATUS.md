@@ -1,15 +1,17 @@
 # Status
 
-**Updated:** 2026-12-02. **Build:** 0.6.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-03. **Build:** 0.11.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
-- **All three proofs have passed.** Fun (Proof 1B) and art (Proof 2) by Leanne, the pipeline (Proof 3) on Claude's own testing.
-- **New rule (D47):** Claude tests looks, art, speed and function. Leanne is asked only when a human is needed: is a new mechanic fun, does it feel right.
-- **M0 part one is built:** the remedy bench. A cut paw, greywort by the stream, the Waylodge workroom and a salve brewed by hand. Every input works.
-- **Feel check 1:** the bench controls were unclear. Fixed in 0.4.1: each tool shows its controls. Her second try: a fine salve in 30 seconds, no hints. She also found the hands on screens too easy, Mend most of all.
-- **Feel check 2 did not pass:** the crank puzzle was too easy, unclear and felt like physics. Withdrawn.
-- **0.6.0:** Mend is a quick, clear screen again. The challenge is in the world: the oven's pin is gone, Hesper names its maker and the maker's tin waits in the mill. Waiting on Feel check 3.
+- **M1, the vertical slice, is five stages of six in.** Art trees learned from what you do, Botany and Thornwick Wood, the lantern waking up, the Thornback fight and now the Seedvault and the common field.
+- **0.11.0 (new):** a burrow under the Hollow leads to the Seedvault. Mend, Tune and Reveal each open part of it. The seed you find becomes a gold field in Hesper's yard, the old miller comes back, and a market opens. The yard stays changed for good.
+- **New engine rule (D61):** some changes happen while you are away and show the next time you arrive.
+- **People:** 6 to talk to (Hesper, Tam, Wren, Corin, Pell and Ivy) plus the lantern.
+- **Feel check 3 (the oven pin):** No. Too handed to you, too short, no reward, no skills used. Mend is frozen (D57) and the effort went to M1, where finds need the Arts you have learned.
+- **Next:** stage 6, the design document's 10 acceptance tests checked one by one, then one feel check for Leanne: do the discoveries make you want to keep going?
+
+**Practice links:** `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
 
 ## Where everything lives
 
@@ -32,7 +34,7 @@
 |---|---|---|
 | ✅ | Master plan v1.1, stress tested | `docs/plan` |
 | ✅ | Repository, branch rules, build and test pipeline | `README.md` |
-| ✅ | Rules engine: Senses, verbs and tags | 72 unit tests |
+| ✅ | Rules engine: Senses, verbs and tags | 75 unit tests |
 | ✅ | Content checker that refuses dead ends and loose ends | Runs in the tests and at every load |
 | ✅ | Saving with versions, copy, load and a kept version 1 save | `test/fixtures/save.v1.json` |
 | ✅ | Bot players | 300 random players all reach the end |

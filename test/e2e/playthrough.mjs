@@ -878,7 +878,8 @@ assert.match(panel, /Apothecary/);
 await page.keyboard.press("Escape");
 await sleep(200);
 assert.equal(new Set(s.discovered).size, s.discovered.length);
-assert.match((await ui()).lead, /everything in this toy/);
+// the mill story is done, and the lead points on into M1: the hedge keeper in Thornwick Wood
+assert.match((await ui()).lead, /hedge keeper from Thornwick Wood/);
 
 console.log("19. the mill wears the name the player chose");
 await goTo("obj.mill.sign");

@@ -106,6 +106,15 @@ export const RemarkDef = z.strictObject({
 });
 export type RemarkDef = z.infer<typeof RemarkDef>;
 
+/** Something that changes while the player is away: it happens the next time they arrive in the zone (D61). */
+export const GrowthDef = z.strictObject({
+  id: Id,
+  zone: Id,
+  when: z.array(Cond).min(1),
+  effects: z.array(Effect).min(1),
+});
+export type GrowthDef = z.infer<typeof GrowthDef>;
+
 export const UnlockDef = z.strictObject({
   id: Id, // an art id or a capability id
   kind: z.enum(["art", "tool", "friend"]),
@@ -404,6 +413,7 @@ export const ContentPack = z.strictObject({
   discoveries: z.array(DiscoveryDef),
   leads: z.array(LeadDef),
   remarks: z.array(RemarkDef).default([]),
+  growths: z.array(GrowthDef).default([]),
   companions: z.array(CompanionDef),
   names: z.array(NameDef),
   strings: z.record(z.string(), z.string()),

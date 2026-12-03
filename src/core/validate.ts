@@ -337,6 +337,15 @@ export function validatePack(pack: Pack): Problem[] {
     key(r.id, r.key);
     conds(r.id, r.when);
   }
+  for (const g of pack.growths) {
+    if (!pack.zones.has(g.zone)) bad(g.id, `unknown zone ${g.zone}`);
+    conds(g.id, g.when);
+    effects(g.id, g.effects);
+    // it happens once: it must set a flag that its own condition waits on not being set
+    const once = g.effects.some((e) => "setFlag" in e && g.when.some((c) => "notFlag" in c && c.notFlag === e.setFlag));
+    if (!once) bad(g.id, "a growth must set a flag its condition waits on, so it happens only once");
+    if (g.effects.some((e) => "goto" in e || "end" in e)) bad(g.id, "a growth cannot move the player or end the game");
+  }
   for (const l of pack.leads) {
     key(l.id, l.leadKey);
     l.hints.forEach((h) => key(l.id, h));

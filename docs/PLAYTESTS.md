@@ -22,7 +22,7 @@ The same questions are built into the end card of the build, so the answers can 
 | ⏱️ **How long** | About 3 minutes (estimated) |
 | 🛑 **Where to stop** | When Hesper bakes the bread |
 | 📅 **Asked** | 2026-12-02 |
-| 📥 **Answers** | Waiting |
+| 📥 **Answers** | 2026-12-02: **No.** Missing: too handed to me, too short, no reward feeling, didn't use my skills. Decided: Mend is frozen (D57) and the work moved to M1, where every find uses the Arts you have learned. |
 
 ### The exact questions
 

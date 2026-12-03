@@ -370,7 +370,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       if (s.flags.has(f.def.thornFlag) && s.items.has(f.def.treatItem)) out.push({ id: "treat", labelKey: "verb.treat" });
       if (lantern) out.push({ id: "flare", labelKey: "verb.flare" });
     }
-    if (!beastOpen(b) && s.caps.has("cap.tune") && s.flags.has(f.def.noteFlag) && d < BEAST.reach * 1.6 && ["roam", "warn", "shake"].includes(b.state)) out.push({ id: "hum", labelKey: "verb.hum" });
+    if (!beastOpen(b) && s.caps.has("cap.tune") && s.flags.has(f.def.noteFlag) && d < BEAST.reach * 1.6 && ["roam", "warn", "shake"].includes(b.state)) out.push({ id: "hum", labelKey: "verb.fight.hum" });
     return out;
   }
 

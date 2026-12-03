@@ -65,12 +65,22 @@ export function makeKit(session: Session) {
       for (const k of from.keys()) {
         const [c, r] = k.split(",").map(Number) as [number, number];
         if (exitAt(session.pack.zones.get(s.zone)!, c, r)) continue;
-        const d = Math.hypot((c + 0.5) * TILE - an.x, (r + 0.5) * TILE - an.y);
-        if (d <= reach && (!best || d < best.d - 0.01)) best = { k, d };
+        const px = (c + 0.5) * TILE, py = (r + 0.5) * TILE;
+        const d = Math.hypot(px - an.x, py - an.y);
+        if (d > reach) continue;
+        // among stand spots equally near, take the one furthest from anything else, so the prompt picks this thing
+        let near = Infinity;
+        for (const other of session.pack.objects.values()) {
+          if (other.id === o.id || other.zone !== s.zone || !isVisible(other, s)) continue;
+          const oa = anchorOf(other);
+          near = Math.min(near, Math.hypot(px - oa.x, py - oa.y));
+        }
+        const score = d - Math.min(near, 96) * 0.05;
+        if (!best || score < best.d - 0.01) best = { k, d: score };
       }
       if (!best) return null;
       const [c, r] = best.k.split(",").map(Number) as [number, number];
-      const dx = an.x - (c + 0.5) * TILE, dy = an.y - (r + 0.5) * TILE;
+      const dx = an.x - (c + 0.5) * TILE, dy = an.y - (r + 0.5) * TILE; // face the thing itself
       const face = Math.abs(dx) < 1 && Math.abs(dy) < 1 ? null : Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "ArrowLeft" : "ArrowRight") : dy < 0 ? "ArrowUp" : "ArrowDown";
       return { path: pathTo(from, best.k), face };
     },

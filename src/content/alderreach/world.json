@@ -504,6 +504,10 @@
     "from_wood": [
      1,
      6
+    ],
+    "burrow": [
+     7.5,
+     3.5
     ]
    },
    "areas": [
@@ -572,7 +576,66 @@
     "treatItem": "item.salve",
     "thornFlag": "beast.thorn.seen",
     "noteFlag": "beast.note.known"
-   }
+   },
+   "scenery": [
+    {
+     "art": "burrow",
+     "at": [
+      9,
+      2.6
+     ],
+     "flat": true
+    }
+   ]
+  },
+  {
+   "id": "alderreach.seedvault",
+   "nameKey": "zone.seedvault",
+   "dark": 0.85,
+   "inside": true,
+   "rows": [
+    "xxxxxxxxxxxx",
+    "x##########x",
+    "x#eeeeeeee#x",
+    "x#eeeeeeee#x",
+    "x#eeeeeeee#x",
+    "x#eeeeeeee#x",
+    "x#eeeeeeee#x",
+    "x##########x",
+    "xxxxxxxxxxxx"
+   ],
+   "spawns": {
+    "ladder": [
+     3,
+     3
+    ]
+   },
+   "areas": [
+    {
+     "id": "area.seedvault",
+     "rect": [
+      2,
+      2,
+      8,
+      5
+     ],
+     "onEnter": [
+      {
+       "setFlag": "seen.seedvault"
+      }
+     ]
+    }
+   ],
+   "scenery": [
+    {
+     "art": "room_cellar",
+     "at": [
+      2,
+      2
+     ],
+     "flat": true
+    }
+   ]
   }
  ],
  "locations": [
@@ -596,6 +659,12 @@
    "id": "loc.hollow",
    "nameKey": "loc.hollow",
    "seenFlag": "seen.hollow"
+  },
+  {
+   "id": "loc.seedvault",
+   "nameKey": "loc.seedvault",
+   "seenFlag": "seen.seedvault",
+   "key": true
   }
  ],
  "objects": [
@@ -2978,7 +3047,7 @@
    "loc": "loc.yard",
    "at": [
     6,
-    2
+    4
    ],
    "look": {
     "shape": "stand",
@@ -3224,6 +3293,608 @@
        "key": "look.boar.calm"
       }
      ]
+    }
+   ]
+  },
+  {
+   "id": "obj.hollow.burrow",
+   "zone": "alderreach.hollow",
+   "loc": "loc.hollow",
+   "at": [
+    8,
+    2
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "solid": false,
+   "look": {
+    "shape": "flat",
+    "labelKey": "label.burrow",
+    "art": "burrow",
+    "artAt": [
+     9,
+     2.6
+    ]
+   },
+   "affords": [
+    {
+     "tag": "aff.passage",
+     "when": [
+      {
+       "flag": "hollow.clear"
+      }
+     ],
+     "labelKey": "verb.go_down",
+     "effects": [
+      {
+       "goto": {
+        "zone": "alderreach.seedvault",
+        "spawn": "ladder"
+       }
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "hollow.clear"
+        }
+       ],
+       "key": "look.burrow.open"
+      },
+      {
+       "key": "look.burrow.guarded"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.vault.ladder",
+   "zone": "alderreach.seedvault",
+   "loc": "loc.seedvault",
+   "at": [
+    2,
+    2
+   ],
+   "solid": false,
+   "look": {
+    "shape": "stand",
+    "special": "ladder",
+    "labelKey": "label.ladder",
+    "art": "ladder"
+   },
+   "affords": [
+    {
+     "tag": "aff.passage",
+     "labelKey": "verb.go_up",
+     "effects": [
+      {
+       "goto": {
+        "zone": "alderreach.hollow",
+        "spawn": "burrow"
+       }
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.vault.winch",
+   "zone": "alderreach.seedvault",
+   "loc": "loc.seedvault",
+   "at": [
+    4,
+    5
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.winch",
+    "art": "seedpress"
+   },
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "vault.winch.mended"
+      }
+     ],
+     "state": "mended"
+    }
+   ],
+   "affords": [
+    {
+     "tag": "aff.broken_workings",
+     "when": [
+      {
+       "notFlag": "vault.winch.mended"
+      }
+     ],
+     "puzzle": "pz.mend.winch",
+     "effects": [
+      {
+       "setFlag": "vault.winch.mended"
+      }
+     ],
+     "doneKey": "done.winch"
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "vault.winch.mended"
+        }
+       ],
+       "key": "look.winch.mended"
+      },
+      {
+       "when": [
+        {
+         "knows": "cap.mend"
+        }
+       ],
+       "key": "look.winch.seen"
+      },
+      {
+       "key": "look.winch"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.vault.bell",
+   "zone": "alderreach.seedvault",
+   "loc": "loc.seedvault",
+   "at": [
+    8,
+    1
+   ],
+   "solid": false,
+   "anchor": [
+    8.5,
+    2.1
+   ],
+   "note": 392,
+   "look": {
+    "shape": "wall",
+    "special": "chime",
+    "labelKey": "label.vaultbell",
+    "art": "chime",
+    "artAt": [
+     8.5,
+     1.9
+    ]
+   },
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "vault.bell.tuned"
+      }
+     ],
+     "state": "tuned"
+    }
+   ],
+   "affords": [
+    {
+     "tag": "aff.resonant",
+     "when": [
+      {
+       "notFlag": "vault.bell.tuned"
+      }
+     ],
+     "puzzle": "pz.tune.vaultbell",
+     "effects": [
+      {
+       "setFlag": "vault.bell.tuned"
+      }
+     ],
+     "doneKey": "done.vaultbell"
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "vault.bell.tuned"
+        }
+       ],
+       "key": "look.vaultbell.tuned"
+      },
+      {
+       "key": "look.vaultbell"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.vault.cabinet",
+   "zone": "alderreach.seedvault",
+   "loc": "loc.seedvault",
+   "at": [
+    8,
+    4
+   ],
+   "visibleWhen": [
+    {
+     "flag": "vault.winch.mended"
+    }
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.seedcabinet",
+    "art": "seedcabinet"
+   },
+   "affords": [
+    {
+     "tag": "aff.hidden_marking",
+     "when": [
+      {
+       "notFlag": "vault.drawer.found"
+      }
+     ],
+     "text": [
+      {
+       "key": "reveal.drawer"
+      }
+     ],
+     "effects": [
+      {
+       "setFlag": "vault.drawer.found"
+      }
+     ]
+    },
+    {
+     "tag": "aff.takeable",
+     "when": [
+      {
+       "flag": "vault.drawer.found"
+      },
+      {
+       "notFlag": "vault.seed.taken"
+      }
+     ],
+     "text": [
+      {
+       "key": "take.sunbarley"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.seed.sunbarley"
+      },
+      {
+       "setFlag": "vault.seed.taken"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "vault.seed.taken"
+        }
+       ],
+       "key": "look.cabinet.taken"
+      },
+      {
+       "when": [
+        {
+         "knows": "cap.reveal"
+        }
+       ],
+       "key": "look.cabinet.glint"
+      },
+      {
+       "key": "look.cabinet"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.vault.plaque",
+   "zone": "alderreach.seedvault",
+   "loc": "loc.seedvault",
+   "at": [
+    5,
+    1
+   ],
+   "solid": false,
+   "anchor": [
+    5.5,
+    2.1
+   ],
+   "look": {
+    "shape": "wall",
+    "labelKey": "label.plaque",
+    "art": "sign",
+    "artAt": [
+     5.5,
+     1.7
+    ]
+   },
+   "affords": [
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "vault.bell.tuned"
+        }
+       ],
+       "key": "look.plaque.heard"
+      },
+      {
+       "key": "look.plaque"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.yard.plot",
+   "zone": "alderreach.mill_road",
+   "loc": "loc.yard",
+   "at": [
+    4,
+    15
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.plot",
+    "art": "plot"
+   },
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "field.reaped"
+      }
+     ],
+     "state": "reaped",
+     "labelKey": "label.plot.field"
+    },
+    {
+     "when": [
+      {
+       "flag": "field.grown"
+      }
+     ],
+     "state": "grown",
+     "labelKey": "label.plot.field"
+    },
+    {
+     "when": [
+      {
+       "flag": "field.sown"
+      }
+     ],
+     "state": "sown",
+     "labelKey": "label.plot.sown"
+    }
+   ],
+   "affords": [
+    {
+     "tag": "aff.plantable",
+     "when": [
+      {
+       "notFlag": "field.sown"
+      }
+     ],
+     "requires": {
+      "when": [
+       {
+        "has": "item.seed.sunbarley"
+       }
+      ],
+      "missingKey": "need.seed"
+     },
+     "text": [
+      {
+       "key": "plant.sunbarley"
+      }
+     ],
+     "effects": [
+      {
+       "take": "item.seed.sunbarley"
+      },
+      {
+       "setFlag": "field.sown"
+      }
+     ]
+    },
+    {
+     "tag": "aff.reapable",
+     "when": [
+      {
+       "flag": "field.grown"
+      },
+      {
+       "notFlag": "field.reaped"
+      }
+     ],
+     "text": [
+      {
+       "key": "reap.sunbarley"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.sheaf"
+      },
+      {
+       "setFlag": "field.reaped"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "field.reaped"
+        }
+       ],
+       "key": "look.plot.reaped"
+      },
+      {
+       "when": [
+        {
+         "flag": "field.grown"
+        }
+       ],
+       "key": "look.plot.grown"
+      },
+      {
+       "when": [
+        {
+         "flag": "field.sown"
+        },
+        {
+         "flag": "hedge.glow"
+        }
+       ],
+       "key": "look.plot.growing"
+      },
+      {
+       "when": [
+        {
+         "flag": "field.sown"
+        }
+       ],
+       "key": "look.plot.cold"
+      },
+      {
+       "key": "look.plot"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.mill.corin",
+   "zone": "alderreach.mill_road",
+   "loc": "loc.mill",
+   "at": [
+    11,
+    10
+   ],
+   "visibleWhen": [
+    {
+     "flag": "field.grown"
+    }
+   ],
+   "look": {
+    "shape": "npc",
+    "labelKey": "name.corin",
+    "sprite": "corin"
+   },
+   "affords": [
+    {
+     "tag": "aff.talkable",
+     "dialogue": "dlg.corin"
+    }
+   ]
+  },
+  {
+   "id": "obj.yard.stall",
+   "zone": "alderreach.mill_road",
+   "loc": "loc.yard",
+   "at": [
+    4,
+    19
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "visibleWhen": [
+    {
+     "flag": "market.open"
+    }
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.stall",
+    "art": "stall"
+   },
+   "affords": [
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "key": "look.stall"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.yard.pell",
+   "zone": "alderreach.mill_road",
+   "loc": "loc.yard",
+   "at": [
+    6,
+    20
+   ],
+   "visibleWhen": [
+    {
+     "flag": "market.open"
+    }
+   ],
+   "look": {
+    "shape": "npc",
+    "labelKey": "name.pell",
+    "sprite": "pell"
+   },
+   "affords": [
+    {
+     "tag": "aff.talkable",
+     "dialogue": "dlg.pell"
+    }
+   ]
+  },
+  {
+   "id": "obj.wood.ivy",
+   "zone": "alderreach.wood",
+   "loc": "loc.wood",
+   "at": [
+    16,
+    9
+   ],
+   "visibleWhen": [
+    {
+     "flag": "moths.gift"
+    }
+   ],
+   "look": {
+    "shape": "npc",
+    "labelKey": "name.ivy",
+    "sprite": "ivy"
+   },
+   "affords": [
+    {
+     "tag": "aff.talkable",
+     "dialogue": "dlg.ivy"
     }
    ]
   }

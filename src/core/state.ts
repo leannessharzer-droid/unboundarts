@@ -232,6 +232,13 @@ export function placeAt(s: GameState, pack: Pack, zoneId: string, spawnId: strin
   s.y = (spawn[1] + 0.5) * TILE;
 }
 
+/** Arriving in a zone: whatever grew or changed here while the player was away happens now. */
+export function arrive(s: GameState, pack: Pack): GameEvent[] {
+  const out: GameEvent[] = [];
+  for (const g of pack.growths) if (g.zone === s.zone && allHold(s, g.when)) out.push(...applyEffects(s, pack, g.effects));
+  return out;
+}
+
 /** The remark a companion would make right now, if any: the first whose moment has come and that was never said. */
 export function dueRemark(s: GameState, pack: Pack) {
   return pack.remarks.find((r) => !s.flags.has(`said.${r.id}`) && allHold(s, r.when)) ?? null;

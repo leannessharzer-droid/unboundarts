@@ -96,6 +96,18 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🔊 | Sound | Hears soft tones for actions, a latch when a door is used, a hum from things with a note, a rumble near whatever is turning (the wheel outside, the stones inside), the stones while grinding, the thrum's note and its small claws. | Feedback for every action. Tune and humming can be done by ear. | Volume. | Extras renders every sound through the game's own code and measures it: all can be heard, none clip, the big moment is louder than a menu tick. Nobody has listened to it yet. |
 | 🖥️ | Any window size | Resizes the window or turns the phone. | The picture keeps its shape and fills the window one way. | Nothing. | Extras (four sizes). |
 
+## 7. M1: the vertical slice
+
+| | Feature | What the player does | The reward | What gets saved | How it was tested |
+|---|---|---|---|---|---|
+| 🌳 | Art trees learned from facts | Uses an Art, hears a teacher or finds a clue. | A node lights up in the Arts panel, with the ways in shown. Perks change how a screen plays. | Learned nodes and what was used on what. | Unit (resolver tree tests). Bots. Every browser run checks nodes. |
+| 🌿 | Botany and grafting | Takes a cutting and grafts it onto a living root. | The root changes for good: a lamp hedge, a thorn hedge, then both. | Flags per root. | Wood browser run. |
+| 🏮 | The lantern wakes | Feeds it glowcap and sings its two notes at the Waylodge hearth. | It talks, remarks on places and offers a perk. | Flags and the perk chosen. | Wood browser run. |
+| 🐗 | The Thornback | Reads its warning line, steps aside, hums its note or lures it into thorns, then flares or treats it. | The Hollow opens, and the burrow under it. Losing costs nothing. | How it ended. | Unit (6 tests). Wood browser run, both endings. |
+| 🏛️ | The Seedvault | Climbs down the burrow, mends the press, tunes the bell, reveals a drawer. | Sunbarley seed and the plaque's clue. | Flags. | Vault browser run. |
+| 🌾 | The common field | Sows the seed, keeps the frost off with a lamp hedge, comes back later. | A gold field, then a miller, bread and a market that stay. | Flags, and things that grew while away (D61). | Unit (growth test). Bots. Vault browser run. |
+| 🧑‍🤝‍🧑 | New people | Talks to Corin, Pell and Ivy. | Bread, greywort for free, moth lore and a memory of how the Hollow ended. | Talk flags. | Vault browser run (Corin, Pell, Ivy). |
+
 ## Not in the toy
 
 These are planned and deliberately absent. The master plan says when each arrives.
@@ -104,6 +116,6 @@ These are planned and deliberately absent. The master plan says when each arrive
 |---|---|---|---|
 | 🎵 | Music and recorded sound | No sound source has been tested. The toy has no music and no background sound, which is a known reason it can feel cold. | Before M1 |
 | 🫁 | People who breathe and gesture | The generated idle animation came out a different size from the standing pose, so it was left out. People bob a little instead. | M0 |
-| ⚔️ | Combat, wild creatures, professions, crafting, the other ten Arts | The toy asks one question only. | M0 onward |
+| ⚔️ | More creatures, professions, crafting, the other Arts | One fight is in (the Thornback). The rest come after M1. | M2 onward |
 | 🗺️ | A world map and travel | One place does not need one. | M0 |
 | 🌍 | Other languages | The words are ready for it. No translation exists. | Later |

@@ -125,6 +125,21 @@
       "id": "item.mothmap",
       "nameKey": "item.mothmap.name",
       "descKey": "item.mothmap.desc"
+    },
+    {
+      "id": "item.seed.sunbarley",
+      "nameKey": "item.seed.sunbarley.name",
+      "descKey": "item.seed.sunbarley.desc"
+    },
+    {
+      "id": "item.sheaf",
+      "nameKey": "item.sheaf.name",
+      "descKey": "item.sheaf.desc"
+    },
+    {
+      "id": "item.sunbread",
+      "nameKey": "item.sunbread.name",
+      "descKey": "item.sunbread.desc"
     }
   ],
   "caps": [
@@ -226,7 +241,8 @@
       "grantedBy": "cap.graft",
       "tags": [
         "aff.graftable",
-        "aff.trait"
+        "aff.trait",
+        "aff.plantable"
       ],
       "colour": "moss"
     }
@@ -438,6 +454,25 @@
               "howKey": "node.botany.double.how"
             }
           ]
+        },
+        {
+          "id": "node.botany.sow",
+          "nameKey": "node.botany.sow.name",
+          "descKey": "node.botany.sow.desc",
+          "kind": "knowledge",
+          "after": [
+            "node.botany.graft"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "flag": "field.grown"
+                }
+              ],
+              "howKey": "node.botany.sow.how"
+            }
+          ]
         }
       ]
     }
@@ -632,6 +667,22 @@
       "puzzleType": "tune",
       "labelKey": "verb.wake",
       "priority": 88
+    },
+    {
+      "id": "rule.plant",
+      "tag": "aff.plantable",
+      "verb": "cap.graft",
+      "kind": "instant",
+      "labelKey": "verb.plant",
+      "priority": 78
+    },
+    {
+      "id": "rule.reap",
+      "tag": "aff.reapable",
+      "verb": null,
+      "kind": "take",
+      "labelKey": "verb.reap",
+      "priority": 78
     }
   ],
   "companions": [

@@ -17,11 +17,11 @@ describe("bot players", () => {
       expect(r.ended, `seed-${i} got stuck after: ${r.trail.slice(-8).join(" > ")}`).toBe(true);
       // optional: the chime, Hesper's ring, the moth, the miller's notice and Hesper's ledger
       // M1's branches (the wood, the lantern, the Hollow) are optional before the end, so they are not counted here
-      const m1 = /^disc\.(wood|glowgraft|thorngraft|doublegraft|lantern\.awake|moths|hollow|beast)/;
+      const m1 = /^disc\.(wood|glowgraft|thorngraft|doublegraft|lantern\.awake|moths|hollow|beast|seedvault|vaultbell|sunbarley|field|corin|market)/;
       const story = pack.discoveries.filter((d) => !m1.test(d.id)).length;
       expect(s.discovered.filter((d) => !m1.test(d)).length, `seed-${i}`).toBeGreaterThanOrEqual(story - 5);
       // the mill story is done. The wood (M1) is a branch that may still be open.
-      expect([undefined, "lead.wren", "lead.graft", "lead.wake", "lead.hollow"]).toContain(currentLead(s, pack)?.id);
+      expect([undefined, "lead.wren", "lead.graft", "lead.wake", "lead.hollow", "lead.vault", "lead.field", "lead.market"]).toContain(currentLead(s, pack)?.id);
       steps.push(r.steps);
     }
     expect(Math.max(...steps)).toBeLessThan(900); // M1 added branches to wander
