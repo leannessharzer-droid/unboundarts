@@ -53,6 +53,22 @@ function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string
     for (let r = exit.at[1]; r < exit.at[1] + h; r++) for (let c = exit.at[0]; c < exit.at[0] + w; c++) if (tiles.has(`${c},${r}`)) reachable = true;
     if (reachable) moves.push({ label: `exit:${zone.id}/${exit.id}`, run: () => placeAt(s, pack, exit.to.zone, exit.to.spawn) });
   }
+  // a creature that can fight: the bot can only open it up the ways a player can (a thorn hedge, or its own note hummed)
+  const cr = zone.creature;
+  if (cr && allHold(s, cr.when)) {
+    const host = cr.thornHost ? pack.objects.get(cr.thornHost) : undefined;
+    const thornReady = !!host && (host.states ?? []).some((st) => (st.state === "thorn" || st.state === "both") && allHold(s, st.when));
+    const humReady = s.caps.has("cap.tune") && s.flags.has(cr.noteFlag);
+    const canOpen = thornReady || humReady;
+    const lantern = ["item.lantern", "item.lantern_lensed", "item.lantern_awake"].some((i) => s.items.has(i));
+    const set = (f: string) => () => follow(s, pack, applyEffects(s, pack, [{ setFlag: f }]));
+    if (s.caps.has("cap.tune") && !s.flags.has(cr.noteFlag)) moves.push({ label: `beast:listen`, run: set(cr.noteFlag) });
+    if (canOpen && !s.flags.has(cr.thornFlag)) moves.push({ label: `beast:look`, run: set(cr.thornFlag) });
+    if (canOpen && lantern) moves.push({ label: `beast:flare`, run: () => follow(s, pack, applyEffects(s, pack, cr.fledEffects)) });
+    if (canOpen && s.flags.has(cr.thornFlag) && s.items.has(cr.treatItem)) {
+      moves.push({ label: `beast:treat`, run: () => follow(s, pack, applyEffects(s, pack, [{ take: cr.treatItem }, ...cr.calmEffects])) });
+    }
+  }
   for (const itemId of s.items.keys()) {
     for (const use of itemUses(s, pack, itemId)) {
       moves.push({ label: `use:${use.useId}`, run: () => follow(s, pack, finishItemUse(s, pack, use)) });
@@ -79,7 +95,7 @@ function doAction(s: GameState, pack: Pack, a: Action, done: Set<string>, rnd: (
 }
 
 /** Play until the toy ends or the step budget runs out. Prefers moves it has not tried in this exact world state. */
-export function runBot(s: GameState, pack: Pack, seed: string, maxSteps = 600): BotResult {
+export function runBot(s: GameState, pack: Pack, seed: string, maxSteps = 900): BotResult {
   const rnd = seeded(seed);
   const trail: string[] = [];
   const tried = new Map<string, number>();

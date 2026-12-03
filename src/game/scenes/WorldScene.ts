@@ -5,6 +5,7 @@ import type { Cond, ObjectDef, ZoneDef } from "../../core/schema";
 import { anchorOf, DEFAULT_REACH, exitUnder, moveBy, solidBoxes, type Box } from "../../core/grid";
 import { actionsFor, activeAffords, companionOf, isVisible, sensesOn, type Action } from "../../core/resolver";
 import { allHold, placeAt, TILE } from "../../core/state";
+import { BEAST, beastOpen, flare, humAt, newBeast, stepBeast, treat, type Beast } from "../../core/creature";
 import type { Btn } from "../input";
 import { N, SENSE_COLOUR, type SenseColour } from "../palette";
 import { frame as artFrameOf, frameNames, GROUND_URL, pictureOf, THINGS_URL } from "../art";
@@ -75,6 +76,8 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private walkMs = 0;
   private moving = false;
   private comp = { x: 0, y: 0, facing: 0, moving: false, placed: false, walkMs: 0, alpha: 1, perk: false };
+  /** A creature that can fight, in this place, and the player's side of it. Hearts live only as long as the fight. */
+  fight: { def: NonNullable<ZoneDef["creature"]>; beast: Beast; img: Img; hp: number; inv: number; push: { x: number; y: number; ms: number } | null; rng: () => number } | null = null;
   private trail: { x: number; y: number }[] = [];
   private visit: { obj: ObjectDef; phase: "go" | "in" | "wait" | "out"; t0: number; done: () => void } | null = null;
   private cameo: { def: Cameo; t0: number } | null = null;
@@ -156,6 +159,14 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     for (const img of this.trees) img.destroy();
     for (const sc of this.scenery) for (const img of sc.imgs) img.destroy();
     this.buildScenery();
+    this.fight?.img.destroy();
+    this.fight = null;
+    const cr = this.zone.creature;
+    if (cr && allHold(state, cr.when) && SHEETS[cr.sprite]) {
+      let seed = 7;
+      const rng = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+      this.fight = { def: cr, beast: newBeast(cr.at), img: this.sprite(cr.sprite).setVisible(true), hp: 3, inv: 0, push: null, rng };
+    }
     this.comp.placed = false;
     this.trail = [];
     this.cameo = null;
@@ -307,8 +318,157 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     return { state: st?.state ?? "", since: st ? this.since(st.when) : Infinity, labelKey: st?.labelKey ?? o.look.labelKey };
   }
 
+  // ------------------------------------------------------------------ a creature that can fight
+  /** What stands at a point, for the creature: solid ground and things, or a thorn hedge that catches a charge. */
+  private beastAt(x: number, y: number): "solid" | "thorn" | null {
+    const s = this.session.state, f = this.fight!;
+    const col = Math.floor(x / TILE), row = Math.floor(y / TILE);
+    if (f.def.thornHost) {
+      const host = this.session.pack.objects.get(f.def.thornHost);
+      if (host && isVisible(host, s) && ["thorn", "both"].includes(this.stateOf(host).state)) {
+        const [w, h] = host.size ?? [1, 1];
+        if (x > host.at[0] * TILE - 6 && x < (host.at[0] + w) * TILE + 6 && y > host.at[1] * TILE - 6 && y < (host.at[1] + h) * TILE + 6) return "thorn";
+      }
+    }
+    const ch = this.zone.rows[row]?.[col];
+    if (!ch || !"gpse".includes(ch)) return "solid";
+    for (const b of this.boxes) if (x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h) return "solid";
+    return null;
+  }
+
+  private stepFight(dt: number): void {
+    const f = this.fight!, s = this.session.state, snd = this.session.sound;
+    f.inv = Math.max(0, f.inv - dt);
+    const ev = stepBeast(f.beast, { player: { x: s.x, y: s.y }, at: (x: number, y: number) => this.beastAt(x, y), rnd: f.rng }, dt);
+    if (ev === "warn") snd.play("wrong");
+    else if (ev === "charge") snd.play("pull");
+    else if (ev === "stuck") snd.play("snap");
+    else if (ev === "shake") snd.play("tick");
+    else if (ev === "hit" && f.inv === 0) {
+      snd.play("wrong");
+      f.hp -= 1;
+      f.inv = 1300;
+      f.push = { x: f.beast.dirX * 150, y: f.beast.dirY * 150, ms: 260 };
+      if (f.hp <= 0) void this.session.knockedOut();
+    }
+    if (f.push) {
+      const k = Math.min(dt, f.push.ms) / 1000;
+      moveBy(this.zone, s, this.boxes, f.push.x * k, f.push.y * k);
+      f.push.ms -= dt;
+      if (f.push.ms <= 0) f.push = null;
+    }
+  }
+
+  /** The fight verbs the player has right now, best first. Each comes from an Art or a tool, never from a weapon. */
+  private fightVerbs(): { id: "treat" | "flare" | "hum"; labelKey: string }[] {
+    const f = this.fight;
+    if (!f || f.beast.state === "fled" || f.beast.state === "calm") return [];
+    const s = this.session.state, b = f.beast, d = Math.hypot(b.x - s.x, b.y - s.y);
+    const out: { id: "treat" | "flare" | "hum"; labelKey: string }[] = [];
+    const lantern = ["item.lantern", "item.lantern_lensed", "item.lantern_awake"].some((i) => s.items.has(i));
+    if (beastOpen(b) && d < BEAST.reach) {
+      if (s.flags.has(f.def.thornFlag) && s.items.has(f.def.treatItem)) out.push({ id: "treat", labelKey: "verb.treat" });
+      if (lantern) out.push({ id: "flare", labelKey: "verb.flare" });
+    }
+    if (!beastOpen(b) && s.caps.has("cap.tune") && s.flags.has(f.def.noteFlag) && d < BEAST.reach * 1.6 && ["roam", "warn", "shake"].includes(b.state)) out.push({ id: "hum", labelKey: "verb.hum" });
+    return out;
+  }
+
+  private fightNear(): boolean {
+    const f = this.fight;
+    if (!f || f.beast.state === "fled" || f.beast.state === "calm") return false;
+    const s = this.session.state;
+    return Math.hypot(f.beast.x - s.x, f.beast.y - s.y) < 170;
+  }
+
+  private fightHandle(btn: Btn): boolean {
+    const f = this.fight;
+    if (!f || !this.fightNear() || this.session.busy) return false;
+    const s = this.session.state, b = f.beast, p = { x: s.x, y: s.y };
+    const verb = this.fightVerbs()[0];
+    if (btn === "look" || (btn === "use" && !verb)) {
+      void this.session.studyBeast(beastOpen(b) ? "open" : "roam");
+      return true;
+    }
+    if (btn !== "use" || !verb) return false;
+    if (verb.id === "hum") {
+      if (humAt(b, p)) this.session.sound.play("locked");
+    } else if (verb.id === "flare") {
+      const ev = flare(b, p);
+      this.session.sound.play(ev === "fled" ? "mended" : "unlock");
+      this.flash = this.now;
+      if (ev === "fled") void this.session.beastDone("fled");
+    } else if (treat(b, p)) {
+      this.session.sound.play("discovery");
+      void this.session.beastDone("calm");
+    }
+    return true;
+  }
+  private flash = -9999;
+
+  private drawFight(time: number): void {
+    const f = this.fight;
+    if (!f) return;
+    const b = f.beast, img = f.img;
+    if (b.state === "fled" || b.state === "calm") {
+      img.setVisible(false);
+      return;
+    }
+    // the warning: the line it will charge down, on the ground
+    if (b.state === "warn") {
+      const len = (BEAST.speed * BEAST.chargeMs) / 1000, u = b.t / BEAST.warnMs;
+      const g = this.gSense, nx = -b.dirY, ny = b.dirX, wdt = 13; // over the ground and everything on it: a warning must never hide
+      g.fillStyle(0xd8432c, 0.14 + u * 0.26);
+      g.beginPath();
+      g.moveTo(b.x + nx * wdt, b.y + ny * wdt);
+      g.lineTo(b.x + nx * wdt + b.dirX * len, b.y + ny * wdt + b.dirY * len);
+      g.lineTo(b.x - nx * wdt + b.dirX * len, b.y - ny * wdt + b.dirY * len);
+      g.lineTo(b.x - nx * wdt, b.y - ny * wdt);
+      g.closePath();
+      g.fillPath();
+      g.lineStyle(1.5, 0xff8a5c, 0.5 + u * 0.5);
+      g.strokePath();
+    }
+    const facing = Math.abs(b.dirX) > Math.abs(b.dirY) ? (b.dirX < 0 ? 1 : 3) : b.dirY < 0 ? 2 : 0;
+    const shake = b.state === "warn" ? Math.sin(time / 30) * 1.2 : b.state === "shake" || b.state === "stuck" ? Math.sin(time / 45) * 0.8 : 0;
+    this.gShadow.fillStyle(0x000000, 0.25);
+    this.gShadow.fillEllipse(b.x, b.y + 6, 30, 10);
+    img.setFrame(frameOf(f.def.sprite, "stand", facing, 0)).setPosition(snap(b.x + shake), snap(b.y + 8)).setDepth(depthOf(b.y + 6)).setVisible(true);
+    const gf = this.gFx;
+    if (b.state === "dazed") {
+      for (let i = 0; i < 3; i++) {
+        const a = time / 300 + (i * Math.PI * 2) / 3;
+        gf.fillStyle(N.teal, 0.9);
+        gf.fillCircle(b.x + Math.cos(a) * 12, b.y - 28 + Math.sin(a) * 4, 2);
+      }
+    }
+    if (beastOpen(b)) {
+      gf.lineStyle(1.5, N.amber, 0.5 + Math.sin(time / 120) * 0.3);
+      gf.strokeEllipse(b.x, b.y + 6, 40, 14);
+    }
+    if (time - this.flash < 260) {
+      const u = (time - this.flash) / 260;
+      gf.fillStyle(0xfff1c4, (1 - u) * 0.6);
+      gf.fillCircle(this.session.state.x, this.session.state.y - 10, 20 + u * 60);
+    }
+    // the player's hearts, while a fight is close
+    if (this.fightNear() || f.hp < 3) {
+      const v = this.cameras.main.worldView;
+      for (let i = 0; i < 3; i++) {
+        const x = v.x + 14 + i * 14, y = v.bottom - 16;
+        gf.fillStyle(i < f.hp ? 0xc8553d : 0x3a322b, 1);
+        gf.fillCircle(x - 2.5, y - 1, 3.2);
+        gf.fillCircle(x + 2.5, y - 1, 3.2);
+        gf.fillTriangle(x - 5.6, y, x + 5.6, y, x, y + 6);
+      }
+    }
+    if (f.inv > 0 && Math.floor(time / 90) % 2 === 0) this.playerImg?.setAlpha(0.45);
+    else this.playerImg?.setAlpha(1);
+  }
+
   // ------------------------------------------------------------------ buttons
   handle(btn: Btn): boolean {
+    if (this.fightHandle(btn)) return true;
     if (!this.target || this.session.busy) return false;
     const acts = this.target.actions;
     const look = acts.find((a) => a.rule.kind === "look");
@@ -391,6 +551,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       void session.leaveBy(exit.to.zone, exit.to.spawn, exit.face);
     }
     this.stepCompanion(dt);
+    if (this.fight && !session.busy) this.stepFight(dt);
     // areas the player walks into
     const tc = s.x / TILE, tr = s.y / TILE;
     for (const area of this.zone.areas ?? []) {
@@ -563,6 +724,12 @@ export class WorldScene extends Phaser.Scene implements WorldView {
 
   private updatePrompt(): void {
     const { session } = this;
+    if (!session.busy && this.fightNear()) {
+      const v = this.fightVerbs()[0];
+      const name = session.t(this.fight!.def.nameKey);
+      session.ui.setPrompt(v ? { verb: session.t(v.labelKey), target: name } : { verb: session.t("verb.look"), target: name }, !!v);
+      return;
+    }
     if (session.busy || !this.target) {
       session.ui.setPrompt(null, false);
       return;
@@ -782,6 +949,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     // ---- effects on top
     const gf = this.gFx;
     gf.clear();
+    this.drawFight(time);
     // ---- the woken lantern's Seeker perk: a small flame over the nearest thing here you have never done anything with
     if (s.flags.has("lantern.perk.seeker") && !session.busy) {
       const done = s.uses.get("any");

@@ -853,7 +853,7 @@ await page.click("text=Copy my answers and play log");
 await sleep(300);
 await shot("end_card_copied");
 const copied = await page.evaluate(() => navigator.clipboard.readText().catch(() => document.querySelector(".end textarea[readonly]")?.value ?? ""));
-assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.9\.\d/);
+assert.match(copied, /UNBOUND ARTS PLAY LOG \| build 0\.\d+\.\d/);
 assert.match(copied, /First use of art\.artifice: after \d+ s on obj\.yard\.pump \| used on 4 things in all/);
 assert.match(copied, /First use of art\.resonance: after \d+ s on obj\.yard\.chime \| used on 3 things in all/);
 assert.match(copied, /First use of cap\.fetch: after \d+ s on obj\.cellar\.gap \| used on 3 things in all/);

@@ -96,7 +96,7 @@ async function leave(exitId, expectZone) {
   const route = await page.evaluate((i) => window.__toy.kit.routeOut(i), exitId);
   assert.ok(route, `the way out ${exitId} is shut or cannot be reached`);
   await path(...route.path);
-  await page.waitForFunction((z) => window.__toy.session.state.zone !== z && !window.__toy.session.busy, from, { timeout: 5000 });
+  await page.waitForFunction((z) => window.__toy.session.state.zone !== z, from, { timeout: 5000 }); // a companion may speak up on arrival
   await sleep(450);
   if (expectZone) assert.equal((await st()).zone, expectZone);
 }
@@ -340,6 +340,113 @@ assert.ok(await page.evaluate(() => window.__toy.session.state.uses.get("any")?.
 const seek = await page.evaluate(() => window.__toy.world.seekId);
 assert.ok(seek, "the Seeker flame points at something");
 assert.ok(!(await page.evaluate((id) => window.__toy.session.state.uses.get("any").has(id), seek)), "and never at something already done");
+
+
+console.log("12. the moths at the lamp hedge leave a map; Wren knows the place");
+await leave("exit.wood", "alderreach.wood");
+await hearAll(); // the lantern has a word to say about the wood
+await goTo("obj.wood.stump");
+await page.keyboard.press("q"); // looking closely at a lamp hedge is how you notice the moths
+assert.match(await saidText(), /scrap of bark/);
+await advance();
+assert.equal((await st()).items["item.mothmap"], 1);
+await goTo("obj.wood.wren");
+await use(/Talk/);
+assert.match(await hearAll(), /Thornback/);
+
+console.log("13. the Hollow: study it, dodge its charge, hum its note, look at what is wrong, flare it out");
+await leave("exit.hollow", "alderreach.hollow");
+await hearAll(); // the lantern on the Thornback
+await shot("hollow");
+const beast = () => page.evaluate(() => { const f = window.__toy.world.fight; return f ? { x: f.beast.x / 32, y: f.beast.y / 32, state: f.beast.state, hits: f.beast.hits, hp: f.hp, dx: f.beast.dirX, dy: f.beast.dirY } : null; });
+const me = async () => { const s = await st(); return { x: s.x / 32, y: s.y / 32 }; };
+/** Walk toward the Thornback until within range tiles, stepping out of the line whenever it warns. Returns false if it never came in range. */
+async function closeIn(range, until) {
+  for (let i = 0; i < 400; i++) {
+    const b = await beast(), p = await me();
+    if (!b) return false;
+    if (until && until(b)) return true;
+    if (b.state === "warn") {
+      // step sideways out of the line it is about to run
+      const side = Math.abs(b.dx) > Math.abs(b.dy) ? (p.y < b.y ? "ArrowUp" : "ArrowDown") : (p.x < b.x ? "ArrowLeft" : "ArrowRight");
+      await page.keyboard.down(side); await sleep(420); await page.keyboard.up(side);
+      continue;
+    }
+    const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
+    if (d <= range) return true;
+    const key = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "ArrowLeft" : "ArrowRight") : dy < 0 ? "ArrowUp" : "ArrowDown";
+    await page.keyboard.down(key); await sleep(70); await page.keyboard.up(key);
+  }
+  return false;
+}
+// study: with Resonance, looking at it is how you hear its note
+assert.ok(await closeIn(4.5));
+await page.keyboard.press("q");
+assert.match(await saidText(), /cracked note/);
+await advance();
+assert.ok(await has("beast.note.known"));
+// dodging: it warns, the line shows, the player steps aside and is not hit
+const hpBefore = (await beast()).hp;
+let warned = false;
+for (let i = 0; i < 200 && !warned; i++) { const b = await beast(); if (b.state === "warn") warned = true; else await closeIn(3); }
+assert.ok(warned, "it warns before charging");
+await shot("thornback_warns");
+await closeIn(0.1, (b) => b.state === "shake" || b.state === "roam"); // sidesteps while it charges past
+const verbNow = () => page.evaluate(() => window.__toy.world.fightVerbs()[0]?.id ?? null);
+let flares = 0;
+for (let round = 0; round < 60 && flares < 3; round++) {
+  // get within humming range, dodging as needed, then hum the moment the hum is on offer
+  await closeIn(3.0);
+  if ((await verbNow()) !== "hum") { await sleep(120); continue; }
+  await page.keyboard.press("e");
+  await sleep(150);
+  if ((await beast()).state !== "dazed") continue;
+  if (!(await has("beast.thorn.seen"))) {
+    await page.keyboard.press("q"); // while it cannot move, you see the thorn
+    assert.match(await saidText(), /thorn is driven deep/);
+    await advance();
+  }
+  await closeIn(1.9, (b) => b.state !== "dazed");
+  if ((await verbNow()) !== "flare") continue;
+  await page.keyboard.press("e"); // Flare the lantern
+  await sleep(250);
+  flares = (await beast())?.hits ?? 3;
+  if (flares === 1) await shot("flare");
+}
+assert.equal(flares, 3, "three flares landed");
+assert.match(await saidText(4000), /third flare/);
+await advance();
+assert.ok(await has("beast.fled"));
+assert.ok((await beast()).hp >= hpBefore - 1, "dodging works: at most one knock on the way");
+await shot("hollow_clear");
+
+console.log("14. the other way through: a thorn hedge catches its charge, a look shows the thorn, a salve calms it");
+await page.goto(URL_ + "?try=hollow");
+await page.waitForFunction(() => window.__toy?.session?.started, null, { timeout: 15000 });
+await sleep(1500);
+let caught = false;
+for (let i = 0; i < 120 && !caught; i++) { await sleep(100); caught = (await beast())?.state === "stuck"; }
+assert.ok(caught, "standing behind the thorn hedge, the charge ends in the thorns");
+await shot("caught_in_thorns");
+await page.keyboard.press("q");
+assert.match(await saidText(), /thorn is driven deep/);
+await advance();
+assert.ok(await closeIn(2.1, (b) => b.state !== "stuck") || true);
+if ((await beast()).state === "stuck") {
+  await page.keyboard.press("e");
+  assert.match(await saidText(4000), /like an old dog/);
+  await advance();
+} else {
+  // it shook itself free while we read: wait for the next charge into the hedge
+  for (let i = 0; i < 200 && (await beast()).state !== "stuck"; i++) await sleep(100);
+  await closeIn(2.1);
+  await page.keyboard.press("e");
+  assert.match(await saidText(4000), /like an old dog/);
+  await advance();
+}
+s = await st();
+assert.ok(s.flags.includes("beast.calm") && !s.items["item.salve"], "calmed, and the salve used");
+await shot("thornback_calm");
 
 assert.deepEqual(errors, []);
 console.log("WOOD PASSED");

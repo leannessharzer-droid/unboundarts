@@ -114,65 +114,6 @@
      ]
     },
     {
-     "id": "hesper.wood",
-     "when": [
-      {
-       "flag": "thrum.paw.healed"
-      },
-      {
-       "notFlag": "chat.hesper.wood"
-      }
-     ],
-     "lines": [
-      "hesper.wood.1",
-      "hesper.wood.2"
-     ],
-     "effects": [
-      {
-       "setFlag": "chat.hesper.wood"
-      }
-     ]
-    },
-    {
-     "id": "hesper.waking",
-     "when": [
-      {
-       "has": "item.lantern_lensed"
-      },
-      {
-       "knows": "cap.tune"
-      },
-      {
-       "flag": "waylodge.open"
-      },
-      {
-       "notFlag": "chat.hesper.waking"
-      }
-     ],
-     "lines": [
-      "hesper.waking.1",
-      "hesper.waking.2",
-      "hesper.waking.3"
-     ],
-     "effects": [
-      {
-       "setFlag": "chat.hesper.waking"
-      }
-     ]
-    },
-    {
-     "id": "hesper.done",
-     "when": [
-      {
-       "flag": "mill.yours"
-      }
-     ],
-     "lines": [
-      "hesper.done.1",
-      "hesper.done.2"
-     ]
-    },
-    {
      "id": "hesper.deed.kind",
      "when": [
       {
@@ -180,6 +121,9 @@
       },
       {
        "flag": "voice.kind"
+      },
+      {
+       "notFlag": "mill.yours"
       }
      ],
      "lines": [
@@ -245,6 +189,9 @@
       },
       {
        "flag": "voice.greedy"
+      },
+      {
+       "notFlag": "mill.yours"
       }
      ],
      "lines": [
@@ -310,6 +257,9 @@
       },
       {
        "flag": "voice.dry"
+      },
+      {
+       "notFlag": "mill.yours"
       }
      ],
      "lines": [
@@ -372,6 +322,9 @@
      "when": [
       {
        "flag": "cellar.deed.read"
+      },
+      {
+       "notFlag": "mill.yours"
       }
      ],
      "lines": [
@@ -426,6 +379,65 @@
      ],
      "afterLines": [
       "hesper.deed.after"
+     ]
+    },
+    {
+     "id": "hesper.wood",
+     "when": [
+      {
+       "flag": "thrum.paw.healed"
+      },
+      {
+       "notFlag": "chat.hesper.wood"
+      }
+     ],
+     "lines": [
+      "hesper.wood.1",
+      "hesper.wood.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.hesper.wood"
+      }
+     ]
+    },
+    {
+     "id": "hesper.waking",
+     "when": [
+      {
+       "has": "item.lantern_lensed"
+      },
+      {
+       "knows": "cap.tune"
+      },
+      {
+       "flag": "waylodge.open"
+      },
+      {
+       "notFlag": "chat.hesper.waking"
+      }
+     ],
+     "lines": [
+      "hesper.waking.1",
+      "hesper.waking.2",
+      "hesper.waking.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.hesper.waking"
+      }
+     ]
+    },
+    {
+     "id": "hesper.done",
+     "when": [
+      {
+       "flag": "mill.yours"
+      }
+     ],
+     "lines": [
+      "hesper.done.1",
+      "hesper.done.2"
      ]
     },
     {
@@ -1623,6 +1635,67 @@
    "speakerKey": "name.wren",
    "nodes": [
     {
+     "id": "wren.beast.calm",
+     "when": [
+      {
+       "flag": "beast.calm"
+      },
+      {
+       "notFlag": "chat.wren.beast"
+      }
+     ],
+     "lines": [
+      "wren.calm.1",
+      "wren.calm.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.wren.beast"
+      }
+     ]
+    },
+    {
+     "id": "wren.beast.fled",
+     "when": [
+      {
+       "flag": "beast.fled"
+      },
+      {
+       "notFlag": "chat.wren.beast"
+      }
+     ],
+     "lines": [
+      "wren.fled.1",
+      "wren.fled.2"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.wren.beast"
+      }
+     ]
+    },
+    {
+     "id": "wren.map",
+     "when": [
+      {
+       "has": "item.mothmap"
+      },
+      {
+       "notFlag": "chat.wren.map"
+      }
+     ],
+     "lines": [
+      "wren.map.1",
+      "wren.map.2",
+      "wren.map.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "chat.wren.map"
+      }
+     ]
+    },
+    {
      "id": "wren.double",
      "when": [
       {
@@ -1793,6 +1866,265 @@
      "id": "lantern.idle",
      "lines": [
       "lantern.idle.1"
+     ]
+    }
+   ]
+  },
+  {
+   "id": "dlg.graft.hollow",
+   "speakerKey": "name.graft",
+   "nodes": [
+    {
+     "id": "hollow.add.thorn",
+     "when": [
+      {
+       "flag": "hollow.glow"
+      },
+      {
+       "notFlag": "hollow.thorn"
+      },
+      {
+       "learned": "node.botany.double"
+      },
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.second"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.thorn2",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "hollow.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         },
+         {
+          "setFlag": "hollow.both"
+         },
+         {
+          "setFlag": "grafted.both"
+         }
+        ],
+        "lines": [
+         "graft.done.both"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hollow.add.glow",
+     "when": [
+      {
+       "flag": "hollow.thorn"
+      },
+      {
+       "notFlag": "hollow.glow"
+      },
+      {
+       "learned": "node.botany.double"
+      },
+      {
+       "has": "item.cut.glow"
+      }
+     ],
+     "lines": [
+      "graft.second"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow2",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "hollow.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         },
+         {
+          "setFlag": "hollow.both"
+         },
+         {
+          "setFlag": "grafted.both"
+         }
+        ],
+        "lines": [
+         "graft.done.both"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hollow.full.glow",
+     "when": [
+      {
+       "flag": "hollow.glow"
+      }
+     ],
+     "lines": [
+      "graft.full"
+     ]
+    },
+    {
+     "id": "hollow.full.thorn",
+     "when": [
+      {
+       "flag": "hollow.thorn"
+      }
+     ],
+     "lines": [
+      "graft.full"
+     ]
+    },
+    {
+     "id": "hollow.pick.both",
+     "when": [
+      {
+       "has": "item.cut.glow"
+      },
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "hollow.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         }
+        ],
+        "lines": [
+         "graft.done.glow"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.thorn",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "hollow.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         }
+        ],
+        "lines": [
+         "graft.done.thorn"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hollow.pick.glow",
+     "when": [
+      {
+       "has": "item.cut.glow"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.glow",
+        "effects": [
+         {
+          "take": "item.cut.glow"
+         },
+         {
+          "setFlag": "hollow.glow"
+         },
+         {
+          "setFlag": "grafted.glow"
+         }
+        ],
+        "lines": [
+         "graft.done.glow"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hollow.pick.thorn",
+     "when": [
+      {
+       "has": "item.cut.thorn"
+      }
+     ],
+     "lines": [
+      "graft.pick"
+     ],
+     "choice": {
+      "options": [
+       {
+        "labelKey": "choice.graft.thorn",
+        "effects": [
+         {
+          "take": "item.cut.thorn"
+         },
+         {
+          "setFlag": "hollow.thorn"
+         },
+         {
+          "setFlag": "grafted.thorn"
+         }
+        ],
+        "lines": [
+         "graft.done.thorn"
+        ]
+       },
+       {
+        "labelKey": "choice.graft.not"
+       }
+      ]
+     }
+    },
+    {
+     "id": "hollow.none",
+     "lines": [
+      "graft.none"
      ]
     }
    ]
@@ -2467,6 +2799,66 @@
      "flag": "lantern.awake"
     }
    ]
+  },
+  {
+   "id": "disc.moths",
+   "size": "small",
+   "nameKey": "disc.moths",
+   "when": [
+    {
+     "flag": "moths.gift"
+    }
+   ]
+  },
+  {
+   "id": "disc.hollow",
+   "size": "small",
+   "nameKey": "disc.hollow",
+   "when": [
+    {
+     "flag": "seen.hollow"
+    }
+   ]
+  },
+  {
+   "id": "disc.beast.note",
+   "size": "small",
+   "nameKey": "disc.beast.note",
+   "when": [
+    {
+     "flag": "beast.note.known"
+    }
+   ]
+  },
+  {
+   "id": "disc.beast.thorn",
+   "size": "small",
+   "nameKey": "disc.beast.thorn",
+   "when": [
+    {
+     "flag": "beast.thorn.seen"
+    }
+   ]
+  },
+  {
+   "id": "disc.beast.calm",
+   "size": "medium",
+   "nameKey": "disc.beast.calm",
+   "when": [
+    {
+     "flag": "beast.calm"
+    }
+   ]
+  },
+  {
+   "id": "disc.beast.fled",
+   "size": "medium",
+   "nameKey": "disc.beast.fled",
+   "when": [
+    {
+     "flag": "beast.fled"
+    }
+   ]
   }
  ],
  "leads": [
@@ -2721,6 +3113,20 @@
     "hint.wake.2",
     "hint.wake.3"
    ]
+  },
+  {
+   "id": "lead.hollow",
+   "doneWhen": [
+    {
+     "flag": "hollow.clear"
+    }
+   ],
+   "leadKey": "lead.hollow",
+   "hints": [
+    "hint.hollow.1",
+    "hint.hollow.2",
+    "hint.hollow.3"
+   ]
   }
  ],
  "remarks": [
@@ -2794,6 +3200,25 @@
     }
    ],
    "key": "remark.hedge"
+  },
+  {
+   "id": "remark.hollow",
+   "speakerKey": "name.lantern",
+   "when": [
+    {
+     "flag": "lantern.awake"
+    },
+    {
+     "inZone": "alderreach.hollow"
+    },
+    {
+     "notFlag": "beast.fled"
+    },
+    {
+     "notFlag": "beast.calm"
+    }
+   ],
+   "key": "remark.hollow"
   }
  ]
 }

@@ -294,6 +294,22 @@ export const ZoneDef = z.strictObject({
   inside: z.boolean().optional(), // a room: beyond its floor there is only the dark
   dark: z.number().min(0).max(1).optional(), // how dark it is without a light, 0 to 1
   raceFlag: Id.optional(), // the mill race carries water once this flag is set
+  // A creature that can fight, while its conditions hold. Its rules live in src/core/creature.ts.
+  creature: z
+    .strictObject({
+      id: Id,
+      nameKey: Key,
+      sprite: Id,
+      at: z.tuple([z.number(), z.number()]), // its home, in tiles
+      thornHost: Id.optional(), // the object whose thorn graft catches a charge
+      when: z.array(Cond),
+      fledEffects: z.array(Effect), // driven off with three flares
+      calmEffects: z.array(Effect), // treated while it was open
+      treatItem: Id, // what treating it needs and uses
+      thornFlag: Id, // set by looking at it while it is open: you see what is wrong with it
+      noteFlag: Id, // set by looking at it once you know Resonance: you hear its note
+    })
+    .optional(),
   // A way out that the player simply walks into: a doorway, a gap in a fence. Its tiles can be walked on only while it is open.
   exits: z
     .array(

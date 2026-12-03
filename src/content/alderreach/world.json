@@ -404,7 +404,7 @@
     "tgggggggggpppggggggggggtgt",
     "tggtggggggggppppppgggggggt",
     "tgggggggtgggggggppgggtgggt",
-    "tggggggggggggggggppggggggt",
+    "tggggggggggggggggppggggggg",
     "tgggtgggggggggggggppgggggt",
     "tggggggggggtgggggggppggtgt",
     "tgggggggggggggggggggppgggt",
@@ -415,6 +415,10 @@
     "from_road": [
      1,
      8
+    ],
+    "hollow_edge": [
+     24,
+     12
     ]
    },
    "areas": [
@@ -445,8 +449,130 @@
       "spawn": "wood_edge"
      },
      "face": 1
+    },
+    {
+     "id": "exit.hollow",
+     "at": [
+      25,
+      12
+     ],
+     "to": {
+      "zone": "alderreach.hollow",
+      "spawn": "from_wood"
+     },
+     "face": 3,
+     "when": [
+      {
+       "flag": "moths.gift"
+      }
+     ]
+    }
+   ],
+   "scenery": [
+    {
+     "art": "bramble",
+     "at": [
+      25.5,
+      13
+     ],
+     "when": [
+      {
+       "notFlag": "moths.gift"
+      }
+     ]
     }
    ]
+  },
+  {
+   "id": "alderreach.hollow",
+   "nameKey": "zone.hollow",
+   "rows": [
+    "tttttttttttttttttt",
+    "ttttttrrrrrrtttttt",
+    "tttgggggggggggggtt",
+    "ttgggggggggggggggt",
+    "tgggggggggggggtggt",
+    "tggtgggggggggggggt",
+    "ggggggggggggggggtt",
+    "tgggggggggggggggtt",
+    "tggggggggggggtgggt",
+    "ttgggggggggggggggt",
+    "tttgggggtggggggttt",
+    "tttttttttttttttttt"
+   ],
+   "spawns": {
+    "from_wood": [
+     1,
+     6
+    ]
+   },
+   "areas": [
+    {
+     "id": "area.hollow",
+     "rect": [
+      1,
+      2,
+      16,
+      8
+     ],
+     "onEnter": [
+      {
+       "setFlag": "seen.hollow"
+      }
+     ]
+    }
+   ],
+   "exits": [
+    {
+     "id": "exit.wood",
+     "at": [
+      0,
+      6
+     ],
+     "to": {
+      "zone": "alderreach.wood",
+      "spawn": "hollow_edge"
+     },
+     "face": 1
+    }
+   ],
+   "creature": {
+    "id": "beast.thornback",
+    "nameKey": "name.thornback",
+    "sprite": "thornback",
+    "at": [
+     9,
+     4
+    ],
+    "thornHost": "obj.hollow.stump",
+    "when": [
+     {
+      "notFlag": "beast.fled"
+     },
+     {
+      "notFlag": "beast.calm"
+     }
+    ],
+    "fledEffects": [
+     {
+      "setFlag": "beast.fled"
+     },
+     {
+      "setFlag": "hollow.clear"
+     }
+    ],
+    "calmEffects": [
+     {
+      "setFlag": "beast.calm"
+     },
+     {
+      "setFlag": "hollow.clear"
+     }
+    ],
+    "treatItem": "item.salve",
+    "thornFlag": "beast.thorn.seen",
+    "noteFlag": "beast.note.known"
+   }
   }
  ],
  "locations": [
@@ -465,6 +591,11 @@
    "id": "loc.wood",
    "nameKey": "loc.wood",
    "seenFlag": "seen.wood"
+  },
+  {
+   "id": "loc.hollow",
+   "nameKey": "loc.hollow",
+   "seenFlag": "seen.hollow"
   }
  ],
  "objects": [
@@ -2308,6 +2439,35 @@
      "doneKey": "done.salve"
     },
     {
+     "tag": "aff.brewable",
+     "when": [
+      {
+       "flag": "salve.made"
+      },
+      {
+       "lacks": "item.salve"
+      }
+     ],
+     "requires": {
+      "when": [
+       {
+        "has": "item.greywort"
+       }
+      ],
+      "missingKey": "need.greywort"
+     },
+     "puzzle": "pz.brew.salve",
+     "effects": [
+      {
+       "take": "item.greywort"
+      },
+      {
+       "give": "item.salve"
+      }
+     ],
+     "doneKey": "done.salve.again"
+    },
+    {
      "tag": "aff.lookable",
      "text": [
       {
@@ -2607,6 +2767,30 @@
    ],
    "affords": [
     {
+     "tag": "aff.lookable",
+     "when": [
+      {
+       "flag": "stump.glow"
+      },
+      {
+       "notFlag": "moths.gift"
+      }
+     ],
+     "text": [
+      {
+       "key": "moths.gift"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.mothmap"
+      },
+      {
+       "setFlag": "moths.gift"
+      }
+     ]
+    },
+    {
      "tag": "aff.graftable",
      "dialogue": "dlg.graft.stump",
      "when": [
@@ -2710,6 +2894,30 @@
     }
    ],
    "affords": [
+    {
+     "tag": "aff.lookable",
+     "when": [
+      {
+       "flag": "hedge.glow"
+      },
+      {
+       "notFlag": "moths.gift"
+      }
+     ],
+     "text": [
+      {
+       "key": "moths.gift"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.mothmap"
+      },
+      {
+       "setFlag": "moths.gift"
+      }
+     ]
+    },
     {
      "tag": "aff.graftable",
      "dialogue": "dlg.graft.hedge",
@@ -2837,6 +3045,183 @@
       },
       {
        "key": "look.hearth"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.hollow.stump",
+   "zone": "alderreach.hollow",
+   "loc": "loc.hollow",
+   "at": [
+    8,
+    7
+   ],
+   "size": [
+    2,
+    1
+   ],
+   "look": {
+    "shape": "stand",
+    "labelKey": "label.hollow",
+    "art": "hedgestump"
+   },
+   "states": [
+    {
+     "when": [
+      {
+       "flag": "hollow.glow"
+      },
+      {
+       "flag": "hollow.thorn"
+      }
+     ],
+     "state": "both",
+     "labelKey": "label.hollow.both"
+    },
+    {
+     "when": [
+      {
+       "flag": "hollow.glow"
+      }
+     ],
+     "state": "glow",
+     "labelKey": "label.hollow.glow"
+    },
+    {
+     "when": [
+      {
+       "flag": "hollow.thorn"
+      }
+     ],
+     "state": "thorn",
+     "labelKey": "label.hollow.thorn"
+    }
+   ],
+   "affords": [
+    {
+     "tag": "aff.graftable",
+     "dialogue": "dlg.graft.hollow",
+     "when": [
+      {
+       "notFlag": "hollow.both"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "when": [
+        {
+         "flag": "hollow.glow"
+        },
+        {
+         "flag": "hollow.thorn"
+        }
+       ],
+       "key": "look.host.both"
+      },
+      {
+       "when": [
+        {
+         "flag": "hollow.glow"
+        }
+       ],
+       "key": "look.host.glow"
+      },
+      {
+       "when": [
+        {
+         "flag": "hollow.thorn"
+        }
+       ],
+       "key": "look.host.thorn"
+      },
+      {
+       "when": [
+        {
+         "knows": "cap.graft"
+        }
+       ],
+       "key": "look.hollow.known"
+      },
+      {
+       "key": "look.hollow"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.wood.greywort",
+   "zone": "alderreach.wood",
+   "loc": "loc.wood",
+   "at": [
+    21,
+    9
+   ],
+   "solid": false,
+   "look": {
+    "shape": "stand",
+    "special": "herb",
+    "art": "greywort",
+    "labelKey": "label.greywort"
+   },
+   "affords": [
+    {
+     "tag": "aff.takeable",
+     "when": [
+      {
+       "lacks": "item.greywort"
+      }
+     ],
+     "text": [
+      {
+       "key": "take.greywort.wood"
+      }
+     ],
+     "effects": [
+      {
+       "give": "item.greywort"
+      }
+     ]
+    },
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "key": "look.greywort.wood"
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "obj.hollow.boar",
+   "zone": "alderreach.hollow",
+   "loc": "loc.hollow",
+   "at": [
+    9,
+    3
+   ],
+   "visibleWhen": [
+    {
+     "flag": "beast.calm"
+    }
+   ],
+   "look": {
+    "shape": "npc",
+    "labelKey": "name.thornback",
+    "sprite": "thornback"
+   },
+   "affords": [
+    {
+     "tag": "aff.lookable",
+     "text": [
+      {
+       "key": "look.boar.calm"
       }
      ]
     }

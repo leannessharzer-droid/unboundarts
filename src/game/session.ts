@@ -316,6 +316,54 @@ export class Session implements UiModel {
     await this.ui.say(this.t(r.key), this.t(r.speakerKey));
   }
 
+  // ------------------------------------------------------------------ a creature that can fight
+  private creature() {
+    return this.pack.zones.get(this.state.zone)?.creature;
+  }
+
+  /** Look at the creature. What you see depends on what it is doing and what you know: this is how you study it. */
+  studyBeast(phase: "open" | "roam"): Promise<void> {
+    return this.guard(async () => {
+      const cr = this.creature();
+      if (!cr) return;
+      let key = "beast.look.roam";
+      const fx: Effect[] = [];
+      if (phase === "open" && !this.state.flags.has(cr.thornFlag)) {
+        key = "beast.look.thorn";
+        fx.push({ setFlag: cr.thornFlag });
+      } else if (this.state.caps.has("cap.tune") && !this.state.flags.has(cr.noteFlag)) {
+        key = "beast.look.note";
+        fx.push({ setFlag: cr.noteFlag });
+      } else if (phase === "open") key = "beast.look.open";
+      else if (this.state.flags.has(cr.noteFlag)) key = "beast.look.known";
+      logEvent(this.state, "study", key);
+      const events = applyEffects(this.state, this.pack, fx);
+      await this.present(events, () => this.ui.say(this.t(key)));
+    });
+  }
+
+  /** The fight is over: driven off with flares, or calmed by treating what was wrong with it. */
+  beastDone(how: "fled" | "calm"): Promise<void> {
+    return this.guard(async () => {
+      const cr = this.creature();
+      if (!cr) return;
+      logEvent(this.state, "fight", how);
+      const fx = how === "fled" ? cr.fledEffects : [{ take: cr.treatItem }, ...cr.calmEffects];
+      const events = applyEffects(this.state, this.pack, fx);
+      await this.present(events, () => this.ui.say(this.t(how === "fled" ? "beast.done.fled" : "beast.done.calm")));
+    });
+  }
+
+  /** Out of hearts. Nothing is lost: you come to at the Waylodge with everything you had. */
+  knockedOut(): Promise<void> {
+    return this.guard(async () => {
+      logEvent(this.state, "fight", "down");
+      await this.world.changeZone("alderreach.waylodge", "door", 2);
+      await this.ui.say(this.t("beast.down"));
+      this.refreshHud();
+    });
+  }
+
   /** The player walked into a way out. The world fades, the place changes and the save is brought up to date. */
   async leaveBy(zone: string, spawn: string, face?: number): Promise<void> {
     this.running += 1;

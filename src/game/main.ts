@@ -72,6 +72,17 @@ const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; 
       "chat.hesper.wood", "oven.tin.told", "mill.tin.taken"],
     items: { "item.lantern_lensed": 1 },
   },
+  // the Hollow, with a thorn hedge grown on the stump and a salve in the Bag: catch the Thornback, then calm it or drive it out
+  hollow: {
+    zone: "alderreach.hollow", spawn: "from_wood", at: [9, 8.7], caps: ["cap.mend", "cap.tune", "cap.fetch", "cap.brew", "cap.reveal", "cap.graft", "cap.lantern"],
+    arts: ["art.apothecary", "art.botany"],
+    flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill",
+      "seen.mill_inside", "mill.grain.taken", "mill.flour.made", "yard.oven.mended", "bread.baked", "tam.met", "yard.chime.tuned", "mill.stone.tuned", "seen.cellar",
+      "cellar.bread.left", "thrum.friend", "lens.fetched", "thrum.named", "thrum.name.pip", "waylodge.open", "greywort.taken", "salve.made", "thrum.paw.healed",
+      "chat.hesper.wood", "oven.tin.told", "mill.tin.taken", "seen.wood", "stump.glow", "grafted.glow", "hollow.thorn", "grafted.thorn", "moths.gift",
+      "chat.wren.map", "chat.wren.glow", "chat.wren.thorn", "lantern.awake", "lantern.perk.wide", "chat.hesper.waking", "said.remark.wake", "said.remark.hollow"],
+    items: { "item.lantern_awake": 1, "item.salve": 1, "item.mothmap": 1 },
+  },
   mend: {
     zone: "alderreach.mill_road", spawn: "start", at: [14, 21.4], caps: ["cap.mend"],
     flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill",

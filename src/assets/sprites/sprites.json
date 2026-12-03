@@ -159,5 +159,30 @@
         "frames": 1
       }
     }
+  },
+  "thornback": {
+    "w": 64,
+    "h": 64,
+    "cols": 1,
+    "foot": 48,
+    "top": 9,
+    "anims": {
+      "stand.south": {
+        "row": 0,
+        "frames": 1
+      },
+      "stand.west": {
+        "row": 1,
+        "frames": 1
+      },
+      "stand.north": {
+        "row": 2,
+        "frames": 1
+      },
+      "stand.east": {
+        "row": 3,
+        "frames": 1
+      }
+    }
   }
 }

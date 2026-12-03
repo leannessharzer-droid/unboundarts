@@ -187,6 +187,20 @@ export function validatePack(pack: Pack): Problem[] {
       else if (!target.spawns[exit.to.spawn]) bad(where, `unknown spawn ${exit.to.zone}/${exit.to.spawn}`);
     }
     for (const sc of zone.scenery ?? []) conds(`${zone.id} scenery ${sc.art}`, sc.when);
+    if (zone.creature) {
+      const cr = zone.creature;
+      key(cr.id, cr.nameKey);
+      conds(cr.id, cr.when);
+      effects(cr.id, cr.fledEffects);
+      effects(cr.id, cr.calmEffects);
+      if (!pack.items.has(cr.treatItem)) bad(cr.id, `unknown item ${cr.treatItem}`);
+      itemsUsed.add(cr.treatItem);
+      flagsSet.add(cr.thornFlag);
+      flagsSet.add(cr.noteFlag);
+      flagsRead.add(cr.thornFlag);
+      flagsRead.add(cr.noteFlag);
+      if (cr.thornHost && !pack.objects.has(cr.thornHost)) bad(cr.id, `unknown object ${cr.thornHost}`);
+    }
     for (const a of zone.areas ?? []) effects(`${zone.id}/${a.id}`, a.onEnter);
     if (zone.raceFlag) flagsRead.add(zone.raceFlag);
     for (const cameo of zone.cameos ?? []) {

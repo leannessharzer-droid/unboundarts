@@ -120,6 +120,11 @@
           "effects": []
         }
       ]
+    },
+    {
+      "id": "item.mothmap",
+      "nameKey": "item.mothmap.name",
+      "descKey": "item.mothmap.desc"
     }
   ],
   "caps": [

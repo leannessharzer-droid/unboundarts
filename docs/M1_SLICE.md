@@ -15,8 +15,8 @@
 | 1️⃣ | Discovery graph | Real trees for each Art. Nodes learned by doing, by a teacher or by a clue. Perks that change how a screen plays. Shapes one step away. | ✅ 0.7.0 |
 | 2️⃣ | Botany and the forest | The third linked Art. Graft out in the world. A forest with a teacher. | ✅ 0.8.0 |
 | 3️⃣ | The lantern wakes | The lantern becomes a companion with opinions, remarks and a perk choice | ✅ 0.9.0 |
-| 4️⃣ | Creatures and one fight | Creature study, a real time fight where each Art adds a move, and a way through without fighting | Next |
-| 5️⃣ | Underground, two solutions, restoration | An underground site, one obstacle with two working answers, a village project with a lasting change, more people | |
+| 4️⃣ | Creatures and one fight | Creature study, a real time fight where each Art adds a move, and a way through without fighting | ✅ 0.10.0 |
+| 5️⃣ | Underground, two solutions, restoration | An underground site, one obstacle with two working answers, a village project with a lasting change, more people | Next |
 | 6️⃣ | The ten acceptance tests | Checked one by one, then Leanne's feel check | |
 
 ## 1. The discovery graph (0.7.0)
@@ -71,3 +71,25 @@ The design document's lantern chain, step 5: woken through knowledge and a ritua
 **New systems, reusable for every companion to come:** remarks (things a companion says once, when their moment comes) and talking to an item in the Bag.
 
 **Art made:** the hearth (1 generation).
+
+## 4. Creatures and the fight (0.10.0)
+
+| | What | How it plays |
+|---|---|---|
+| 🦋 | **The moths** | Look closely at a lamp hedge and a moth leaves you a scrap of bark with a map on it. The chain from the design document: a luminous graft, moths drawn to it, a hidden place. |
+| 🗺️ | **The Hollow** | East of the wood, opened by the moths' map. Wren warns you what lives there. |
+| 🐗 | **The Thornback** | A boar with thorns down its back, guarding a rock with a mouth under it. |
+| ⚠️ | **It warns** | Head down, a red line on the ground: that is where it will charge, and the line does not follow you. Step out of it. |
+| 🔔 | **Resonance in a fight** | Look at it once you know Resonance and you hear its note. Hum it close and it is dazed. |
+| 🌹 | **Botany in a fight** | A thorn hedge grafted in its path catches the charge and holds it. |
+| 🏮 | **The lantern in a fight** | While it is dazed or caught, flare the lantern. Three flares and it flees the Hollow for good. |
+| 🧪 | **Or no fight at all** | While it is held, look again and you see a thorn deep in its foreleg. Treat it with a salve (Apothecary) and it lies down by the rock like an old dog. |
+| ❤️ | **Three hearts** | Shown only near a fight. Out of hearts and you come to at the Waylodge. Nothing is lost. |
+
+**Rules:** `src/core/creature.ts`, with six unit tests (the warning fixes the line, stepping aside avoids the hit, walls only shake it, thorns hold it, three flares, treating it). Bots open it up the same two ways a player can.
+
+**Tested in Chrome, keyboard only:** the moths, Wren, studying it, dodging a real charge, humming, looking, three flares. Then a second run through the practice link: caught in the thorns, the thorn seen, the salve, calm.
+
+**Art made:** the Thornback (1 generation, four sides). **10 generations in M1 so far.**
+
+**Try it:** https://unbound-arts-play.netlify.app/?try=hollow (a thorn hedge already grown, a salve in the Bag).

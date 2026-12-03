@@ -69,6 +69,9 @@ Every choice here would be costly to undo later. Each row says what was decided,
 
 | D58 | 2026-12-03 | Botany is played out in the world, not on a screen: take a cutting, graft it onto a living root, and the root changes for good. Traits follow plain, predictable rules you can see. | The design document: botany performs grafting, planting and care in the environment, with guided predictable trait rules, not blind combination grinding. | Medium. Each new trait or root is content, not code. | 💡 |
 
+| D59 | 2026-12-03 | Fighting is done with what you have learned, never with a weapon. A creature warns before it acts, and the warning shows where. Arts open it up (Resonance dazes, a Botany thorn hedge catches), the lantern drives it off, and an Apothecary remedy can end the fight with no winner. Losing costs nothing. | The design document: real time, readable telegraphs, dodging, positioning, preparation, research that reveals vulnerabilities, non combat approaches, no punitive loss. The master plan: each Art adds a fight verb, no combat class. | Medium. Each new creature is a new set of rules in one file. | 💡 |
+| D60 | 2026-12-03 | The moths' gift is a closer look at a lamp hedge, not a second action, so a thing never offers two choices where one will do. | The choose menu appeared on a hedge that could both be grafted and watched. | Cheap. | ✅ |
+
 ## Still open
 
 | # | Question | When it must be settled |
