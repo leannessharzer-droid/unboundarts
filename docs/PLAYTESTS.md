@@ -14,6 +14,27 @@ The same questions are built into the end card of the build, so the answers can 
 
 ---
 
+## Feel check 4: the whole M1 slice
+
+| | |
+|---|---|
+| 🔗 **Link** | https://unbound-arts-play.netlify.app/?try=wood on the laptop. You start at the edge of Thornwick Wood with the mill story done. It never touches your real save. |
+| ⏱️ **How long** | About 20 to 30 minutes (estimated, already halved) |
+| 🛑 **Where to stop** | When the market opens in Hesper's yard, or after 30 minutes, whichever comes first |
+| 📅 **Asked** | 2026-12-03 |
+| 📥 **Answers** | Waiting |
+
+### The exact questions
+
+| # | Question | Answers | What each answer decides |
+|---|---|---|---|
+| 1 | Did the discoveries make you want to keep going? | Yes / Sometimes / No | **Yes:** M1 passes and M2 planning starts. **Sometimes:** ask where it dipped, fix that part first. **No:** ask what was missing before anything new is built. |
+| 2 | Which moment felt best? | The first graft / The lantern waking / The Thornback / The Seedvault / The field and the market | Whatever wins is what M2 leans into first. |
+| 3 | Were you ever stuck not knowing what to try? | Never / Once / More than once | **Once or more:** ask where, then fix that lead or its hints. |
+| 4 | Could you read the Thornback's warning in time to step aside? | Yes / Mostly / No | **Mostly or No:** a longer warning and a stronger line on the ground. |
+
+---
+
 ## Feel check 3: the oven, investigate and find (M0 part two)
 
 | | |

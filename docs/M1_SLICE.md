@@ -17,7 +17,7 @@
 | 3️⃣ | The lantern wakes | The lantern becomes a companion with opinions, remarks and a perk choice | ✅ 0.9.0 |
 | 4️⃣ | Creatures and one fight | Creature study, a real time fight where each Art adds a move, and a way through without fighting | ✅ 0.10.0 |
 | 5️⃣ | Underground, two solutions, restoration | An underground site, one obstacle with two working answers, a village project with a lasting change, more people | ✅ 0.11.0 |
-| 6️⃣ | The ten acceptance tests | Checked one by one, then Leanne's feel check | Next |
+| 6️⃣ | The ten acceptance tests | Checked one by one, then Leanne's feel check | ✅ 0.11.1, Feel check 4 waiting |
 
 ## 1. The discovery graph (0.7.0)
 
@@ -117,3 +117,20 @@ The design document's lantern chain, step 5: woken through knowledge and a ritua
 **Art made:** seed cabinet, seed press, plot and stall (4 generations), Corin, Pell and Ivy (2 each, then 1 each for the small size). The burrow and the field states are drawn by the bake. **About 23 generations in M1 so far.**
 
 **Try it:** https://unbound-arts-play.netlify.app/?try=vault (the Thornback already calm, a glowcap cutting in the Bag).
+
+## 6. The ten acceptance tests (0.11.1)
+
+Most are checked by code in `test/acceptance.test.ts` (11 tests). The rest by the browser runs or by Leanne.
+
+| # | Acceptance test | Result | How it was checked |
+|---|---|---|---|
+| 1 | Learn the controls with no guide, recover from a crafting mistake | ✅ by code, 🙋 by feel | Every screen shows its keys. Puzzle tests prove a wrong try costs nothing (Mend, grinding, brewing). Whether a new player needs no guide is Feel check 4, question 3. |
+| 2 | Every item has a use, clue or trade value; the Bag stays readable | ✅ after a fix | Code finds every item's use. **Found:** sunbread stayed in the Bag forever. Hesper now takes it. At the end of everything the Bag holds 6 things or fewer. |
+| 3 | A skill unlock adds a real new action | ✅ | Every Art's verbs open actions on things in the world and none before they are learned. Perks change how screens play. |
+| 4 | A known place gains something new later | ✅ | The Hollow gains the burrow; the yard gains the plot, the field and the market. |
+| 5 | One obstacle with two working answers | ✅ | 40 bots: some drive the Thornback out, some calm it; every one still reaches the Seedvault and the market. |
+| 6 | The lantern's upgrade works and survives save and load | ✅ | Code, and the vault browser run now saves and loads the real way. |
+| 7 | A village project changes the world for good, no upkeep | ✅ | No effect in the game can undo a flag. Bots wander 150 more steps after the market opens: it stays. Checked again after a real load. |
+| 8 | Hints prevent getting stuck; nothing missable | ✅ after a fix | **Found a dead end:** grafting bramble onto both roots left no way to learn double grafting, so the lamp hedge, the Hollow and the field could never happen. Wren now notices and teaches it (D62). 60 bots finish every lead. Every lead has three hints. |
+| 9 | Save and load keeps everything, no doubled rewards | ✅ | Saves taken at 20 points inside M1 load back identical, then play on with nothing doubled. |
+| 10 | No fake buttons or empty promises | ✅ | The words are checked for promises of missing things. Every menu button is pressed in the extras browser run. |

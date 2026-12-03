@@ -452,6 +452,14 @@
                 }
               ],
               "howKey": "node.botany.double.how"
+            },
+            {
+              "when": [
+                {
+                  "flag": "wren.taught.double"
+                }
+              ],
+              "howKey": "node.botany.double.how2"
             }
           ]
         },

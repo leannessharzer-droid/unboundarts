@@ -340,6 +340,24 @@ assert.match(await hearAll(), /greywort in stock/);
 s = await st();
 for (const d of ["disc.field", "disc.corin", "disc.market"]) assert.ok(s.discovered.includes(d), d);
 
+console.log("10. save, then load it the way a player would: the yard stays changed");
+const before = await st();
+await page.evaluate(() => { const s = window.__toy.session; s.practice = false; s.saveNow(); });
+await page.goto(URL_);
+await page.waitForFunction(() => !!window.__toy && !!document.querySelector(".card.title"), null, { timeout: 20000 });
+await page.click('button:text-is("Continue")');
+await sleep(1200);
+const after = await st();
+const norm = (v) => (Array.isArray(v) ? [...v].sort() : v);
+for (const k of ["zone", "flags", "items", "caps", "arts"]) assert.deepEqual(norm(after[k]), norm(before[k]), `${k} changed across a load`);
+assert.deepEqual(after.discovered, before.discovered);
+assert.equal(await pic("obj.yard.plot"), "plot@reaped");
+assert.equal(await pic("obj.yard.stall"), "stall"); // the market is still there
+assert.ok(after.flags.includes("lantern.awake") && after.flags.some((f) => f.startsWith("lantern.perk.")), "the lantern's upgrade survives a load");
+assert.equal(await page.evaluate(() => document.querySelectorAll(".toast").length), 0, "loading must not replay discoveries");
+await shot("after_load");
+await page.evaluate(() => localStorage.clear());
+
 assert.deepEqual(errors, []);
 console.log("VAULT PASSED");
 await browser.close();

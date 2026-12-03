@@ -704,7 +704,7 @@
   "hint.wren.3": "Go east from the yard along the stream into the wood and talk to Wren at her camp.",
   "lead.graft": "Wren wonders what one root could carry, given two.",
   "hint.graft.1": "Try both cuttings: glowcap and bramble.",
-  "hint.graft.2": "Once you have grafted with both, a root that already carries one graft has room for another.",
+  "hint.graft.2": "Once you have grafted with both, a root that already carries one graft has room for another. If both your roots carry the same graft, ask Wren.",
   "hint.graft.3": "Graft glowcap spawn onto one root and a bramble cane onto another. Then take the other cutting back to a grafted root.",
   "label.hearth": "Old hearth",
   "name.lantern": "The lantern",
@@ -901,5 +901,9 @@
   "hint.market.3": "Talk to Hesper with the sunbread in your bag.",
   "remark.vault": "Oh, I know this hum. This is the old work. My glass is going all tingly.",
   "remark.market": "Listen to that. People. Arguing over the price of honey. It is beautiful.",
-  "grow.field": "While you were away the sunbarley came up under the lamp hedge. Hesper's yard has a gold field in it."
+  "grow.field": "While you were away the sunbarley came up under the lamp hedge. Hesper's yard has a gold field in it.",
+  "wren.full.1": "Both your roots carry the same graft. Hm. Now you think you are out of room.",
+  "wren.full.2": "A root is not a cup. Cut a little deeper at the second eye. It will take another.",
+  "wren.full.3": "Go on. Try your other cutting on one of them.",
+  "node.botany.double.how2": "Ask Wren once every root you know carries a graft"
 }

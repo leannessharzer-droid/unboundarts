@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-03. **Build:** 0.11.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-03. **Build:** 0.11.1. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -9,7 +9,8 @@
 - **New engine rule (D61):** some changes happen while you are away and show the next time you arrive.
 - **People:** 6 to talk to (Hesper, Tam, Wren, Corin, Pell and Ivy) plus the lantern.
 - **Feel check 3 (the oven pin):** No. Too handed to you, too short, no reward, no skills used. Mend is frozen (D57) and the effort went to M1, where finds need the Arts you have learned.
-- **Next:** stage 6, the design document's 10 acceptance tests checked one by one, then one feel check for Leanne: do the discoveries make you want to keep going?
+- **Stage 6 (0.11.1):** all 10 acceptance tests pass. Two real problems were found and fixed: a grafting dead end (D62) and sunbread that never left the Bag.
+- **Next:** Feel check 4, the whole M1 slice from the edge of the wood.
 
 **Practice links:** `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
 
@@ -34,7 +35,7 @@
 |---|---|---|
 | ✅ | Master plan v1.1, stress tested | `docs/plan` |
 | ✅ | Repository, branch rules, build and test pipeline | `README.md` |
-| ✅ | Rules engine: Senses, verbs and tags | 75 unit tests |
+| ✅ | Rules engine: Senses, verbs and tags | 86 unit tests |
 | ✅ | Content checker that refuses dead ends and loose ends | Runs in the tests and at every load |
 | ✅ | Saving with versions, copy, load and a kept version 1 save | `test/fixtures/save.v1.json` |
 | ✅ | Bot players | 300 random players all reach the end |
@@ -56,14 +57,13 @@
 
 ## Waiting on Leanne
 
-Nothing right now. The next feel check comes after stage 6.
+**Feel check 4:** about 20 to 30 minutes at https://unbound-arts-play.netlify.app/?try=wood and four questions (`docs/PLAYTESTS.md`).
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🧪 | M1 stage 6 | The design document's 10 acceptance tests checked one by one, fixes for any that fail | Now |
-| 🙋 | Feel check 4 | About 20 minutes from a fresh start: do the discoveries make you want to keep going? | After stage 6 |
+| 🙋 | Feel check 4 | Do the discoveries make you want to keep going? | Now |
 | 🗺️ | M2 | Decided after Feel check 4 | Later |
 
 ## What Playtest 2 changed in the plan

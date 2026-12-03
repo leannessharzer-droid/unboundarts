@@ -445,6 +445,9 @@
      ],
      "effects": [
       {
+       "take": "item.sunbread"
+      },
+      {
        "setFlag": "market.open"
       }
      ]
@@ -1757,6 +1760,60 @@
      "effects": [
       {
        "setFlag": "chat.wren.map"
+      }
+     ]
+    },
+    {
+     "id": "wren.full.thorn",
+     "when": [
+      {
+       "flag": "stump.thorn"
+      },
+      {
+       "flag": "hedge.thorn"
+      },
+      {
+       "notFlag": "grafted.glow"
+      },
+      {
+       "notFlag": "wren.taught.double"
+      }
+     ],
+     "lines": [
+      "wren.full.1",
+      "wren.full.2",
+      "wren.full.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "wren.taught.double"
+      }
+     ]
+    },
+    {
+     "id": "wren.full.glow",
+     "when": [
+      {
+       "flag": "stump.glow"
+      },
+      {
+       "flag": "hedge.glow"
+      },
+      {
+       "notFlag": "grafted.thorn"
+      },
+      {
+       "notFlag": "wren.taught.double"
+      }
+     ],
+     "lines": [
+      "wren.full.1",
+      "wren.full.2",
+      "wren.full.3"
+     ],
+     "effects": [
+      {
+       "setFlag": "wren.taught.double"
       }
      ]
     },
