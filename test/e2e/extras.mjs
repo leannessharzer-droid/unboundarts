@@ -217,7 +217,7 @@ for (let guard = 0; guard < 80; guard++) {
   if (mv.do === "turn" || mv.do === "place") {
     // drop it a little off centre and without turning it: the easier setting must take it anyway
     const to = await page.evaluate((id) => window.__toy.overlay.view.slotPos(id), mv.slot);
-    await drag([mv.at.x, mv.at.y], [to.x + 30, to.y + 18]);
+    await drag([mv.at.x, mv.at.y], [to.x + 12, to.y + 9]); // off centre, but nearer this slot than its neighbour
     const seated = (await mend()).parts.find((p) => p.id === mv.part);
     assert.ok(seated.placed, "the easier setting seats a part dropped nearby, whichever way it lies");
     seatedNearby++;
