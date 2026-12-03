@@ -197,11 +197,15 @@ export const MendPuzzle = z.strictObject({
         x: z.number(), // board position, 0 to 1
         y: z.number(),
         rot: z.number().int().min(0).max(3),
-        broken: z.boolean().optional(), // starts jammed with a broken part to pull out first
+        broken: z.boolean().optional(), // starts jammed with a cracked part to pull out first. Easy to see.
+        fitted: z.boolean().optional(), // starts with a sound part in it
+        worn: z.boolean().optional(), // starts with a worn part in it that looks fine. Only the crank or pulling it shows it.
+        under: Id.optional(), // sits under this other slot, so that one must come off first to reach it
+        size: z.number().int().min(1).max(3).optional(), // the size of part it wants, 2 if not given
       }),
     )
     .min(1),
-  parts: z.array(z.strictObject({ id: Id, shape: MendShape, item: Id.optional() })).min(1),
+  parts: z.array(z.strictObject({ id: Id, shape: MendShape, item: Id.optional(), size: z.number().int().min(1).max(3).optional() })).min(1),
 });
 export type MendPuzzle = z.infer<typeof MendPuzzle>;
 

@@ -75,13 +75,15 @@ export class Sound {
   }
 
   /** Short named sounds. Kept soft on purpose. */
-  play(name: "tick" | "take" | "snap" | "turn" | "wrong" | "pull" | "mended" | "locked" | "discovery" | "unlock" | "open" | "step_away" | "page" | "skitter" | "chirp" | "door"): void {
+  play(name: "tick" | "take" | "snap" | "turn" | "wrong" | "pull" | "mended" | "locked" | "discovery" | "unlock" | "open" | "step_away" | "page" | "skitter" | "chirp" | "door" | "crank" | "catch"): void {
     switch (name) {
       case "tick": this.note(660, 0, 0.08, 0.05, "sine"); break;
       case "page": this.note(520, 0, 0.07, 0.035, "sine"); break;
       case "take": this.note(523, 0, 0.09, 0.07); this.note(784, 0.07, 0.14, 0.07); break;
       case "turn": this.note(440, 0, 0.07, 0.04, "square"); break;
       case "snap": this.note(330, 0, 0.08, 0.06, "square"); this.note(990, 0.02, 0.11, 0.05, "sine"); break;
+      case "crank": [0, 0.07, 0.14, 0.21].forEach((t) => this.note(523, t, 0.04, 0.035, "square")); break;
+      case "catch": this.note(147, 0, 0.18, 0.08, "triangle"); this.note(110, 0.05, 0.2, 0.06, "sine"); break;
       case "wrong": this.note(196, 0, 0.14, 0.06, "sine"); break;
       case "pull": this.note(294, 0, 0.07, 0.07, "square"); this.note(220, 0.06, 0.1, 0.06, "square"); break;
       case "step_away": this.note(330, 0, 0.08, 0.04, "sine"); break;

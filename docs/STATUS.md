@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-02. **Build:** 0.4.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-02. **Build:** 0.5.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -8,6 +8,7 @@
 - **New rule (D47):** Claude tests looks, art, speed and function. Leanne is asked only when a human is needed: is a new mechanic fun, does it feel right.
 - **M0 part one is built:** the remedy bench. A cut paw, greywort by the stream, the Waylodge workroom and a salve brewed by hand. Every input works.
 - **Feel check 1:** the bench controls were unclear. Fixed in 0.4.1: each tool shows its controls. Her second try: a fine salve in 30 seconds, no hints. She also found the hands on screens too easy, Mend most of all.
+- **M0 part two, step one (0.5.0):** Mend is now a puzzle about finding what is wrong. Hidden wear, parts under other parts, spares of the wrong size and a crank to prove it. Waiting on Feel check 2.
 
 ## Where everything lives
 
@@ -30,7 +31,7 @@
 |---|---|---|
 | ✅ | Master plan v1.1, stress tested | `docs/plan` |
 | ✅ | Repository, branch rules, build and test pipeline | `README.md` |
-| ✅ | Rules engine: Senses, verbs and tags | 65 unit tests |
+| ✅ | Rules engine: Senses, verbs and tags | 72 unit tests |
 | ✅ | Content checker that refuses dead ends and loose ends | Runs in the tests and at every load |
 | ✅ | Saving with versions, copy, load and a kept version 1 save | `test/fixtures/save.v1.json` |
 | ✅ | Bot players | 300 random players all reach the end |

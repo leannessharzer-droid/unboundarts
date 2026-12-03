@@ -263,8 +263,8 @@
   "ui.prompt.use": "Space",
   "ui.prompt.look": "Q",
   "ui.choose": "What do you do?",
-  "ui.mend.help.pointer": "Drag a part to where it fits. Tap a part to turn it. Pull out anything cracked first.",
-  "ui.mend.help.keys": "Drag a part to where it fits. Click a part to turn it. Pull out anything cracked first. Or use the arrows, Space to pick up and place and R to turn.",
+  "ui.mend.help.pointer": "Tap or drag out whatever is in a slot to take it out. Drag a part where it fits and tap it to turn it. Turn the crank to test. It is mended when the crank runs all the way.",
+  "ui.mend.help.keys": "Click or drag out whatever is in a slot to take it out. Drag a part where it fits and click it to turn it. Click the crank to test. Or use the arrows, Space to pick up, place, take out or crank and R to turn.",
   "ui.mend.tray": "Parts",
   "ui.mend.done": "Mended",
   "ui.mend.wrong_shape": "That part does not belong there.",
@@ -573,5 +573,13 @@
   "ui.brew.controls.pot": "POT\n{heat}: heat\n{use}: take it off",
   "ui.brew.controls.mortar.touch": "MORTAR\nTap it: crush\nTap the pot: into the pot",
   "ui.brew.controls.jug.touch": "JUG\nHold it: pour\nTap the pot: tip some back",
-  "ui.brew.controls.pot.touch": "POT\nTap a dial: heat\nTap the pot: take it off"
+  "ui.brew.controls.pot.touch": "POT\nTap a dial: heat\nTap the pot: take it off",
+  "ui.mend.crank": "Turn to test",
+  "ui.mend.covered": "Something sits on top of that. Take the top one off first.",
+  "ui.mend.scrapped": "Worn through. That one goes on the scrap pile.",
+  "ui.mend.lifted": "Out it comes. It looks sound, so it goes in the tray.",
+  "ui.mend.test.missing": "The crank stops where a part is missing.",
+  "ui.mend.test.jammed": "The crank jams on the cracked part.",
+  "ui.mend.test.worn": "The crank grinds there. Something in that slot is worn through.",
+  "ui.mend.test.slips": "The crank slips there. That part is the wrong size."
 }

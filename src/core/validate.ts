@@ -241,7 +241,8 @@ export function validatePack(pack: Pack): Problem[] {
   for (const p of pack.puzzles.values()) {
     key(p.id, p.titleKey);
     if (p.type === "mend") {
-      if (!mendSolvable(p)) bad(p.id, "the parts do not match the slots");
+      if (!mendSolvable(p) || !mendSolvable(p, true)) bad(p.id, "a patient player who only trusts the crank could not finish this mend");
+      for (const sl of p.slots) if (sl.broken && (sl.fitted || sl.worn)) bad(p.id, `${sl.id} cannot be both cracked and fitted`);
       for (const part of p.parts) {
         if (part.item) {
           if (!pack.items.has(part.item)) bad(p.id, `unknown item ${part.item}`);

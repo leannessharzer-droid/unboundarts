@@ -14,6 +14,30 @@ The same questions are built into the end card of the build, so the answers can 
 
 ---
 
+## Feel check 2: a deeper Mend (M0 part two)
+
+| | |
+|---|---|
+| 🔗 **Link** | https://unbound-arts-play.netlify.app/?try=mend on the laptop. It starts you in front of the broken oven and never touches your real save. |
+| ⏱️ **How long** | About 2 minutes (estimated) |
+| 🛑 **Where to stop** | When the oven door is mended |
+| 📅 **Asked** | 2026-12-02 |
+| 📥 **Answers** | Waiting |
+
+### The exact questions
+
+Asked in chat, with answers to click. One at a time.
+
+| # | Question | Answers | What each answer decides |
+|---|---|---|---|
+| 1 | Was the oven Mend hard enough? | Too easy still / About right / Too hard | **Too easy:** later Mends get more layers and more spares, and the first one gets a second hidden fault. **About right:** this is the level for the first village; later places step up from here. **Too hard:** the empty slot shows its size more boldly and the crank says which part is wrong. |
+| 2 | Was it clear what the crank does and what it was telling you? | Yes / Mostly / No | **Yes:** keep it. **Mostly or No:** ask which part, then change the words or the marks on the board. |
+| 3 | Did you enjoy working out what was wrong? | Yes / It was fine / Not really | **Yes:** the same idea goes into Tune, Grind and Call next (D51). **Fine or Not really:** ask what would make it fun before changing the others. |
+
+The play log records how many times she turned the crank and how many tries it took.
+
+---
+
 ## Feel check 1: the remedy bench (M0)
 
 | | |

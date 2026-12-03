@@ -1028,25 +1028,26 @@
    "titleKey": "pz.mend.lantern.title",
    "slots": [
     {
+     "id": "s.wick",
+     "shape": "wick",
+     "x": 0.5,
+     "y": 0.7,
+     "rot": 0
+    },
+    {
      "id": "s.shutter",
      "shape": "shutter",
-     "x": 0.27,
-     "y": 0.4,
+     "x": 0.52,
+     "y": 0.35,
      "rot": 0
     },
     {
      "id": "s.pane",
      "shape": "pane",
-     "x": 0.73,
-     "y": 0.4,
-     "rot": 0
-    },
-    {
-     "id": "s.wick",
-     "shape": "wick",
-     "x": 0.5,
-     "y": 0.68,
-     "rot": 0
+     "x": 0.47,
+     "y": 0.42,
+     "rot": 0,
+     "under": "s.shutter"
     }
    ],
    "parts": [
@@ -1061,6 +1062,11 @@
     {
      "id": "p.pane",
      "shape": "pane"
+    },
+    {
+     "id": "p.wick.stub",
+     "shape": "wick",
+     "size": 1
     }
    ]
   },
@@ -1070,28 +1076,43 @@
    "titleKey": "pz.mend.pump.title",
    "slots": [
     {
+     "id": "s.valve",
+     "shape": "ring",
+     "x": 0.8,
+     "y": 0.55,
+     "rot": 0,
+     "fitted": true
+    },
+    {
      "id": "s.arm",
      "shape": "arm",
-     "x": 0.36,
+     "x": 0.48,
      "y": 0.45,
      "rot": 1
     },
     {
      "id": "s.spring",
      "shape": "spring",
-     "x": 0.68,
+     "x": 0.43,
      "y": 0.55,
-     "rot": 0
+     "rot": 0,
+     "worn": true,
+     "under": "s.arm"
     }
    ],
    "parts": [
+    {
+     "id": "p.arm",
+     "shape": "arm"
+    },
     {
      "id": "p.spring",
      "shape": "spring"
     },
     {
-     "id": "p.arm",
-     "shape": "arm"
+     "id": "p.spring.stiff",
+     "shape": "spring",
+     "size": 3
     }
    ]
   },
@@ -1101,26 +1122,28 @@
    "titleKey": "pz.mend.lever.title",
    "slots": [
     {
-     "id": "s.cog",
-     "shape": "cog",
-     "x": 0.3,
-     "y": 0.5,
-     "rot": 0,
-     "broken": true
+     "id": "s.arm",
+     "shape": "arm",
+     "x": 0.68,
+     "y": 0.52,
+     "rot": 2
     },
     {
      "id": "s.pin",
      "shape": "pin",
-     "x": 0.56,
-     "y": 0.34,
-     "rot": 1
+     "x": 0.63,
+     "y": 0.42,
+     "rot": 1,
+     "under": "s.arm"
     },
     {
-     "id": "s.arm",
-     "shape": "arm",
-     "x": 0.74,
-     "y": 0.64,
-     "rot": 2
+     "id": "s.cog",
+     "shape": "cog",
+     "x": 0.28,
+     "y": 0.5,
+     "rot": 0,
+     "broken": true,
+     "size": 3
     }
    ],
    "parts": [
@@ -1131,12 +1154,18 @@
     {
      "id": "p.cog",
      "shape": "cog",
-     "item": "item.cog"
+     "item": "item.cog",
+     "size": 3
     },
     {
      "id": "p.pin",
      "shape": "pin",
      "item": "item.pin"
+    },
+    {
+     "id": "p.cog.spare",
+     "shape": "cog",
+     "size": 2
     }
    ]
   },
@@ -1146,29 +1175,62 @@
    "titleKey": "pz.mend.lens.title",
    "slots": [
     {
+     "id": "s.stop",
+     "shape": "pin",
+     "x": 0.86,
+     "y": 0.42,
+     "rot": 0,
+     "size": 1
+    },
+    {
+     "id": "s.clip",
+     "shape": "ring",
+     "x": 0.6,
+     "y": 0.48,
+     "rot": 0,
+     "fitted": true
+    },
+    {
      "id": "s.lens",
      "shape": "lens",
-     "x": 0.38,
-     "y": 0.5,
-     "rot": 1
+     "x": 0.55,
+     "y": 0.54,
+     "rot": 1,
+     "under": "s.clip"
     },
     {
      "id": "s.spring",
      "shape": "spring",
-     "x": 0.72,
+     "x": 0.22,
      "y": 0.5,
-     "rot": 1
+     "rot": 1,
+     "worn": true
     }
    ],
    "parts": [
+    {
+     "id": "p.lens",
+     "shape": "lens",
+     "item": "item.lens"
+    },
     {
      "id": "p.spring",
      "shape": "spring"
     },
     {
-     "id": "p.lens",
-     "shape": "lens",
-     "item": "item.lens"
+     "id": "p.spring.weak",
+     "shape": "spring",
+     "size": 1
+    },
+    {
+     "id": "p.stop",
+     "shape": "pin",
+     "size": 1
+    },
+    {
+     "id": "p.stop.long",
+     "shape": "pin",
+     "size": 3
     }
    ]
   },
@@ -1231,36 +1293,40 @@
    "titleKey": "pz.mend.oven.title",
    "slots": [
     {
-     "id": "s.hinge",
-     "shape": "pin",
-     "x": 0.24,
-     "y": 0.34,
-     "rot": 1,
-     "broken": true
+     "id": "s.handle",
+     "shape": "ring",
+     "x": 0.6,
+     "y": 0.48,
+     "rot": 0,
+     "fitted": true
     },
     {
      "id": "s.latch",
      "shape": "arm",
-     "x": 0.56,
-     "y": 0.62,
-     "rot": 0
+     "x": 0.55,
+     "y": 0.6,
+     "rot": 0,
+     "worn": true,
+     "under": "s.handle"
     },
     {
-     "id": "s.handle",
-     "shape": "ring",
-     "x": 0.8,
+     "id": "s.hinge",
+     "shape": "pin",
+     "x": 0.22,
      "y": 0.36,
-     "rot": 0
+     "rot": 1,
+     "broken": true
     }
    ],
    "parts": [
     {
-     "id": "p.handle",
-     "shape": "ring"
-    },
-    {
      "id": "p.hinge",
      "shape": "pin"
+    },
+    {
+     "id": "p.hinge.short",
+     "shape": "pin",
+     "size": 1
     },
     {
      "id": "p.latch",

@@ -2,7 +2,7 @@
 import Phaser from "phaser";
 import "../ui/style.css";
 import { rawPack } from "../content";
-import { checkDiscoveries } from "../core/state";
+import { checkDiscoveries, TILE } from "../core/state";
 import { UI } from "../ui/ui";
 import { Sound } from "./audio";
 import { Input, type Btn } from "./input";
@@ -61,7 +61,13 @@ new Phaser.Game({
  * A link that drops the player straight in front of one new thing to try, for a quick feel check: ?try=bench.
  * It plays the real game from a set point and never saves, so it cannot spoil a real game on the same device.
  */
-const TRY: Record<string, { zone: string; spawn: string; flags: string[]; items: Record<string, number>; caps: string[] }> = {
+const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; flags: string[]; items: Record<string, number>; caps: string[] }> = {
+  // the yard oven: a cracked hinge, a worn latch under the handle and a spare pin that is too short
+  mend: {
+    zone: "alderreach.mill_road", spawn: "start", at: [14, 21.4], caps: ["cap.mend"],
+    flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended"],
+    items: { "item.lantern": 1 },
+  },
   bench: {
     zone: "alderreach.waylodge", spawn: "door", caps: ["cap.mend", "cap.tune", "cap.fetch"],
     flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill", "seen.mill_inside",
@@ -85,6 +91,10 @@ async function start(): Promise<void> {
     checkDiscoveries(s, session.pack); // what this point in the story has already found, without a notice for each
     session.started = true;
     await world.changeZone(tryIt.zone, tryIt.spawn, 2);
+    if (tryIt.at) {
+      s.x = tryIt.at[0] * TILE;
+      s.y = tryIt.at[1] * TILE;
+    }
     session.refreshHud();
     return;
   }

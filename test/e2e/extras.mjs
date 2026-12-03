@@ -209,20 +209,31 @@ await sleep(250);
 assert.equal((await ui()).modal, false);
 await page.keyboard.press("e");
 await sleep(400);
-m = await mend();
-for (const sl of m.slots.filter((s) => s.state === "broken")) await drag([sl.pos.x, sl.pos.y], [sl.pos.x + 70, sl.pos.y + 60]);
-for (let guard = 0; guard < 8; guard++) {
-  if (!(await page.evaluate(() => window.__toy.overlay.active))) break;
-  m = await mend();
-  const part = m.parts.find((p) => !p.placed);
-  if (!part) break;
-  const slot = m.slots.find((s) => s.shape === part.shape && s.state === "empty");
-  // drop it a little off centre and without turning it: the easier setting must take it anyway
-  await drag([part.pos.x, part.pos.y], [slot.pos.x + 30, slot.pos.y + 18]);
-  const after = (await page.evaluate(() => window.__toy.overlay.active)) ? await mend() : null;
-  const seated = after?.parts.find((p) => p.id === part.id);
-  if (seated) assert.ok(seated.placed, "the easier setting seats a part dropped nearby, whichever way it lies");
+let seatedNearby = 0;
+for (let guard = 0; guard < 80; guard++) {
+  const mv = await page.evaluate(() => window.__toy.overlay.active ? window.__toy.kit.mendNext() : null);
+  if (!mv) break;
+  if (mv.do === "wait") { await sleep(150); continue; }
+  if (mv.do === "turn" || mv.do === "place") {
+    // drop it a little off centre and without turning it: the easier setting must take it anyway
+    const to = await page.evaluate((id) => window.__toy.overlay.view.slotPos(id), mv.slot);
+    await drag([mv.at.x, mv.at.y], [to.x + 30, to.y + 18]);
+    const seated = (await mend()).parts.find((p) => p.id === mv.part);
+    assert.ok(seated.placed, "the easier setting seats a part dropped nearby, whichever way it lies");
+    seatedNearby++;
+  } else {
+    const c = await toClient([mv.at.x, mv.at.y]);
+    await page.mouse.click(c[0], c[1]);
+    await sleep(350);
+    if (mv.do === "test") {
+      await page.waitForFunction(() => !window.__toy.overlay.view?.run, null, { timeout: 5000 });
+      const marks = await page.evaluate(() => window.__toy.overlay.view ? window.__toy.overlay.view.marks.size : 0);
+      const faults = await page.evaluate(() => window.__toy.overlay.view?.st.last?.faults.length ?? 0);
+      assert.equal(marks, faults, "the easier setting marks every fault at once");
+    }
+  }
 }
+assert.ok(seatedNearby >= 1);
 await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 5000 });
 await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p")?.textContent, null, { timeout: 3000 });
 await advance();

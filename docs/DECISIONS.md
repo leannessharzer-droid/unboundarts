@@ -58,6 +58,9 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D50 | 2026-12-02 | Every hands on screen names its controls on the tools themselves, in the words of the device in hand. No moment by moment prompts telling the player what to do next. | Feel check 1: three of four bench steps were unclear. Leanne: "I don't need the NOW press or hold space. I just need to understand the controls better." | Cheap. | ✅ |
 | D51 | 2026-12-02 | The hands on screens are too easy. Mend first: it gets real depth in M0 part two. | Leanne: "the other games were a bit too easy as well. Like the mending is far too simple." | Not applicable. | ✅ |
 
+| D52 | 2026-12-02 | Mend is now a diagnosis puzzle. Four new ideas: faults that do not show (worn parts, found by the crank or by taking them out), slots that sit under other slots, spares of the wrong size that seat and then slip, and a crank that must turn all the way before anything counts as mended. Every Mend in the game has at least two of these. | D51. Leanne: "the mending is far too simple". The old Mend showed every fault and gave exactly the parts needed, so rotation was the only thinking. | Medium. The rules are one file. The checker plays every Mend as a careless but patient player and refuses any it cannot finish. | 💡 |
+| D53 | 2026-12-02 | A careful eye is rewarded and a careless player is never stuck. The empty slot shows the size it wants, so a wrong spare can be spotted before trying it. The crank finds everything else. Nothing good is ever lost: worn parts go to the scrap pile, sound ones back to the tray the way they came out. The easier setting turns parts, stamps sizes as dots and shows every fault at once. | The design document: no lost ingredients, mistakes cost time and never progress. | Cheap. | ✅ |
+
 ## Still open
 
 | # | Question | When it must be settled |

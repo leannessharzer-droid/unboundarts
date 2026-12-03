@@ -56,10 +56,35 @@
 
 The bench is a new mechanic. Whether it feels good is the only thing Claude cannot test. The check is in `docs/PLAYTESTS.md` under **Feel check 1**.
 
+## 5. Part two, step one: Mend gets depth (0.5.0)
+
+Leanne found Mend far too simple (D51). Every fault showed, the tray held exactly the parts needed and turning was the only thinking. Now:
+
+| | New idea | What the player does | What a mistake costs |
+|---|---|---|---|
+| ⚙️ | **The crank** | Turns it to test. The drive runs slot to slot and stops at the first fault, with a mark and a reason. | Nothing. Turn it as often as you like. |
+| 🕳️ | **Hidden wear** | A worn part looks like any other. The crank grinds on it, or taking it out shows it. | Nothing. Worn parts go on the scrap pile. |
+| 🧱 | **Parts under parts** | A part drawn in shadow sits under another. Lift the top one off, fix the one below, put the top one back. | Nothing. A sound part comes out the way it went in. |
+| 📏 | **Spares that look right** | Same shape, a size too small or too big. The empty slot shows the size it wants, so a careful eye spots them. Otherwise they seat, then slip on the crank. | Nothing. It goes back to the tray. |
+
+| | Mend | What is in it | Turns of the crank, careless but patient |
+|---|---|---|---|
+| 🏮 | Lantern (the first) | The pane sits under the shutter. A wick stub that is too short. | 1 |
+| 💧 | Yard pump | A worn spring under the handle. A spring that is too stiff. | 2 |
+| 🔥 | Oven door | A cracked hinge, a worn latch under the handle, a pin that is too short | 2 |
+| 🔧 | Sluice lever | A cracked cog, a pin under the arm, a spare cog that is too small | 1 |
+| 🔍 | Lens stand (the last) | A worn spring, the lens under its clip, two wrong spares | 5 |
+
+**Proof nobody is stuck:** the content checker plays every Mend as a player who never compares sizes and trusts only the crank, with and without the easier setting, and refuses any it cannot finish. The browser tests play the real screens the same way by mouse, keys, finger and the easier setting.
+
+**Try it:** https://unbound-arts-play.netlify.app/?try=mend starts you at the oven.
+
 ## Next steps
 
 - [ ] Leanne tries the bench (about 3 minutes) and answers three questions.
-- [ ] M0 part two, decided by her answers: more remedies or a second use of the bench, then M1.
+- [x] Mend gets depth (0.5.0).
+- [ ] Leanne tries the oven Mend (about 2 minutes) and answers Feel check 2.
+- [ ] The same depth for Tune, Grind, Call and Brew, then more remedies, then M1.
 
 ## Things to double check
 

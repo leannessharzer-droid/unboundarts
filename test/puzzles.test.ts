@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadPack } from "../src/core/content";
-import { clearSlot, fitsRotation, mendDone, rotatePart, startMend, tryPlace } from "../src/core/puzzles/mend";
+import { clearSlot, covered, fitsRotation, mendDone, mendReady, mendSolvable, newPatience, nextMove, playMove, pullSlot, rotatePart, runTest, startMend, trayParts, tryPlace } from "../src/core/puzzles/mend";
 import { cents, freqAt, inTune, posOf, setFreq, startTune, stepTune } from "../src/core/puzzles/tune";
 import type { MendPuzzle, TunePuzzle } from "../src/core/schema";
 import { rawPack } from "../src/content";
@@ -17,11 +17,11 @@ describe("Mend", () => {
     expect(startMend(mend("pz.mend.lantern"))).toEqual(startMend(mend("pz.mend.lantern")));
   });
 
-  it("a part with a right way round never starts the right way round", () => {
+  it("a loose part with a right way round never starts the right way round", () => {
     for (const p of pack.puzzles.values()) {
       if (p.type !== "mend") continue;
       const st = startMend(p);
-      for (const part of st.parts) {
+      for (const part of trayParts(st)) {
         const slot = st.slots.find((sl) => sl.shape === part.shape)!;
         if (["shutter", "wick", "lens", "arm", "pin", "spring"].includes(part.shape)) expect(fitsRotation(part.shape, part.rot, slot.rot), `${p.id}/${part.id}`).toBe(false);
       }
@@ -44,24 +44,77 @@ describe("Mend", () => {
     expect(tryPlace(st, "p.cog", "s.cog")).toBe("ok");
   });
 
-  it("every Mend puzzle can be finished, with and without the turning assist", () => {
+  it("a slot under another is reached only once the top one is off, and the top one comes out ready to go back", () => {
+    const st = startMend(mend("pz.mend.oven"));
+    expect(covered(st, "s.latch")).toBe(true);
+    expect(pullSlot(st, "s.latch")).toBe("covered");
+    expect(pullSlot(st, "s.handle")).toBe("pulled");
+    const ring = st.parts.find((p) => p.id === "f.s.handle")!;
+    expect(ring.placed).toBe(false);
+    expect(pullSlot(st, "s.latch")).toBe("scrapped"); // worn through: on the scrap pile, not back in the tray
+    expect(trayParts(st).some((p) => p.id === "f.s.latch")).toBe(false);
+    expect(tryPlace(st, ring.id, "s.handle")).toBe("ok"); // the sound part goes straight back
+    expect(tryPlace(st, "p.latch", "s.latch")).toBe("covered");
+  });
+
+  it("the crank finds a worn part that looks fine, and stops at the first fault only", () => {
+    const st = startMend(mend("pz.mend.pump"));
+    expect(runTest(st, true).faults).toEqual([{ slot: "s.arm", why: "missing" }, { slot: "s.spring", why: "worn" }]); // the easier setting shows them all
+    for (let i = 0; i < 4 && tryPlace(st, "p.arm", "s.arm") !== "ok"; i++) rotatePart(st, "p.arm");
+    const r = runTest(st);
+    expect(r.ok).toBe(false);
+    expect(r.faults).toEqual([{ slot: "s.spring", why: "worn" }]);
+  });
+
+  it("a spare of the wrong size seats, then slips when the crank turns", () => {
+    const st = startMend(mend("pz.mend.lantern"));
+    const stub = st.parts.find((p) => p.id === "p.wick.stub")!;
+    while (!fitsRotation("wick", stub.rot, 0)) rotatePart(st, stub.id);
+    expect(tryPlace(st, stub.id, "s.wick")).toBe("ok");
+    expect(runTest(st).faults[0]).toEqual({ slot: "s.wick", why: "slips" });
+    expect(pullSlot(st, "s.wick")).toBe("pulled");
+    expect(trayParts(st).some((p) => p.id === stub.id)).toBe(true); // nothing is lost
+  });
+
+  it("it is not mended until the crank turns all the way", () => {
+    const st = startMend(mend("pz.mend.lantern"));
+    const pat = newPatience();
+    for (let n = 0; n < 200; n++) {
+      const mv = nextMove(st, pat);
+      if (!mv) break;
+      if (mv.do === "test") expect(mendDone(st)).toBe(false);
+      playMove(st, pat, mv);
+    }
+    expect(mendReady(st)).toBe(true);
+    expect(mendDone(st)).toBe(true);
+  });
+
+  it("a careless but patient player finishes every Mend, with and without the turning help", () => {
     for (const p of pack.puzzles.values()) {
       if (p.type !== "mend") continue;
-      for (const assist of [false, true]) {
-        const st = startMend(p);
-        for (const sl of st.slots) clearSlot(st, sl.id);
-        for (const part of st.parts) {
-          const slot = st.slots.find((sl) => sl.shape === part.shape && sl.state === "empty")!;
-          let r = tryPlace(st, part.id, slot.id, assist);
-          for (let i = 0; i < 4 && r === "wrong_way"; i++) {
-            rotatePart(st, part.id);
-            r = tryPlace(st, part.id, slot.id, assist);
-          }
-          expect(r, `${p.id}/${part.id}`).toBe("ok");
-        }
-        expect(mendDone(st)).toBe(true);
-      }
+      for (const assist of [false, true]) expect(mendSolvable(p, assist), p.id).toBeGreaterThan(0);
     }
+  });
+
+  it("every Mend in the game has at least one thing to find: a hidden fault, a layer or a wrong spare", () => {
+    for (const p of pack.puzzles.values()) {
+      if (p.type !== "mend") continue;
+      const depth = p.slots.filter((s) => s.worn || s.under).length + p.parts.filter((x) => !p.slots.some((s) => s.shape === x.shape && (s.size ?? 2) === (x.size ?? 2))).length;
+      expect(depth, p.id).toBeGreaterThanOrEqual(2);
+    }
+  });
+
+  it("the checker refuses a mend with no good replacement for a worn part", () => {
+    const def = structuredClone(mend("pz.mend.pump"));
+    def.parts = def.parts.filter((x) => x.id !== "p.spring");
+    expect(mendSolvable(def)).toBe(0);
+  });
+
+  it("the checker refuses slots stacked in a loop", () => {
+    const def = structuredClone(mend("pz.mend.lantern"));
+    def.slots[1]!.under = "s.shutter";
+    def.slots[2]!.under = "s.pane";
+    expect(mendSolvable(def)).toBe(0);
   });
 });
 

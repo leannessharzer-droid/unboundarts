@@ -4,6 +4,7 @@
 import { anchorOf, DEFAULT_REACH, exitAt, solidBoxes, tileWalkable, zoneSize } from "../core/grid";
 import { isVisible } from "../core/resolver";
 import { allHold, TILE } from "../core/state";
+import { learn, newPatience, nextMove, type Patience } from "../core/puzzles/mend";
 import type { Session } from "./session";
 
 export interface Route {
@@ -53,7 +54,27 @@ export function makeKit(session: Session) {
     return out;
   }
 
+  let pat: { view: unknown; seen: number; p: Patience } | null = null;
   return {
+    /**
+     * The next move on an open Mend screen, played the way a careless but patient player would: no size checks,
+     * faults found only by the crank. Says where on the screen to act, so the test can do it with real input.
+     */
+    mendNext() {
+      const v = (session.puzzles as any)?.view;
+      if (!v?.st?.slots) return null;
+      if (!pat || pat.view !== v) pat = { view: v, seen: 0, p: newPatience() };
+      if (v.st.tests > pat.seen && v.st.last && !v.run) {
+        pat.seen = v.st.tests;
+        learn(v.st, pat.p, v.st.last);
+      }
+      if (v.run || v.doneAt !== null) return { do: "wait" };
+      const mv = nextMove(v.st, pat.p);
+      if (!mv) return { do: "wait" };
+      const at = mv.do === "test" ? v.crank : mv.do === "pull" ? v.slotPos(mv.slot) : { ...v.pos.get(mv.part) };
+      const to = mv.do === "place" ? v.slotPos(mv.slot) : null;
+      return { ...mv, at, to };
+    },
     /** How to walk to the best spot for using a thing in this zone: the reachable tile nearest its interaction point. */
     routeTo(objId: string): Route | null {
       const s = session.state;

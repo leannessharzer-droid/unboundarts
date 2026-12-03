@@ -88,25 +88,15 @@ async function solveMendTouch(name) {
   await sleep(350);
   await shot(`mend_${name}`);
   await assertOnScreen(".chrome button");
-  let m = await mend();
-  for (const sl of m.slots.filter((s) => s.state === "broken")) { const c = await toClient([sl.pos.x, sl.pos.y]); await tap(c[0], c[1]); }
-  for (let guard = 0; guard < 24; guard++) {
-    m = await mend();
-    const part = m.parts.find((p) => !p.placed);
-    if (!part) break;
-    const slot = m.slots.find((s) => s.shape === part.shape && s.state === "empty");
-    await drag([part.pos.x, part.pos.y], [slot.pos.x, slot.pos.y]);
-    const after = (await page.evaluate(() => window.__toy.overlay.active)) ? await mend() : null;
-    const still = after?.parts.find((p) => p.id === part.id);
-    if (still && !still.placed) {
-      await sleep(450);
-      const again = (await mend()).parts.find((p) => p.id === part.id);
-      if (!again) break;
-      const c = await toClient([again.pos.x, again.pos.y]);
-      await tap(c[0], c[1]); // a tap turns the part
-    }
+  for (let guard = 0; guard < 120; guard++) {
+    const mv = await page.evaluate(() => window.__toy.overlay.active ? window.__toy.kit.mendNext() : null);
+    if (!mv) break;
+    if (mv.do === "wait") { await sleep(150); continue; }
+    if (mv.do === "place") await drag([mv.at.x, mv.at.y], [mv.to.x, mv.to.y]);
+    else { const c = await toClient([mv.at.x, mv.at.y]); await tap(c[0], c[1]); } // a tap turns a part, takes out a slot and turns the crank
+    if (mv.do === "test") await page.waitForFunction(() => !window.__toy.overlay.view?.run, null, { timeout: 5000 });
   }
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 5000 });
+  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
   await sleep(200);
 }
 const tune = () => page.evaluate(() => {
