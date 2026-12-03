@@ -7,7 +7,7 @@
 - **All three proofs have passed.** Fun (Proof 1B) and art (Proof 2) by Leanne, the pipeline (Proof 3) on Claude's own testing.
 - **New rule (D47):** Claude tests looks, art, speed and function. Leanne is asked only when a human is needed: is a new mechanic fun, does it feel right.
 - **M0 part one is built:** the remedy bench. A cut paw, greywort by the stream, the Waylodge workroom and a salve brewed by hand. Every input works.
-- **Feel check 1:** the bench controls were unclear. Fixed in 0.4.1: each tool shows its controls. She also found the hands on screens too easy, Mend most of all.
+- **Feel check 1:** the bench controls were unclear. Fixed in 0.4.1: each tool shows its controls. Her second try: a fine salve in 30 seconds, no hints. She also found the hands on screens too easy, Mend most of all.
 
 ## Where everything lives
 

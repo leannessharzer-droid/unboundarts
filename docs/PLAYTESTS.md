@@ -35,7 +35,11 @@ The same questions are built into the end card of the build, so the answers can 
 | ▶️ | She then played on to the end card unasked, about 4 more minutes | She was engaged, not just checking a box |
 | ✅ | End card: runs smoothly, doors work, never stuck, found everything, controls as expected, nothing broke | Function confirmed by a human on her laptop |
 
-### What Leanne said after
+### Second try on 0.4.1, the same day
+
+Log in `docs/playtest_logs/2026_12_02_feel_check_1b_bench_leanne.txt`. **Confirmed by the log:** a fine salve in 30 seconds, exactly 5 strokes (the first stroke that makes a paste), low heat, no hints, nothing tipped back. **Claude's reading:** the controls named on each tool fixed it. **Verdict: passed.**
+
+### What Leanne said after the first try
 
 - "Brewing wasn't particularly easy to understand how to do. I got a bit stuck." Unclear steps: crushing, pouring, the heat.
 - "I don't need the NOW press or hold space. I just need to understand the controls better."

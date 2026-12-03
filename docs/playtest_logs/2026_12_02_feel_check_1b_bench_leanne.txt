@@ -1,0 +1,8 @@
+UNBOUND ARTS PLAY LOG | build 0.4.1 (practice link ?try=bench)
+Play time 2.8 min | discoveries 29 | hints 0 | stepped away 0 | finished yes
+Hands on pz.brew.salve: 30 s
+Hands on pz.mend.lens: 6 s
+ANSWERS q1: Yes q2: Yes q3: Never q4: Yes q5: Yes q6: Never
+0:42 puzzle_start pz.brew.salve
+1:11 brew fine strokes 5 tips 0 heat 0
+Leanne, with the log: "Also don't forget about this feedback here: as for the other games, they were a bit too easy as well. Like the mending is far too simple."
