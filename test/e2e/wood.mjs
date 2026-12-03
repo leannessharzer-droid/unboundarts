@@ -362,6 +362,7 @@ const beast = () => page.evaluate(() => { const f = window.__toy.world.fight; re
 const me = async () => { const s = await st(); return { x: s.x / 32, y: s.y / 32 }; };
 /** Walk toward the Thornback until within range tiles, stepping out of the line whenever it warns. Returns false if it never came in range. */
 async function closeIn(range, until) {
+  let lastP = null;
   for (let i = 0; i < 400; i++) {
     const b = await beast(), p = await me();
     if (!b) return false;
@@ -374,8 +375,12 @@ async function closeIn(range, until) {
     }
     const dx = b.x - p.x, dy = b.y - p.y, d = Math.hypot(dx, dy);
     if (d <= range) return true;
-    const key = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? "ArrowLeft" : "ArrowRight") : dy < 0 ? "ArrowUp" : "ArrowDown";
-    await page.keyboard.down(key); await sleep(70); await page.keyboard.up(key);
+    // walking into a rock or the beast's own bulk gets nowhere: go round along the other axis for a moment
+    const wedged = lastP && Math.hypot(p.x - lastP.x, p.y - lastP.y) < 0.02;
+    lastP = p;
+    const along = Math.abs(dx) > Math.abs(dy);
+    const key = (wedged ? !along : along) ? (dx < 0 ? "ArrowLeft" : "ArrowRight") : dy < 0 ? "ArrowUp" : "ArrowDown";
+    await page.keyboard.down(key); await sleep(wedged ? 250 : 70); await page.keyboard.up(key);
   }
   return false;
 }
