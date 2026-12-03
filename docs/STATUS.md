@@ -51,18 +51,20 @@
 | ✅ | **M0 part one: the remedy bench** | Built and tested by keys, finger and gamepad. Waiting on Leanne's feel check. |
 | ✅ | Ways in and out you walk through, insides as their own places | Unit tests and the laptop run, which walks in and out five times |
 | ✅ | **The oven, investigate and find (0.6.0)** | A clue in the world, Hesper's lead to the maker, a tin that appears once you know to look. Played in the full story by mouse. |
+| ✅ | **M1 stages 1 to 5 (0.7.0 to 0.11.0)** | Art trees, Botany and Thornwick Wood, the lantern wakes, the Thornback, the Seedvault and the common field. See `docs/M1_SLICE.md`. Six browser runs pass. |
 | ✅ | Old saves never load into a wall | Unit test with the exact spot the old mill floor used |
 
 ## Waiting on Leanne
 
-**Feel check 3:** about 3 minutes at https://unbound-arts-play.netlify.app/?try=mend and three questions (`docs/PLAYTESTS.md`).
+Nothing right now. The next feel check comes after stage 6.
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🔧 | M0 part two | Investigate and find for the other four repairs, then the other hands on screens, then more remedies | After Feel check 3 |
-| 🎯 | M1: vertical slice | A forest, an underground site, more people and creatures, three linked Arts, one fight and one restoration | After M0 |
+| 🧪 | M1 stage 6 | The design document's 10 acceptance tests checked one by one, fixes for any that fail | Now |
+| 🙋 | Feel check 4 | About 20 minutes from a fresh start: do the discoveries make you want to keep going? | After stage 6 |
+| 🗺️ | M2 | Decided after Feel check 4 | Later |
 
 ## What Playtest 2 changed in the plan
 
