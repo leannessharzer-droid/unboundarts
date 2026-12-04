@@ -3,6 +3,7 @@
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/playthrough.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
+import { makeSolvers } from "./solvers.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
@@ -150,14 +151,7 @@ const toClient = (p) => page.evaluate(([x, y]) => {
   const r = window.__toy.world.game.canvas.getBoundingClientRect();
   return [r.left + (x / 640) * r.width, r.top + (y / 360) * r.height];
 }, p);
-const mend = () => page.evaluate(() => {
-  const v = window.__toy.overlay.view;
-  if (!v?.st?.slots) return { slots: [], parts: [] }; // the last part seated and the view closed
-  return {
-    slots: v.st.slots.map((s) => ({ ...s, pos: v.slotPos(s.id) })),
-    parts: v.st.parts.map((p) => ({ ...p, pos: { ...v.pos.get(p.id) } })),
-  };
-});
+const { solveMend, solveTune } = makeSolvers({ page, sleep, toClient });
 async function drag(from, to) {
   const [a, b] = [await toClient(from), await toClient(to)];
   await page.mouse.move(a[0], a[1]);
@@ -167,113 +161,6 @@ async function drag(from, to) {
   await sleep(40);
   await page.mouse.up();
   await sleep(160);
-}
-/** Solve a Mend interaction with the mouse: pull out anything cracked, turn each part by clicking it, drag it home. */
-async function solveMendMouse(name) {
-  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(350);
-  await shot(`mend_${name}`);
-  let m = await mend();
-  for (const sl of m.slots.filter((s) => s.state === "broken")) await drag([sl.pos.x, sl.pos.y], [sl.pos.x + 70, sl.pos.y + 60]);
-  // one deliberately wrong try first: it must cost nothing
-  m = await mend();
-  const wrong = m.parts.find((p) => m.slots.some((s) => s.shape !== p.shape && s.state === "empty"));
-  if (wrong) {
-    const sl = m.slots.find((s) => s.shape !== wrong.shape && s.state === "empty");
-    await drag([wrong.pos.x, wrong.pos.y], [sl.pos.x, sl.pos.y]);
-    assert.ok((await mend()).parts.find((p) => p.id === wrong.id).placed === false, "a wrong part must not seat");
-    await sleep(500);
-  }
-  for (let guard = 0; guard < 24; guard++) {
-    m = await mend();
-    const part = m.parts.find((p) => !p.placed);
-    if (!part) break;
-    const slot = m.slots.find((s) => s.shape === part.shape && s.state === "empty");
-    await drag([part.pos.x, part.pos.y], [slot.pos.x, slot.pos.y]);
-    const after = (await page.evaluate(() => window.__toy.overlay.active)) ? await mend() : null;
-    const still = after?.parts.find((p) => p.id === part.id);
-    if (still && !still.placed) {
-      await sleep(450); // let it glide home, then click it once to turn it
-      const again = (await mend()).parts.find((p) => p.id === part.id);
-      if (!again) break;
-      const c = await toClient([again.pos.x, again.pos.y]);
-      await page.mouse.click(c[0], c[1]);
-      await sleep(120);
-    }
-  }
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(200);
-}
-/** Solve a Mend interaction with the keyboard only. */
-async function solveMendKeys() {
-  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(300);
-  for (let guard = 0; guard < 60; guard++) {
-    // the view goes away a moment before the overlay says it is done, so read both at once
-    const v = await page.evaluate(() => { const o = window.__toy.overlay, v = o.view; return o.active && v?.st ? { mode: v.mode, placed: v.st.parts.filter((p) => p.placed).length, broken: v.st.slots.filter((s) => s.state === "broken").length } : null; });
-    if (!v) break;
-    if (v.mode === "pick") { await page.keyboard.press("e"); await sleep(90); continue; }
-    await page.keyboard.press("e");
-    await sleep(110);
-    const now = await page.evaluate(() => window.__toy.overlay.active && window.__toy.overlay.view?.st ? window.__toy.overlay.view.st.parts.filter((p) => p.placed).length : 99);
-    if (now === v.placed) {
-      // did not seat: try turning, and after four turns try the next slot
-      await page.keyboard.press("r");
-      await sleep(70);
-      if (guard % 5 === 4) { await page.keyboard.press("ArrowRight"); await sleep(70); }
-    }
-  }
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
-  await sleep(200);
-}
-const tune = () => page.evaluate(() => {
-  const v = window.__toy.overlay.view;
-  if (!v) return null; // the last note locked and the view closed while we looked
-  const lg = (f) => Math.log(f / v.def.low) / Math.log(v.def.high / v.def.low);
-  return { band: v.st.band, freq: v.st.freq, target: v.def.bands[Math.min(v.st.band, v.def.bands.length - 1)].target, x: v.track.x + lg(v.st.freq) * v.track.w,
-    tx: v.track.x + lg(v.def.bands[Math.min(v.st.band, v.def.bands.length - 1)].target) * v.track.w, y: v.track.y, bands: v.def.bands.length, locked: [...v.st.locked] };
-});
-/** Solve a Tune interaction by dragging the slider with the mouse, the way a player would: overshoot, then settle. */
-async function solveTuneMouse(name) {
-  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(400);
-  await shot(`tune_${name}`);
-  for (let guard = 0; guard < 6; guard++) {
-    if (!(await page.evaluate(() => window.__toy.overlay.active))) break;
-    const t = await tune();
-    if (!t || t.locked.every(Boolean)) break;
-    const a = await toClient([t.x, t.y]), over = await toClient([t.tx + 22, t.y]), b = await toClient([t.tx, t.y]);
-    await page.mouse.move(a[0], a[1]);
-    await page.mouse.down();
-    await page.mouse.move(over[0], over[1], { steps: 8 });
-    await sleep(250);
-    assert.equal((await tune())?.band, t.band, "an off note must not lock");
-    await page.mouse.move(b[0], b[1], { steps: 5 });
-    await sleep(1250);
-    if (guard === 0) await shot(`tune_${name}_held`);
-    await page.mouse.up();
-    await sleep(250);
-  }
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
-  await sleep(200);
-}
-/** Solve a Tune interaction by holding the arrow keys. */
-async function solveTuneKeys() {
-  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(300);
-  for (let guard = 0; guard < 400; guard++) {
-    if (!(await page.evaluate(() => window.__toy.overlay.active))) break;
-    const t = await tune();
-    if (!t) break;
-    const off = 1200 * Math.log2(t.freq / t.target);
-    if (Math.abs(off) < 10) { await sleep(120); continue; }
-    const key = off < 0 ? "ArrowRight" : "ArrowLeft";
-    if (Math.abs(off) > 90) { await page.keyboard.down(key); await sleep(Math.min(700, 230 + Math.abs(off) * 1.6)); await page.keyboard.up(key); }
-    else { await page.keyboard.press(key); }
-    await sleep(60);
-  }
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
-  await sleep(200);
 }
 
 /** A question from someone, with answers under it. Arrows move, Space picks. It cannot be closed without answering. */
@@ -468,7 +355,7 @@ console.log("4. back to Hesper: learn Mend and hear the offer");
 await goTo("obj.yard.hesper");
 await use(/Talk/);
 await advance();
-await solveMendMouse("lantern");
+await solveMend("mouse", { wrongFirst: true });
 await sleep(300);
 await advance();
 await closeCard(/New Art: Artifice/);
@@ -487,7 +374,7 @@ assert.match((await ui()).lead, /mill is yours if the wheel turns/);
 console.log("5. Mend answers in the yard: the pump, with the keyboard only");
 await goTo("obj.yard.pump");
 await use(/Mend.*Yard pump/);
-await solveMendKeys();
+await solveMend("keys");
 await advance();
 assert.ok(await has("yard.pump.mended"));
 
@@ -497,7 +384,7 @@ await sleep(400);
 await shot("mill_second_visit_workings");
 await goTo("obj.mill.lever");
 await use(/Mend.*Sluice lever/);
-await solveMendMouse("lever");
+await solveMend("mouse");
 await sleep(900);
 await shot("sluice_opening");
 await advance();
@@ -572,7 +459,7 @@ assert.equal(await pic("obj.mill.tin"), "tin@taken");
 await leave("exit.out", ROAD);
 await goTo("obj.yard.oven");
 await use(/Mend.*Bread oven/);
-await solveMendMouse("oven");
+await solveMend("mouse");
 await advance();
 assert.ok(await has("yard.oven.mended"));
 assert.equal(await pic("obj.yard.oven"), "oven@mended", "mended, the oven is shut");
@@ -591,7 +478,7 @@ await goTo("obj.yard.tam");
 await use(/Talk/);
 await shot("tam");
 await advance();
-await solveTuneMouse("lantern");
+await solveTune("mouse", { slipFirst: true });
 await advance();
 await closeCard(/New Art: Resonance/);
 await shot("unlock_resonance");
@@ -605,7 +492,7 @@ console.log("10. Tune answers in the yard: the door chime, with the keyboard onl
 await goTo("obj.yard.chime");
 await shot("chime_on_the_waylodge");
 await use(/Tune.*Door chime/);
-await solveTuneKeys();
+await solveTune("keys");
 await advance();
 assert.ok(await has("yard.chime.tuned"));
 
@@ -619,7 +506,7 @@ await leave("exit.mill_door", INSIDE);
 await goTo("obj.mill.stone");
 await sleep(300);
 await use(/Tune.*Millstone/);
-await solveTuneMouse("stone");
+await solveTune("mouse");
 await sleep(500);
 await shot("hatch_opening");
 await advance();
@@ -783,7 +670,7 @@ console.log("16. the lens, fitted at a bench of your own");
 await leave("exit.mill_door", INSIDE);
 await goTo("obj.mill.bench");
 await use(/Fit the lens.*Workbench/);
-await solveMendMouse("lens");
+await solveMend("mouse");
 await advance();
 await closeCard(/Reveal/);
 await shot("unlock_reveal");
@@ -873,7 +760,7 @@ await page.keyboard.press("k");
 await sleep(300);
 await shot("arts_trees");
 const panel = await page.evaluate(() => document.querySelector(".card.panel")?.textContent ?? "");
-assert.match(panel, /Quick hands/);
+assert.match(panel, /Steady hand/);
 assert.match(panel, /Apothecary/);
 await page.keyboard.press("Escape");
 await sleep(200);

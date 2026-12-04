@@ -255,17 +255,17 @@ describe("leads and hints", () => {
 });
 
 describe("the Arts' trees", () => {
-  it("a node is learned by doing: Quick hands after mending four different things", () => {
+  it("a node is learned by doing: Steady hand after mending four different things", () => {
     const s = newGame(pack);
     applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
     expect(s.nodes.has("node.artifice.mend")).toBe(true);
-    expect(hasPerk(s, pack, "mend_turn")).toBe(false);
+    expect(hasPerk(s, pack, "mend_steady")).toBe(false);
     for (const id of ["obj.a", "obj.b", "obj.c"]) noteUse(s, "cap.mend", id);
     noteUse(s, "cap.mend", "obj.a"); // the same thing twice counts once
     expect(applyEffects(s, pack, []).some((e) => e.type === "node")).toBe(false);
     noteUse(s, "cap.mend", "obj.d");
     expect(applyEffects(s, pack, []).filter((e) => e.type === "node").map((e) => (e as { id: string }).id)).toEqual(["node.artifice.quick"]);
-    expect(hasPerk(s, pack, "mend_turn")).toBe(true);
+    expect(hasPerk(s, pack, "mend_steady")).toBe(true);
   });
 
   it("a node waits for the nodes it comes after, and never comes from an Art not yet learned", () => {

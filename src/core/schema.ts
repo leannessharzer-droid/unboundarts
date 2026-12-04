@@ -81,7 +81,7 @@ export const NodeDef = z.strictObject({
   cap: Id.optional(), // learned when the player knows this capability
   ways: z.array(z.strictObject({ when: z.array(Cond).min(1), howKey: Key })).optional(),
   grants: z.array(Effect).optional(),
-  perk: z.enum(["mend_turn", "tune_ear", "brew_hand"]).optional(), // a change to how a hands on screen plays
+  perk: z.enum(["mend_steady", "tune_ear", "brew_hand"]).optional(), // a change to how a hands on screen plays
   silhouette: z.boolean().optional(), // one step away, it shows as a shape with its name hidden
 });
 export type NodeDef = z.infer<typeof NodeDef>;
@@ -216,11 +216,20 @@ export type DialogueDef = z.infer<typeof DialogueDef>;
 export const MendShape = z.enum(["cog", "pin", "pane", "shutter", "ring", "wick", "lens", "arm", "spring"]);
 export type MendShape = z.infer<typeof MendShape>;
 
+/** How a part of a machine goes wrong. Each one shows as the real part moving differently from its ghost. */
+export const MendFault = z.enum(["stall", "lag", "short", "jitter", "reverse", "dark"]);
+export type MendFault = z.infer<typeof MendFault>;
+/** 1 is learning it. 5 is everything at once. */
+export const Tier = z.number().int().min(1).max(5);
+
+// Echo Mend (D63): touch a broken thing and its memory of working plays as a ghost over it.
+// Find where the real thing parts ways with its ghost, then set the part back in at the moment its place opens.
 export const MendPuzzle = z.strictObject({
   id: Id,
   type: z.literal("mend"),
   titleKey: Key,
-  slots: z
+  tier: Tier,
+  parts: z
     .array(
       z.strictObject({
         id: Id,
@@ -228,23 +237,25 @@ export const MendPuzzle = z.strictObject({
         x: z.number(), // board position, 0 to 1
         y: z.number(),
         rot: z.number().int().min(0).max(3),
-        broken: z.boolean().optional(), // starts jammed with a broken part to pull out first
+        fault: MendFault.optional(), // this part is what is wrong
+        item: Id.optional(), // the new part it needs, taken from the Bag; without one the old part is set back in true
+        worn: z.boolean().optional(), // looks battered but moves true: something to look past
       }),
     )
-    .min(1),
-  parts: z.array(z.strictObject({ id: Id, shape: MendShape, item: Id.optional() })).min(1),
+    .min(2),
 });
 export type MendPuzzle = z.infer<typeof MendPuzzle>;
 
+// Cracked Song (D64): the thing sings a short tune built round its own note. Where its own note should be, one comes out cracked.
+// Find it, then sing the tune back with that note made whole.
 export const TunePuzzle = z.strictObject({
   id: Id,
   type: z.literal("tune"),
   titleKey: Key,
-  low: z.number(), // slider range in Hz
-  high: z.number(),
-  bands: z.array(z.strictObject({ target: z.number(), start: z.number(), labelKey: Key.optional() })).min(1),
-  toleranceCents: z.number(),
-  holdMs: z.number(),
+  tier: Tier,
+  key: z.number(), // the thing's own note, in Hz
+  cracks: z.number().int().min(1).max(2).default(1),
+  notes: z.number().int().min(3).max(8).optional(), // how long the tune is; by default it grows with the tier
 });
 export type TunePuzzle = z.infer<typeof TunePuzzle>;
 

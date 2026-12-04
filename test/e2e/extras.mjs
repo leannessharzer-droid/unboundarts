@@ -17,6 +17,7 @@
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/extras.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
+import { makeSolvers } from "./solvers.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
@@ -37,7 +38,7 @@ const ui = () => page.evaluate(() => ({ modal: window.__toy.ui.modal, puzzle: wi
 const skip = (fn, arg) => page.evaluate(fn, arg).then(() => sleep(250));
 async function advance(max = 14) { for (let i = 0; i < max; i++) { if (!(await ui()).say) return; await page.keyboard.press("e"); await sleep(140); } throw new Error("words never ended"); }
 const toClient = (p) => page.evaluate(([x, y]) => { const r = window.__toy.world.game.canvas.getBoundingClientRect(); return [r.left + (x / 640) * r.width, r.top + (y / 360) * r.height]; }, p);
-const mend = () => page.evaluate(() => { const v = window.__toy.overlay.view; if (!v?.st?.slots) return { slots: [], parts: [] }; return { slots: v.st.slots.map((s) => ({ ...s, pos: v.slotPos(s.id) })), parts: v.st.parts.map((p) => ({ ...p, pos: { ...v.pos.get(p.id) } })) }; });
+const { solveMend, solveTune } = makeSolvers({ page, sleep, toClient });
 async function drag(from, to) {
   const [a, b] = [await toClient(from), await toClient(to)];
   await page.mouse.move(a[0], a[1]); await page.mouse.down();
@@ -175,27 +176,37 @@ assert.equal((await ui()).puzzle, false);
 assert.match((await ui()).prompt, /Mend.*Yard pump/, "and the pump is still waiting");
 assert.equal((await leftCount()) - leftBefore, 2, "both exits are in the play log");
 
-console.log("3. a wrong try explains itself, and the easier setting turns parts for you");
+console.log("3. Echo Mend: a wrong name and a mistimed fit both explain themselves, and the easier setting gives more time");
 await page.keyboard.press("e");
+await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
 await sleep(400);
-let m = await mend();
-for (const sl of m.slots.filter((s) => s.state === "broken")) await drag([sl.pos.x, sl.pos.y], [sl.pos.x + 70, sl.pos.y + 60]);
-m = await mend();
-// find a part that is turned the wrong way for its slot and try it as it lies
-let wrongWay = null;
-for (const part of m.parts) {
-  const slot = m.slots.find((s) => s.shape === part.shape && s.state === "empty");
-  if (!slot) continue;
-  await drag([part.pos.x, part.pos.y], [slot.pos.x, slot.pos.y]);
-  const after = await mend();
-  const still = after.parts.find((p) => p.id === part.id);
-  if (still && !still.placed) { wrongWay = part.id; break; }
-  m = after;
+{
+  const v = () => page.evaluate(() => { const w = window.__toy.overlay.view; return { stage: w.st.stage, faults: [...w.st.faults], choices: w.choiceIds, open: w.open, period: w.st.clock }; });
+  const s0 = await v();
+  const trueOne = s0.choices.find((c) => !s0.faults.includes(c));
+  const at = await page.evaluate((id) => window.__toy.overlay.view.partPos(id), trueOne);
+  let c = await toClient([at.x, at.y]);
+  await page.mouse.click(c[0], c[1]);
+  await sleep(150);
+  assert.match((await ui()).status, /moves true/);
+  const fault = await page.evaluate(() => window.__toy.overlay.view.partPos(window.__toy.overlay.view.st.faults[0]));
+  c = await toClient([fault.x, fault.y]);
+  await page.mouse.click(c[0], c[1]);
+  await sleep(100);
+  assert.match((await ui()).status, /coming back/, "the memory needs a moment after a wrong name");
+  await page.screenshot({ path: `${out}x01_mend_fading.png` });
+  await page.waitForFunction(() => window.__toy.overlay.view.st.clock >= window.__toy.overlay.view.st.fadedUntil, null, { timeout: 4000 });
+  await page.mouse.click(c[0], c[1]);
+  await sleep(150);
+  assert.equal((await v()).stage, "fit");
+  // press while the place is shut
+  await page.waitForFunction(() => window.__toy.overlay.view.open === false, null, { timeout: 4000, polling: "raf" });
+  await page.keyboard.press("e");
+  await sleep(120);
+  assert.match((await ui()).status, /Too soon|Too late/);
+  assert.equal((await v()).stage, "fit", "a mistimed fit costs nothing");
+  await page.screenshot({ path: `${out}x01_mend_fit.png` });
 }
-if (wrongWay) {
-  assert.match((await ui()).status, /turn|way/i, `status was "${(await ui()).status}"`);
-  await page.screenshot({ path: `${out}x01_wrong_way.png` });
-} else console.log("   (every part happened to lie the right way this time)");
 await page.keyboard.press("Escape");
 await sleep(300);
 // the easier setting
@@ -208,22 +219,9 @@ await page.keyboard.press("Escape");
 await sleep(250);
 assert.equal((await ui()).modal, false);
 await page.keyboard.press("e");
-await sleep(400);
-m = await mend();
-for (const sl of m.slots.filter((s) => s.state === "broken")) await drag([sl.pos.x, sl.pos.y], [sl.pos.x + 70, sl.pos.y + 60]);
-for (let guard = 0; guard < 8; guard++) {
-  if (!(await page.evaluate(() => window.__toy.overlay.active))) break;
-  m = await mend();
-  const part = m.parts.find((p) => !p.placed);
-  if (!part) break;
-  const slot = m.slots.find((s) => s.shape === part.shape && s.state === "empty");
-  // drop it a little off centre and without turning it: the easier setting must take it anyway
-  await drag([part.pos.x, part.pos.y], [slot.pos.x + 30, slot.pos.y + 18]);
-  const after = (await page.evaluate(() => window.__toy.overlay.active)) ? await mend() : null;
-  const seated = after?.parts.find((p) => p.id === part.id);
-  if (seated) assert.ok(seated.placed, "the easier setting seats a part dropped nearby, whichever way it lies");
-}
-await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 5000 });
+await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+assert.equal(await page.evaluate(() => window.__toy.overlay.view.o.assist), true, "the easier setting reaches the screen");
+await solveMend("keys");
 await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p")?.textContent, null, { timeout: 3000 });
 await advance();
 assert.ok((await st()).flags.includes("yard.pump.mended"));
@@ -259,7 +257,7 @@ assert.deepEqual(after.items, before.items);
 assert.deepEqual(after.caps, before.caps);
 assert.equal((await ui()).modal, false);
 
-console.log("4b. the mouse wheel turns a part and nudges a note");
+console.log("4b. the mouse wheel steps through parts and strings, and Cracked Song falls apart on a slip");
 await skip(() => {
   const { session, world } = window.__toy, s = session.state;
   s.flags.delete("yard.pump.mended");
@@ -271,16 +269,12 @@ await page.keyboard.press("e");
 await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
 await sleep(400);
 {
-  const m0 = await mend();
-  const part = m0.parts.find((p) => !p.placed);
-  const c = await toClient([part.pos.x, part.pos.y]);
+  const c0 = await page.evaluate(() => window.__toy.overlay.view.cursorAt);
+  const c = await toClient([320, 180]);
   await page.mouse.move(c[0], c[1]);
-  await page.mouse.down(); await page.mouse.move(c[0] + 12, c[1] - 12, { steps: 3 }); // pick it up
   await page.mouse.wheel(0, 100);
   await sleep(120);
-  const rot1 = (await mend()).parts.find((p) => p.id === part.id).rot;
-  await page.mouse.up();
-  assert.notEqual(rot1, part.rot, "the wheel turns the part in hand");
+  assert.notEqual(await page.evaluate(() => window.__toy.overlay.view.cursorAt), c0, "the wheel moves to the next part");
 }
 await page.keyboard.press("Escape");
 await sleep(300);
@@ -288,26 +282,23 @@ await skip(() => { const s = window.__toy.session.state; s.x = 16.5 * 32; s.y = 
 assert.match((await ui()).prompt, /Tune.*Door chime/);
 await page.keyboard.press("e");
 await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-await sleep(400);
+await page.waitForFunction(() => window.__toy.overlay.view.st.stage === "sing", null, { timeout: 15000 });
 {
-  const f0 = await page.evaluate(() => window.__toy.overlay.view.st.freq);
+  const c0 = await page.evaluate(() => window.__toy.overlay.view.cursor);
   const c = await toClient([320, 180]);
   await page.mouse.move(c[0], c[1]);
-  await page.mouse.wheel(0, -100);
+  await page.mouse.wheel(0, 100);
   await sleep(120);
-  const f1 = await page.evaluate(() => window.__toy.overlay.view.st.freq);
-  assert.ok(f1 > f0, "rolling the wheel up raises the note");
-  await page.keyboard.down("Shift"); await page.keyboard.press("ArrowRight"); await page.keyboard.up("Shift");
+  assert.equal(await page.evaluate(() => window.__toy.overlay.view.cursor), Math.min(4, c0 + 1), "the wheel moves to the next string");
+  // Q asks it to sing again
+  await page.keyboard.press("q");
   await sleep(100);
-  const f2 = await page.evaluate(() => window.__toy.overlay.view.st.freq);
-  await page.keyboard.press("ArrowRight");
-  await sleep(100);
-  const f3 = await page.evaluate(() => window.__toy.overlay.view.st.freq);
-  assert.ok(f2 > f1 && f3 - f2 > (f2 - f1) * 1.5, "Shift makes smaller steps than a plain press");
+  assert.equal(await page.evaluate(() => window.__toy.overlay.view.st.stage), "listen");
 }
-await page.keyboard.press("Escape");
-await sleep(300);
+await solveTune("keys", { slipFirst: true });
 assert.equal((await ui()).puzzle, false);
+await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p")?.textContent, null, { timeout: 3000 });
+await advance();
 
 console.log("9. Grind: stepping away keeps the grain, the mouse works, the easier setting widens the band");
 const work = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);

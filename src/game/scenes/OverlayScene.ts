@@ -1,4 +1,4 @@
-// The hands on interactions, drawn over the world: Mend, Tune, Grind, Call and Brew.
+// The hands on interactions, drawn over the world: Echo Mend, Cracked Song, Grind, Call and Brew.
 // The rules of each live in src/core/puzzles. This file is only the hands and the eyes.
 import Phaser from "phaser";
 import { tileWalkable } from "../../core/grid";
@@ -6,14 +6,14 @@ import type { BrewPuzzle, CallPuzzle, GrindPuzzle, MendPuzzle, TunePuzzle } from
 import { crush, crushWindow, heatWindow, isFine, pour, pourBand, scrape, setHeat, settle, startBrew, takeOff, tipBack, warm, type BrewEvent, type BrewState, type Heat } from "../../core/puzzles/brew";
 import { callClose, callOff, nudgeHum, setHum, startCall, stepCall, wantedNote, type CallState } from "../../core/puzzles/call";
 import { grindBand, inBand, startGrind, stepGrind, type GrindState } from "../../core/puzzles/grind";
-import { clearSlot, mendDone, rotatePart, startMend, tryPlace, type MendState } from "../../core/puzzles/mend";
-import { freqAt, inTune, nudge, offBy, posOf, setFreq, startTune, stepTune, type TuneState } from "../../core/puzzles/tune";
+import { FADE_MS, fitNow, ghostShows, MEND_TIERS, MOTION, namePart, phaseAt, placeOpen, pose, realPose, startMend, stepMend, type MendOptions, type MendState } from "../../core/puzzles/mend";
+import { freqOf, HOLD_MS, KEY_STRING, listenAgain, noteAt, pressString, releaseString, startTune, stepTune, STRINGS, wobble, type TuneOptions, type TuneState } from "../../core/puzzles/tune";
 import { logEvent, TILE } from "../../core/state";
 import type { ToneHandle } from "../audio";
 import type { Btn } from "../input";
 import { N } from "../palette";
 import type { CallStage, PuzzleRunner, Session } from "../session";
-import { drawShape } from "../shapes";
+import { drawShapeAt } from "../shapes";
 
 type G = Phaser.GameObjects.Graphics;
 interface Pt {
@@ -46,513 +46,529 @@ function backdrop(g: G, x: number, y: number, w: number, h: number): void {
   g.fillRoundedRect(x, y, w, h, 8);
 }
 
-// ====================================================================== Mend
+// ====================================================================== Echo Mend
+// The machine runs. Its ghost runs over it, true. Watch for the part that parts ways with its ghost, name it,
+// then set it back in the moment its ghost comes to rest in its outline.
+const GHOST = 0x6fd6c8, BRASS = 0xb89a55, PLATE = 0x1f1a17;
+
 class MendView implements View {
-  private st: MendState;
-  private pos = new Map<string, { x: number; y: number; hx: number; hy: number }>();
-  private drag: { kind: "part" | "broken"; id: string; sx: number; sy: number; t0: number; moved: boolean; x: number; y: number } | null = null;
-  private keys = false; // true while the player is using buttons instead of a pointer
-  private mode: "pick" | "hold" = "pick";
-  private pickIndex = 0;
-  private slotIndex = 0;
-  private held: string | null = null;
-  private lastTouched: string | null = null;
+  st: MendState;
+  private o: MendOptions;
+  private cursor = 0;
   private doneAt: number | null = null;
-  private clock = 0;
   private flash = new Map<string, number>();
-  private readonly board = { x: 130, y: 62, w: 380, h: 150 };
-  private readonly trayY = 258;
-  private readonly S = 21;
+  private lastPhase = 0;
+  private readonly board = { x: 120, y: 58, w: 400, h: 200 };
+  private readonly S = 28;
 
-  /** A plain label on each cracked part, so it is clear it has to come out before anything goes in. */
-  private outLabels = new Map<string, Phaser.GameObjects.Text>();
-
-  constructor(private def: MendPuzzle, private session: Session, private finish: (ok: boolean) => void, scene: Phaser.Scene) {
+  constructor(private def: MendPuzzle, private session: Session, private finish: (ok: boolean) => void) {
     this.st = startMend(def);
-    this.layoutTray();
-    const style = { fontFamily: "system-ui, sans-serif", fontSize: "8px", color: "#f0e7d6", backgroundColor: "#1f1a17", padding: { x: 3, y: 1 }, align: "center" };
-    const key = session.input.device === "touch" ? "ui.mend.out.touch" : "ui.mend.out";
-    for (const sl of this.st.slots) {
-      if (sl.state !== "broken") continue;
-      const p = this.slotPos(sl.id);
-      this.outLabels.set(sl.id, scene.add.text(p.x, p.y - 34, session.t(key), style).setOrigin(0.5, 1).setResolution(4).setDepth(5));
-    }
+    this.o = { steady: session.perk("mend_steady"), assist: session.prefs.assist };
+    this.say("ui.mend.watch");
   }
 
-  private slotPos(id: string): Pt {
-    const sl = this.def.slots.find((s) => s.id === id)!;
-    return { x: this.board.x + sl.x * this.board.w, y: this.board.y + sl.y * this.board.h };
+  /** For tests and the play log: is the part's place open right now, and which fault is next. */
+  get open(): boolean {
+    return placeOpen(this.def, this.st, this.o);
+  }
+  get choiceIds(): string[] {
+    return this.choices();
+  }
+  get cursorAt(): number {
+    return this.cursor;
   }
 
-  private layoutTray(): void {
-    const loose = this.st.parts.filter((p) => !p.placed);
-    loose.forEach((p, i) => {
-      const hx = 320 + (i - (loose.length - 1) / 2) * 76, hy = this.trayY;
-      const cur = this.pos.get(p.id);
-      if (cur) {
-        cur.hx = hx;
-        cur.hy = hy;
-      } else this.pos.set(p.id, { x: hx, y: hy, hx, hy });
-    });
+  partPos(id: string): Pt {
+    const p = this.def.parts.find((x) => x.id === id)!;
+    return { x: this.board.x + p.x * this.board.w, y: this.board.y + p.y * this.board.h };
   }
 
-  private pickables(): { kind: "part" | "broken"; id: string }[] {
-    return [
-      ...this.st.slots.filter((s) => s.state === "broken").map((s) => ({ kind: "broken" as const, id: s.id })),
-      ...this.st.parts.filter((p) => !p.placed).map((p) => ({ kind: "part" as const, id: p.id })),
-    ];
-  }
-
-  private openSlots() {
-    return this.st.slots.filter((s) => s.state !== "filled");
+  /** The parts the player can point at right now. */
+  private choices(): string[] {
+    return this.def.parts.filter((p) => !this.st.fixed.includes(p.id)).map((p) => p.id);
   }
 
   private say(key: string, tone: "plain" | "good" | "warn" = "plain"): void {
     this.session.ui.puzzleStatus(key ? this.session.t(key) : "", tone);
   }
 
-  private place(partId: string, slotId: string): boolean {
-    const result = tryPlace(this.st, partId, slotId, this.session.prefs.assist || this.session.perk("mend_turn"));
-    if (result === "ok") {
+  private name(id: string): void {
+    const r = namePart(this.def, this.st, id);
+    if (r === "right") {
+      this.session.sound.play("pull");
+      const part = this.def.parts.find((p) => p.id === id)!;
+      this.say(part.item ? "ui.mend.named.item" : "ui.mend.named");
+    } else if (r === "true") {
+      this.session.sound.play("wrong");
+      this.say("ui.mend.true", "warn");
+    } else if (r === "fading") this.say("ui.mend.fading", "warn");
+  }
+
+  private fit(): void {
+    const id = this.st.fitting;
+    const r = fitNow(this.def, this.st, this.o);
+    if (r === "seated" || r === "done") {
       this.session.sound.play("snap");
-      this.flash.set(slotId, this.clock);
-      this.say("");
-      this.layoutTray();
-      if (mendDone(this.st)) {
-        this.doneAt = this.clock;
+      if (id) this.flash.set(id, this.st.clock);
+      if (r === "done") {
+        this.doneAt = this.st.clock;
         this.session.sound.play("mended");
         this.say("ui.mend.done", "good");
-      }
-      return true;
-    }
-    this.session.sound.play("wrong");
-    if (result === "wrong_shape") this.say("ui.mend.wrong_shape", "warn");
-    else if (result === "wrong_way") this.say("ui.mend.wrong_way", "warn");
-    else if (result === "jammed") this.say("ui.mend.jammed", "warn");
-    return false;
-  }
-
-  private pull(slotId: string): void {
-    if (clearSlot(this.st, slotId)) {
-      this.outLabels.get(slotId)?.destroy();
-      this.outLabels.delete(slotId);
-      this.session.sound.play("pull");
-      this.say("ui.mend.pulled");
-    }
-  }
-
-  private turn(partId: string): void {
-    rotatePart(this.st, partId);
-    this.session.sound.play("turn");
-    this.lastTouched = partId;
-  }
-
-  // ---- pointer
-  down(p: Pt): void {
-    if (this.doneAt !== null) return;
-    this.keys = false;
-    this.mode = "pick";
-    this.held = null;
-    let best: { kind: "part" | "broken"; id: string; d: number } | null = null;
-    for (const sl of this.st.slots) {
-      if (sl.state !== "broken") continue;
-      const q = this.slotPos(sl.id), d = Math.hypot(p.x - q.x, p.y - q.y);
-      if (d < 27 && (!best || d < best.d)) best = { kind: "broken", id: sl.id, d };
-    }
-    for (const part of this.st.parts) {
-      if (part.placed) continue;
-      const q = this.pos.get(part.id)!, d = Math.hypot(p.x - q.x, p.y - q.y);
-      if (d < 30 && (!best || d < best.d)) best = { kind: "part", id: part.id, d };
-    }
-    if (!best) return;
-    const at = best.kind === "part" ? this.pos.get(best.id)! : this.slotPos(best.id);
-    this.drag = { kind: best.kind, id: best.id, sx: p.x, sy: p.y, t0: this.clock, moved: false, x: at.x, y: at.y };
-    if (best.kind === "part") this.lastTouched = best.id;
-  }
-
-  move(p: Pt): void {
-    const d = this.drag;
-    if (!d) return;
-    if (Math.hypot(p.x - d.sx, p.y - d.sy) > 5) d.moved = true;
-    d.x = p.x;
-    d.y = p.y;
-    if (d.kind === "part" && d.moved) {
-      const q = this.pos.get(d.id)!;
-      q.x = p.x;
-      q.y = p.y;
-    }
-  }
-
-  up(p: Pt): void {
-    const d = this.drag;
-    this.drag = null;
-    if (!d) return;
-    if (d.kind === "broken") {
-      const q = this.slotPos(d.id);
-      if (Math.hypot(p.x - q.x, p.y - q.y) > 30 || !d.moved) this.pull(d.id);
-      return;
-    }
-    if (!d.moved && this.clock - d.t0 < 320) {
-      this.turn(d.id); // a tap turns the part
-      return;
-    }
-    const snap = this.session.prefs.assist ? 46 : 30;
-    let near: { id: string; d: number } | null = null;
-    for (const sl of this.openSlots()) {
-      const q = this.slotPos(sl.id), dist = Math.hypot(p.x - q.x, p.y - q.y);
-      if (dist < snap && (!near || dist < near.d)) near = { id: sl.id, d: dist };
-    }
-    if (near) this.place(d.id, near.id);
-  }
-
-  wheel(): void {
-    const id = this.drag?.kind === "part" ? this.drag.id : this.lastTouched;
-    if (id && !this.st.parts.find((p) => p.id === id)?.placed) this.turn(id);
-  }
-
-  // ---- buttons
-  handle(btn: Btn): void {
-    if (this.doneAt !== null) return;
-    this.keys = true;
-    const step = btn === "left" || btn === "up" ? -1 : btn === "right" || btn === "down" ? 1 : 0;
-    if (this.mode === "pick") {
-      const list = this.pickables();
-      if (!list.length) return;
-      this.pickIndex = Math.min(this.pickIndex, list.length - 1);
-      const cur = list[this.pickIndex]!;
-      if (step) {
-        this.pickIndex = (this.pickIndex + step + list.length) % list.length;
-        this.session.sound.play("tick");
-      } else if (btn === "use") {
-        if (cur.kind === "broken") this.pull(cur.id);
-        else {
-          this.mode = "hold";
-          this.held = cur.id;
-          this.slotIndex = Math.max(0, this.openSlots().findIndex((s) => s.shape === this.st.parts.find((p) => p.id === cur.id)!.shape && s.state === "empty"));
-          this.session.sound.play("tick");
-        }
-      } else if ((btn === "rotate" || btn === "look") && cur.kind === "part") this.turn(cur.id);
-      else if (btn === "cancel") this.finish(false);
-      return;
-    }
-    const slots = this.openSlots();
-    if (!this.held || !slots.length) {
-      this.mode = "pick";
-      return;
-    }
-    this.slotIndex = Math.min(this.slotIndex, slots.length - 1);
-    if (step) {
-      this.slotIndex = (this.slotIndex + step + slots.length) % slots.length;
-      this.session.sound.play("tick");
-    } else if (btn === "rotate" || btn === "look") this.turn(this.held);
-    else if (btn === "use") {
-      if (this.place(this.held, slots[this.slotIndex]!.id)) {
-        this.mode = "pick";
-        this.held = null;
-        this.pickIndex = 0;
-      }
-    } else if (btn === "cancel") {
-      this.mode = "pick";
-      this.held = null;
-    }
-  }
-
-  update(dt: number): void {
-    this.clock += dt;
-    // loose parts glide back to their place in the tray
-    for (const part of this.st.parts) {
-      if (part.placed) continue;
-      const q = this.pos.get(part.id)!;
-      if (this.drag?.kind === "part" && this.drag.id === part.id && this.drag.moved) continue;
-      let tx = q.hx, ty = q.hy;
-      if (this.keys && this.mode === "hold" && this.held === part.id) {
-        const sl = this.openSlots()[this.slotIndex];
-        if (sl) {
-          const sp = this.slotPos(sl.id);
-          tx = sp.x;
-          ty = sp.y - 40;
-        }
-      }
-      const k = Math.min(1, dt * 0.018);
-      q.x += (tx - q.x) * k;
-      q.y += (ty - q.y) * k;
-    }
-    if (this.doneAt !== null && this.clock - this.doneAt > 850) {
-      this.doneAt = null;
-      this.finish(true);
-    }
-  }
-
-  draw(g: G, time: number): void {
-    const b = this.board, S = this.S;
-    backdrop(g, b.x - 20, b.y - 16, b.w + 40, 258);
-    // the workings: a plate with rivets
-    g.fillStyle(0x1f1a17, 1);
-    g.fillRoundedRect(b.x, b.y, b.w, b.h, 6);
-    g.fillStyle(0x3a322b, 1);
-    for (const [rx, ry] of [[8, 8], [b.w - 8, 8], [8, b.h - 8], [b.w - 8, b.h - 8]] as [number, number][]) g.fillCircle(b.x + rx, b.y + ry, 2.5);
-    g.lineStyle(1, 0x3a322b, 1);
-    for (let i = 1; i < this.st.slots.length; i++) {
-      const a = this.slotPos(this.st.slots[i - 1]!.id), c = this.slotPos(this.st.slots[i]!.id);
-      g.lineBetween(a.x, a.y, c.x, c.y);
-    }
-    // tray
-    g.fillStyle(0x231e1a, 1);
-    g.fillRoundedRect(b.x, this.trayY - 34, b.w, 68, 6);
-
-    const dragSlot = this.drag?.kind === "part" && this.drag.moved ? this.nearestOpenSlot(this.drag.x, this.drag.y) : null;
-    for (const sl of this.st.slots) {
-      const p = this.slotPos(sl.id);
-      const flash = this.flash.get(sl.id);
-      const glow = flash !== undefined ? Math.max(0, 1 - (this.clock - flash) / 500) : 0;
-      if (sl.state === "filled") {
-        g.fillStyle(N.ink, 1);
-        drawShape(g, sl.shape, p.x, p.y + 1.5, S * 1.07, sl.rot, true, N.ink);
-        g.fillStyle(mix(0xd9c27a, 0xfff3c8, glow), 1);
-        drawShape(g, sl.shape, p.x, p.y, S, sl.rot, true, 0x1f1a17);
       } else {
-        g.fillStyle(0x120f0d, 1);
-        drawShape(g, sl.shape, p.x, p.y, S * 1.04, sl.rot, true, 0x1f1a17);
-        const hot = dragSlot === sl.id || (this.keys && this.mode === "hold" && this.openSlots()[this.slotIndex]?.id === sl.id);
-        g.lineStyle(hot ? 2.2 : 1.3, hot ? N.amber : N.bone, hot ? 1 : 0.45);
-        drawShape(g, sl.shape, p.x, p.y, S * 1.04, sl.rot, false, 0);
-        if (sl.state === "broken") {
-          const dragging = this.drag?.kind === "broken" && this.drag.id === sl.id && this.drag.moved;
-          const bx = dragging ? this.drag!.x : p.x + Math.sin(time / 60) * 0.4, by = dragging ? this.drag!.y : p.y;
-          g.fillStyle(N.ink, 1);
-          drawShape(g, sl.shape, bx, by + 1.5, S * 1.02, sl.rot, true, N.ink);
-          g.fillStyle(N.warn, 1);
-          drawShape(g, sl.shape, bx, by, S * 0.95, sl.rot, true, 0x1f1a17);
-          g.lineStyle(1.6, N.ink, 1);
-          g.beginPath();
-          g.moveTo(bx - 12, by - 9);
-          g.lineTo(bx - 2, by - 1);
-          g.lineTo(bx - 6, by + 4);
-          g.lineTo(bx + 9, by + 12);
-          g.strokePath();
-        }
+        this.say("ui.mend.seated");
+        this.cursor = 0;
       }
-    }
-    // loose parts, the dragged or held one last so it sits on top
-    const loose = this.st.parts.filter((p) => !p.placed);
-    const topId = this.drag?.kind === "part" ? this.drag.id : this.held;
-    loose.sort((a, c) => Number(a.id === topId) - Number(c.id === topId));
-    for (const part of loose) {
-      const q = this.pos.get(part.id)!;
-      const lifted = part.id === topId;
-      const s = lifted ? S * 1.1 : S * 0.86;
-      g.fillStyle(0x000000, 0.3);
-      drawShape(g, part.shape, q.x + 2, q.y + (lifted ? 6 : 3), s, part.rot, true, 0x000000);
-      g.fillStyle(N.ink, 1);
-      drawShape(g, part.shape, q.x, q.y, s * 1.09, part.rot, true, N.ink);
-      g.fillStyle(0xcfc7b6, 1);
-      drawShape(g, part.shape, q.x, q.y, s, part.rot, true, 0x2b2521);
-    }
-    // the button cursor
-    if (this.keys && this.mode === "pick" && this.doneAt === null) {
-      const cur = this.pickables()[Math.min(this.pickIndex, this.pickables().length - 1)];
-      if (cur) {
-        const q = cur.kind === "part" ? this.pos.get(cur.id)! : this.slotPos(cur.id);
-        g.lineStyle(2, N.amber, 0.6 + Math.sin(time / 160) * 0.35);
-        g.strokeCircle(q.x, q.y, 30);
-      }
-    }
-    if (this.doneAt !== null) {
-      const u = (this.clock - this.doneAt) / 850;
-      g.lineStyle(3, N.amber, 1 - u);
-      g.strokeRoundedRect(b.x - 4 - u * 10, b.y - 4 - u * 10, b.w + 8 + u * 20, b.h + 8 + u * 20, 8);
+    } else if (r === "early" || r === "late") {
+      this.session.sound.play("wrong");
+      this.say(r === "early" ? "ui.mend.early" : "ui.mend.late", "warn");
     }
   }
 
-  private nearestOpenSlot(x: number, y: number): string | null {
-    const snap = this.session.prefs.assist ? 46 : 30;
-    let near: { id: string; d: number } | null = null;
-    for (const sl of this.openSlots()) {
-      const q = this.slotPos(sl.id), d = Math.hypot(x - q.x, y - q.y);
-      if (d < snap && (!near || d < near.d)) near = { id: sl.id, d };
+  private nearest(p: Pt): string | null {
+    let best: { id: string; d: number } | null = null;
+    for (const id of this.choices()) {
+      const q = this.partPos(id), d = Math.hypot(p.x - q.x, p.y - q.y);
+      if (d < 34 && (!best || d < best.d)) best = { id, d };
     }
-    return near?.id ?? null;
-  }
-
-  close(): void {
-    for (const l of this.outLabels.values()) l.destroy();
-  }
-}
-
-// ====================================================================== Tune
-class TuneView implements View {
-  private st: TuneState;
-  private mine: ToneHandle;
-  private theirs: ToneHandle;
-  private dragging = false;
-  private clock = 0;
-  private doneAt: number | null = null;
-  private lockFlash = -9999;
-  private heldFor = 0;
-  private readonly track = { x: 110, y: 276, w: 420 };
-  private readonly wave = { x: 110, y: 78, w: 420, h: 116 };
-
-  constructor(private def: TunePuzzle, private session: Session, private finish: (ok: boolean) => void, private label: Phaser.GameObjects.Text) {
-    this.st = startTune(def);
-    this.theirs = session.sound.tone(def.bands[0]!.target, 0.04, "sine");
-    this.mine = session.sound.tone(this.st.freq, 0.05, "triangle");
-    this.showLabel();
-  }
-
-  /** How forgiving the note window is. A fingertip is blunter than a mouse pointer, so touch gets half as much again. */
-  private get widen(): number {
-    return (this.session.prefs.assist ? 2 : 1) * (this.session.input.device === "touch" ? 1.5 : 1) * (this.session.perk("tune_ear") ? 1.35 : 1);
-  }
-
-  private showLabel(): void {
-    const band = this.def.bands[this.st.band];
-    this.label.setText(band?.labelKey ? this.session.t(band.labelKey) : "").setVisible(true);
-  }
-
-  nudgeBy(dir: number): void {
-    if (this.doneAt !== null) return;
-    nudge(this.st, this.def, dir * (this.session.input.fine ? 3 : 7));
-  }
-
-  private setFromX(x: number): void {
-    setFreq(this.st, this.def, freqAt(this.def, (x - this.track.x) / this.track.w));
+    return best?.id ?? null;
   }
 
   down(p: Pt): void {
     if (this.doneAt !== null) return;
-    if (p.y > this.track.y - 30 && p.y < this.track.y + 30 && p.x > this.track.x - 24 && p.x < this.track.x + this.track.w + 24) {
-      this.dragging = true;
-      this.setFromX(p.x);
+    if (this.st.stage === "fit") {
+      // anywhere on the board sets the part in: the timing is the skill, not the aim
+      const b = this.board;
+      if (p.x > b.x - 20 && p.x < b.x + b.w + 20 && p.y > b.y - 20 && p.y < b.y + b.h + 40) this.fit();
+      return;
+    }
+    const id = this.nearest(p);
+    if (id) {
+      this.cursor = this.choices().indexOf(id);
+      this.name(id);
     }
   }
-  move(p: Pt): void {
-    if (this.dragging && this.doneAt === null) this.setFromX(p.x);
-  }
-  up(): void {
-    this.dragging = false;
-  }
+  move(): void {}
+  up(): void {}
   wheel(dir: number): void {
-    this.nudgeBy(dir > 0 ? -1 : 1);
+    if (this.st.stage === "watch") this.step(dir > 0 ? 1 : -1);
+  }
+
+  private step(by: number): void {
+    const n = this.choices().length;
+    this.cursor = (((this.cursor + by) % n) + n) % n;
+    this.session.sound.play("tick");
   }
 
   handle(btn: Btn): void {
-    if (btn === "cancel") this.finish(false);
-    else if (btn === "left") this.nudgeBy(-1);
-    else if (btn === "right") this.nudgeBy(1);
+    if (btn === "cancel") return this.finish(false);
+    if (this.doneAt !== null) return;
+    if (btn === "left" || btn === "up") this.step(-1);
+    else if (btn === "right" || btn === "down") this.step(1);
+    else if (btn === "use") {
+      if (this.st.stage === "fit") this.fit();
+      else {
+        const id = this.choices()[Math.min(this.cursor, this.choices().length - 1)];
+        if (id) this.name(id);
+      }
+    }
   }
 
   update(dt: number): void {
-    this.clock += dt;
-    const { session, def, st } = this;
     if (this.doneAt !== null) {
-      if (this.clock - this.doneAt > 900) {
+      this.st.clock += dt;
+      if (this.st.clock - this.doneAt > 1000) {
         this.doneAt = null;
         this.finish(true);
       }
       return;
     }
-    // holding left or right slides the note after a short pause, so a single tap stays a small step
-    const dir = (session.input.held("right") ? 1 : 0) - (session.input.held("left") ? 1 : 0);
-    if (dir) {
-      this.heldFor += dt;
-      if (this.heldFor > 230) nudge(st, def, dir * (session.input.fine ? 50 : 420) * (dt / 1000));
-    } else this.heldFor = 0;
+    stepMend(this.st, dt);
+    // on the first two tiers a soft tick marks each time the machine comes round to rest
+    const ph = phaseAt(this.def, this.st, this.o);
+    if (this.def.tier <= 2 && ph < this.lastPhase) this.session.sound.play("tick");
+    this.lastPhase = ph;
+    if (this.st.stage === "watch" && this.st.clock >= this.st.fadedUntil && this.st.fadedUntil > 0) {
+      this.st.fadedUntil = 0;
+      this.say("ui.mend.watch");
+    }
+  }
 
-    const ev = stepTune(st, def, dt, this.widen);
-    if (ev === "locked") {
-      session.sound.play("locked");
-      this.lockFlash = this.clock;
-      this.showLabel();
-      this.theirs.set(def.bands[st.band]!.target);
-    } else if (ev === "done") {
-      session.sound.play("locked");
-      session.sound.play("mended");
-      this.lockFlash = this.clock;
-      this.doneAt = this.clock;
-      this.mine.set(def.bands[def.bands.length - 1]!.target);
-      session.ui.puzzleStatus(session.t("ui.tune.locked"), "good");
+  /** Draw one part at a pose. */
+  private drawPart(g: G, id: string, value: number, style: "real" | "ghost" | "outline" | "worn", alpha = 1): void {
+    const part = this.def.parts.find((p) => p.id === id)!;
+    const { x, y } = this.partPos(id);
+    const S = this.S, motion = MOTION[part.shape];
+    let angle = 0, sy = 1, dx = 0, dy = 0, glow = 0;
+    if (motion === "turn") angle = value * Math.PI * 2;
+    else if (motion === "slide") {
+      const d = value * 12;
+      if (part.rot % 2 === 0) dx = d;
+      else dy = d;
+    } else if (motion === "swing") angle = value * 0.9;
+    else if (motion === "squash") sy = 1 - value * 0.45;
+    else if (motion === "rock") angle = value * 0.55;
+    else glow = value;
+    const cx = x + dx, cy = y + dy;
+    if (style === "outline") {
+      g.lineStyle(1.3, N.bone, 0.4 * alpha);
+      drawShapeAt(g, part.shape, x, y, S * 1.06, part.rot, 0, 1, false, 0);
       return;
     }
-    this.mine.set(st.freq);
-    const off = offBy(st, def);
-    if (inTune(st, def, this.widen)) session.ui.puzzleStatus(session.t("ui.tune.close"), "good");
-    else session.ui.puzzleStatus(session.t(off < 0 ? "ui.tune.flat" : "ui.tune.sharp"), "warn");
+    if (style === "ghost") {
+      if (motion === "glow" && glow > 0.02) {
+        g.fillStyle(GHOST, 0.16 * glow * alpha);
+        g.fillCircle(cx, cy, S * (1.1 + glow * 0.7));
+      }
+      g.fillStyle(GHOST, 0.14 * alpha);
+      drawShapeAt(g, part.shape, cx, cy, S, part.rot, angle, sy, true, PLATE);
+      g.lineStyle(5, GHOST, 0.22 * alpha);
+      drawShapeAt(g, part.shape, cx, cy, S, part.rot, angle, sy, false, 0);
+      g.lineStyle(1.8, 0xb8fff4, 0.95 * alpha);
+      drawShapeAt(g, part.shape, cx, cy, S, part.rot, angle, sy, false, 0);
+      if (motion === "turn") {
+        // a notch, so a turning part shows which way round it is
+        const a = (part.rot * Math.PI) / 2 + angle - Math.PI / 2;
+        g.fillStyle(GHOST, 0.9 * alpha);
+        g.fillCircle(cx + Math.cos(a) * S * 0.62, cy + Math.sin(a) * S * 0.62, 2.4);
+      }
+      return;
+    }
+    if (motion === "glow") {
+      g.fillStyle(0xffd27a, 0.08 + 0.3 * glow);
+      g.fillCircle(cx, cy, S * (1 + glow * 0.8));
+    }
+    g.fillStyle(N.ink, 1);
+    drawShapeAt(g, part.shape, cx, cy + 1.5, S * 1.07, part.rot, angle, sy, true, N.ink);
+    const flash = this.flash.get(id);
+    const lit = flash !== undefined ? Math.max(0, 1 - (this.st.clock - flash) / 600) : 0;
+    const base = style === "worn" ? 0x8f8270 : motion === "glow" ? mix(0x8a7a52, 0xffe7a8, glow) : BRASS;
+    g.fillStyle(mix(base, 0xfff3c8, lit), 1);
+    drawShapeAt(g, part.shape, cx, cy, S, part.rot, angle, sy, true, PLATE);
+    if (motion === "turn") {
+      const a = (part.rot * Math.PI) / 2 + angle - Math.PI / 2;
+      g.fillStyle(N.ink, 1);
+      g.fillCircle(cx + Math.cos(a) * S * 0.62, cy + Math.sin(a) * S * 0.62, 2.2);
+    }
+    if (style === "worn") {
+      // dents and scratches: it looks worse than it works
+      g.lineStyle(1.2, 0x3a322b, 0.9);
+      g.lineBetween(cx - 8, cy - 5, cx + 2, cy + 3);
+      g.lineBetween(cx + 4, cy - 7, cx + 9, cy - 2);
+      g.fillStyle(0x5a4e43, 1);
+      g.fillCircle(cx - 3, cy + 6, 2);
+    }
   }
 
   draw(g: G, time: number): void {
-    const { def, st, wave, track } = this;
-    backdrop(g, wave.x - 22, wave.y - 30, wave.w + 44, 262);
-    const band = def.bands[Math.min(st.band, def.bands.length - 1)]!;
-    const done = this.doneAt !== null;
-    const target = band.target, mine = done ? target : st.freq;
-    const tuned = done || inTune(st, def, this.widen);
-
-    // one pip for each note to find
-    def.bands.forEach((_, i) => {
-      const px = wave.x + wave.w - 10 - (def.bands.length - 1 - i) * 16, py = wave.y - 14;
+    const b = this.board, st = this.st, def = this.def;
+    backdrop(g, b.x - 16, b.y - 16, b.w + 32, b.h + 44);
+    g.fillStyle(PLATE, 1);
+    g.fillRoundedRect(b.x, b.y, b.w, b.h, 6);
+    g.fillStyle(0x3a322b, 1);
+    for (const [rx, ry] of [[8, 8], [b.w - 8, 8], [8, b.h - 8], [b.w - 8, b.h - 8]] as [number, number][]) g.fillCircle(b.x + rx, b.y + ry, 2.5);
+    // the rods that join the parts
+    g.lineStyle(2, 0x3a322b, 1);
+    for (let i = 1; i < def.parts.length; i++) {
+      const a = this.partPos(def.parts[i - 1]!.id), c = this.partPos(def.parts[i]!.id);
+      g.lineBetween(a.x, a.y, c.x, c.y);
+    }
+    const ph = phaseAt(def, st, this.o), plain = MEND_TIERS[def.tier as 1].plain;
+    const ghostA = this.doneAt !== null ? 0 : ghostShows(def, st, this.o);
+    for (const part of def.parts) {
+      const missing = st.fitting === part.id;
+      const fixed = st.fixed.includes(part.id);
+      const fault = fixed ? undefined : part.fault;
+      this.drawPart(g, part.id, 0, "outline");
+      if (!missing) this.drawPart(g, part.id, realPose(MOTION[part.shape], fault, ph, plain, st.clock), part.worn ? "worn" : "real");
+      if (ghostA > 0) this.drawPart(g, part.id, pose(MOTION[part.shape], ph), "ghost", ghostA);
+      if (missing) {
+        // its place: on the first two tiers it glows while it is open
+        const open = placeOpen(def, st, this.o);
+        const q = this.partPos(part.id);
+        if (def.tier <= 2 && open) {
+          g.lineStyle(3, N.amber, 0.9);
+          g.strokeCircle(q.x, q.y, this.S * 1.35);
+        }
+        // the new part waits above its place
+        const bob = Math.sin(time / 260) * 2;
+        g.fillStyle(N.ink, 1);
+        drawShapeAt(g, part.shape, q.x, q.y - 42 + bob + 1.5, this.S * 0.8, part.rot, 0, 1, true, N.ink);
+        g.fillStyle(0xe9dcb8, 1);
+        drawShapeAt(g, part.shape, q.x, q.y - 42 + bob, this.S * 0.74, part.rot, 0, 1, true, 0x2b2521);
+      }
+    }
+    // the cursor for buttons
+    if (st.stage === "watch" && this.doneAt === null && this.session.input.device !== "touch") {
+      const id = this.choices()[Math.min(this.cursor, this.choices().length - 1)];
+      if (id) {
+        const q = this.partPos(id);
+        g.lineStyle(2, N.amber, 0.55 + Math.sin(time / 160) * 0.35);
+        g.strokeCircle(q.x, q.y, 31);
+      }
+    }
+    // the memory fading after a wrong guess: a ring that closes as it comes back
+    if (st.clock < st.fadedUntil) {
+      const u = 1 - (st.fadedUntil - st.clock) / FADE_MS;
+      g.lineStyle(3, GHOST, 0.8);
+      g.beginPath();
+      g.arc(b.x + b.w - 18, b.y + 18, 9, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2);
+      g.strokePath();
+    }
+    // one pip for each fault
+    st.faults.forEach((id, i) => {
+      const px = b.x + b.w - 12 - (st.faults.length - 1 - i) * 16, py = b.y + b.h + 14;
       g.fillStyle(N.ink, 1);
       g.fillCircle(px, py, 6);
-      g.fillStyle(st.locked[i] ? N.teal : i === st.band ? 0x5a4e43 : 0x2b2521, 1);
+      g.fillStyle(st.fixed.includes(id) ? N.teal : st.fitting === id ? N.amber : 0x5a4e43, 1);
       g.fillCircle(px, py, 4.5);
     });
+    if (this.doneAt !== null) {
+      const u = (st.clock - this.doneAt) / 900;
+      g.lineStyle(3, N.amber, Math.max(0, 1 - u));
+      g.strokeRoundedRect(b.x - 4 - u * 10, b.y - 4 - u * 10, b.w + 8 + u * 20, b.h + 8 + u * 20, 8);
+    }
+  }
 
-    // the two waves
-    g.fillStyle(0x1a1613, 1);
-    g.fillRoundedRect(wave.x, wave.y, wave.w, wave.h, 6);
-    const mid = wave.y + wave.h / 2, amp = wave.h * 0.3, phase = time * 0.0042;
-    const line = (freq: number, colour: number, width: number, alpha: number) => {
-      g.lineStyle(width, colour, alpha);
+  close(): void {}
+}
+
+// ====================================================================== Cracked Song
+// Five strings. The thing sings a tune built round its own note, the middle string. One of its own notes comes out cracked.
+// Sing it back: tap each string, hold the cracked one to sing it whole.
+const SLIP_KEYS = { wrong_string: "ui.tune.wrong_string", should_hold: "ui.tune.should_hold", should_tap: "ui.tune.should_tap" } as const;
+
+class TuneView implements View {
+  st: TuneState;
+  private o: TuneOptions;
+  cursor = KEY_STRING;
+  private sounding: { note: number; tones: ToneHandle[] } | null = null;
+  private mine: ToneHandle | null = null;
+  private pointerString: number | null = null;
+  private keyDown = false;
+  private doneAt: number | null = null;
+  private clock = 0;
+  private struck = new Map<number, number>(); // string -> when it last sounded
+  readonly box = { x: 120, y: 56, w: 400, h: 230 };
+  readonly again = { x: 168, y: 170, r: 26 };
+
+  constructor(private def: TunePuzzle, private session: Session, private finish: (ok: boolean) => void, private label: Phaser.GameObjects.Text) {
+    this.st = startTune(def);
+    this.o = { keen: session.perk("tune_ear"), assist: session.prefs.assist };
+    this.showStage();
+  }
+
+  stringX(i: number): number {
+    return 250 + i * 54;
+  }
+
+  private showStage(): void {
+    const key = this.st.stage === "listen" ? "ui.tune.listen" : this.st.stage === "sing" ? "ui.tune.sing" : "";
+    this.label.setText(key ? this.session.t(key) : "").setVisible(true);
+    this.label.setPosition(this.box.x + 16, this.box.y + 10);
+  }
+
+  private say(key: string, tone: "plain" | "good" | "warn" = "plain"): void {
+    this.session.ui.puzzleStatus(key ? this.session.t(key) : "", tone);
+  }
+
+  private hush(): void {
+    this.sounding?.tones.forEach((t) => t.stop());
+    this.sounding = null;
+  }
+
+  private listen(): void {
+    if (this.doneAt !== null) return;
+    this.release(true);
+    listenAgain(this.st);
+    this.hush();
+    this.say("");
+    this.showStage();
+  }
+
+  private press(string: number): void {
+    if (this.st.stage !== "sing" || this.doneAt !== null) return;
+    this.cursor = string;
+    pressString(this.st, string);
+    this.mine?.stop();
+    this.mine = this.session.sound.tone(freqOf(this.def, string), 0.07, "triangle");
+    this.struck.set(string, this.clock);
+  }
+
+  /** Let go of a string. quiet: let go without singing, when the player asks to hear it again mid press. */
+  private release(quiet = false): void {
+    this.mine?.stop();
+    this.mine = null;
+    if (quiet) {
+      this.st.pressing = null;
+      return;
+    }
+    if (!this.st.pressing) return;
+    const r = releaseString(this.st);
+    if (r === "good") this.say("");
+    else if (r === "whole") {
+      this.session.sound.play("locked");
+      this.say("ui.tune.whole", "good");
+    } else if (r === "done") {
+      this.session.sound.play("mended");
+      this.say("ui.tune.done", "good");
+      this.doneAt = this.clock;
+      this.showStage();
+    } else if (r === "wrong_string" || r === "should_hold" || r === "should_tap") {
+      this.session.sound.play("wrong");
+      const why = SLIP_KEYS[r];
+      this.say(why, "warn");
+      // a breath, then it sings again
+      setTimeout(() => {
+        if (this.doneAt === null && this.st.stage === "sing") this.listen();
+        this.say(why, "warn");
+      }, 900);
+    }
+  }
+
+  private stringAt(p: Pt): number | null {
+    if (p.y < this.box.y + 30 || p.y > this.box.y + this.box.h - 10) return null;
+    for (let i = 0; i < STRINGS.length; i++) if (Math.abs(p.x - this.stringX(i)) < 24) return i;
+    return null;
+  }
+
+  down(p: Pt): void {
+    if (Math.hypot(p.x - this.again.x, p.y - this.again.y) < this.again.r + 6) return this.listen();
+    const s = this.stringAt(p);
+    if (s !== null) {
+      this.pointerString = s;
+      this.press(s);
+    }
+  }
+  move(): void {}
+  up(): void {
+    if (this.pointerString === null) return;
+    this.pointerString = null;
+    this.release();
+  }
+  wheel(dir: number): void {
+    this.cursor = Math.max(0, Math.min(STRINGS.length - 1, this.cursor + (dir > 0 ? 1 : -1)));
+  }
+
+  handle(btn: Btn): void {
+    if (btn === "cancel") return this.finish(false);
+    if (btn === "look") return this.listen();
+    if (btn === "left") this.cursor = Math.max(0, this.cursor - 1);
+    else if (btn === "right") this.cursor = Math.min(STRINGS.length - 1, this.cursor + 1);
+    else if (btn === "use" && !this.keyDown) {
+      this.keyDown = true;
+      this.press(this.cursor);
+    }
+  }
+
+  update(dt: number): void {
+    this.clock += dt;
+    if (this.doneAt !== null) {
+      if (this.clock - this.doneAt > 1100) {
+        this.doneAt = null;
+        this.finish(true);
+      }
+      return;
+    }
+    // a key held down is a hold; letting go sings the note
+    if (this.keyDown && !this.session.input.held("use")) {
+      this.keyDown = false;
+      this.release();
+    }
+    const ev = stepTune(this.def, this.st, dt, this.o);
+    if (this.st.stage === "listen") {
+      const i = noteAt(this.def, this.st, this.st.playMs, this.o);
+      if (i !== (this.sounding?.note ?? -1)) {
+        this.hush();
+        if (i >= 0) {
+          const n = this.st.song[i]!;
+          const f = freqOf(this.def, n.string, n.off);
+          // a cracked note is off pitch and rough: two voices a little apart, beating against each other
+          const tones = [this.session.sound.tone(f, 0.06, "triangle")];
+          if (n.cracked) tones.push(this.session.sound.tone(f * Math.pow(2, 22 / 1200), 0.045, "sawtooth"));
+          this.sounding = { note: i, tones };
+          this.struck.set(n.string, this.clock);
+        }
+      }
+    } else if (this.sounding) this.hush();
+    if (ev === "song_over") this.showStage();
+  }
+
+  draw(g: G, time: number): void {
+    const { box, st, def } = this;
+    backdrop(g, box.x, box.y, box.w, box.h);
+    // the bell to hear it again
+    const a = this.again;
+    g.fillStyle(st.stage === "listen" ? 0x3a322b : 0x2f2823, 1);
+    g.fillCircle(a.x, a.y, a.r);
+    g.lineStyle(2, st.stage === "listen" ? N.teal : N.bone, st.stage === "listen" ? 0.9 : 0.6);
+    g.strokeCircle(a.x, a.y, a.r);
+    g.fillStyle(N.bone, 0.85);
+    g.fillTriangle(a.x - 6, a.y - 10, a.x - 6, a.y + 10, a.x + 10, a.y);
+    // the song as a row of pips: grey to come, lit as you sing them
+    const n = st.song.length, top = box.y + 34;
+    const playing = st.stage === "listen" ? noteAt(def, st, st.playMs, this.o) : -1;
+    st.song.forEach((_, i) => {
+      const px = 360 - ((n - 1) * 16) / 2 + i * 16;
+      g.fillStyle(N.ink, 1);
+      g.fillCircle(px, top, 6);
+      const col = i < st.sung || st.stage === "done" ? N.teal : i === playing ? N.amber : 0x4a4037;
+      g.fillStyle(col, 1);
+      g.fillCircle(px, top, 4.5);
+    });
+    // the strings
+    const y0 = box.y + 56, y1 = box.y + box.h - 22, wob = wobble(def, this.o);
+    for (let i = 0; i < STRINGS.length; i++) {
+      const x = this.stringX(i);
+      const since = this.clock - (this.struck.get(i) ?? -9999);
+      const ringing = Math.max(0, 1 - since / 700);
+      const pressed = st.pressing?.string === i;
+      const nowNote = playing >= 0 ? st.song[playing]! : null;
+      const cracked = nowNote?.cracked && nowNote.string === i;
+      const amp = (pressed ? 1 : ringing) * 4;
+      // the thing's own note is the middle string, a little thicker
+      const thick = i === KEY_STRING ? 3 : 2;
+      const lit = pressed || (nowNote?.string === i && playing >= 0);
+      g.lineStyle(thick + 3, N.ink, 1);
+      g.lineBetween(x, y0, x, y1);
+      g.lineStyle(thick, lit ? N.amber : i === KEY_STRING ? 0xc9b98f : N.bone, lit ? 1 : 0.7);
       g.beginPath();
-      const cycles = freq / 62;
-      for (let i = 0; i <= 140; i++) {
-        const u = i / 140;
-        const y = mid - Math.sin(u * cycles * Math.PI * 2 + phase) * amp;
-        if (i === 0) g.moveTo(wave.x + 6, y);
-        else g.lineTo(wave.x + 6 + u * (wave.w - 12), y);
+      for (let k = 0; k <= 24; k++) {
+        const u = k / 24, y = y0 + u * (y1 - y0);
+        let off = Math.sin(u * Math.PI) * Math.sin(time / 30 + i) * amp;
+        // a cracked note shakes raggedly, as far as the tier lets you see it
+        if (cracked && wob > 0) off += Math.sin(u * 23 + time / 17) * Math.sin(u * Math.PI) * 5 * wob;
+        if (k === 0) g.moveTo(x + off, y);
+        else g.lineTo(x + off, y);
       }
       g.strokePath();
-    };
-    line(target, N.teal, 2.2, 0.9);
-    line(mine, tuned ? N.bone : N.amber, tuned ? 2.6 : 2, tuned ? 0.95 : 0.9);
-
-    // the ring wobbles faster the further off you are, and goes still when the notes agree
-    const beat = Math.min(13, Math.abs(mine - target) * 0.5);
-    const rx = 320, ry = wave.y + wave.h + 34;
-    const wob = tuned ? 0 : Math.sin(this.clock * 0.001 * beat * Math.PI * 2) * 5;
-    g.lineStyle(3, tuned ? N.teal : N.amber, 1);
-    g.strokeCircle(rx, ry, 14 + wob);
-    if (tuned && !done) {
-      const u = Math.min(1, st.heldMs / def.holdMs);
-      g.lineStyle(4, N.bone, 1);
-      g.beginPath();
-      g.arc(rx, ry, 20, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2);
-      g.strokePath();
+      g.fillStyle(0x5a4e43, 1);
+      g.fillCircle(x, y0, 3);
+      g.fillCircle(x, y1, 3);
+      // holding a string: a ring fills, so a hold and a tap feel different before you let go
+      if (pressed && st.pressing) {
+        const u = Math.min(1, st.pressing.ms / HOLD_MS);
+        g.lineStyle(3, u >= 1 ? N.teal : N.amber, 0.95);
+        g.beginPath();
+        g.arc(x, y1 + 2, 9, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2);
+        g.strokePath();
+      }
     }
-    const fl = Math.max(0, 1 - (this.clock - this.lockFlash) / 700);
-    if (fl > 0) {
-      g.lineStyle(3, N.teal, fl);
-      g.strokeCircle(rx, ry, 22 + (1 - fl) * 46);
+    // the cursor for buttons
+    if (st.stage === "sing" && this.session.input.device !== "touch") {
+      const x = this.stringX(this.cursor);
+      g.lineStyle(2, N.amber, 0.5 + Math.sin(time / 160) * 0.3);
+      g.strokeRoundedRect(x - 16, y0 - 10, 32, y1 - y0 + 20, 8);
     }
-
-    // the slider
-    g.fillStyle(N.ink, 1);
-    g.fillRoundedRect(track.x - 4, track.y - 5, track.w + 8, 10, 5);
-    g.fillStyle(0x4a4037, 1);
-    g.fillRoundedRect(track.x, track.y - 2, track.w, 4, 2);
-    g.fillStyle(0x5a4e43, 1);
-    for (let i = 0; i <= 12; i++) g.fillRect(track.x + (i / 12) * track.w - 0.5, track.y + 8, 1, i % 6 === 0 ? 7 : 4);
-    const hx = track.x + posOf(def, mine) * track.w;
-    g.fillStyle(N.ink, 1);
-    g.fillCircle(hx, track.y, 12);
-    g.fillStyle(tuned ? N.teal : N.amber, 1);
-    g.fillCircle(hx, track.y, 10);
-    g.fillStyle(N.ink, 1);
-    g.fillRect(hx - 1, track.y - 5, 2, 10);
+    if (this.doneAt !== null) {
+      const u = (this.clock - this.doneAt) / 900;
+      g.lineStyle(3, N.teal, Math.max(0, 1 - u));
+      g.strokeRoundedRect(box.x - u * 10, box.y - u * 10, box.w + u * 20, box.h + u * 20, 10);
+    }
   }
 
   close(): void {
-    this.mine.stop();
-    this.theirs.stop();
+    this.hush();
+    this.mine?.stop();
     this.label.setVisible(false);
   }
 }
@@ -1310,12 +1326,12 @@ export class OverlayScene extends Phaser.Scene implements PuzzleRunner {
       const finish = (ok: boolean) => this.finish(ok);
       const touch = session.input.device === "touch";
       if (def.type === "mend") {
-        this.view = new MendView(def, session, finish, this);
+        this.view = new MendView(def, session, finish);
         session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.mend.help.pointer" : "ui.mend.help.keys"), onLeave: () => finish(false) });
       } else if (def.type === "tune") {
         const v = new TuneView(def, session, finish, this.label);
         this.view = v;
-        session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.tune.help.pointer" : "ui.tune.help.keys"), onLeave: () => finish(false), nudge: (dir) => v.nudgeBy(dir) });
+        session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.tune.help.pointer" : "ui.tune.help.keys"), onLeave: () => finish(false) });
       } else if (def.type === "grind") {
         this.view = new GrindView(def, session, finish);
         session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.grind.help.pointer" : "ui.grind.help.keys"), onLeave: () => finish(false) });

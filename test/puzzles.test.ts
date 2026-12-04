@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { loadPack } from "../src/core/content";
-import { clearSlot, fitsRotation, mendDone, rotatePart, startMend, tryPlace } from "../src/core/puzzles/mend";
-import { cents, freqAt, inTune, posOf, setFreq, startTune, stepTune } from "../src/core/puzzles/tune";
+import { FADE_MS, FAULTS_FOR, fitNow, MEND_TIERS, mendProblem, MOTION, namePart, periodMs, phaseAt, pose, realPose, startMend, stepMend, windowOf, type MendOptions, type MendState } from "../src/core/puzzles/mend";
+import { cents, fallApart, freqOf, HOLD_MS, KEY_STRING, makeSong, noteMs, pressString, releaseString, startTune, stepTune, TUNE_TIERS, tuneProblem, wobble, type TuneState } from "../src/core/puzzles/tune";
 import type { MendPuzzle, TunePuzzle } from "../src/core/schema";
 import { rawPack } from "../src/content";
 
@@ -12,101 +12,174 @@ const tune = (id: string) => pack.puzzles.get(id) as TunePuzzle;
 import { callClose, callSolvable, nudgeHum, setHum, startCall, stepCall, wantedNote } from "../src/core/puzzles/call";
 import { grindBand, grindSolvable, inBand, startGrind, stepGrind } from "../src/core/puzzles/grind";
 import type { CallPuzzle, GrindPuzzle } from "../src/core/schema";
-describe("Mend", () => {
-  it("starts the same way every time", () => {
-    expect(startMend(mend("pz.mend.lantern"))).toEqual(startMend(mend("pz.mend.lantern")));
+describe("Echo Mend (D63)", () => {
+  const all = () => [...pack.puzzles.values()].filter((p): p is MendPuzzle => p.type === "mend");
+  /** Step to a phase of the cycle. */
+  const goTo = (def: MendPuzzle, st: MendState, phase: number, o: MendOptions = {}) => {
+    const per = periodMs(def, o), now = phaseAt(def, st, o);
+    stepMend(st, (((phase - now) % 1) + 1) % 1 * per);
+  };
+
+  it("every part of the ghost comes to rest at the start of each turn", () => {
+    for (const m of ["turn", "slide", "swing", "squash", "rock", "glow"] as const) expect(pose(m, 0)).toBeCloseTo(0, 6);
   });
 
-  it("a part with a right way round never starts the right way round", () => {
-    for (const p of pack.puzzles.values()) {
-      if (p.type !== "mend") continue;
-      const st = startMend(p);
-      for (const part of st.parts) {
-        const slot = st.slots.find((sl) => sl.shape === part.shape)!;
-        if (["shutter", "wick", "lens", "arm", "pin", "spring"].includes(part.shape)) expect(fitsRotation(part.shape, part.rot, slot.rot), `${p.id}/${part.id}`).toBe(false);
-      }
-    }
-  });
-
-  it("a wrong try costs nothing and a right one seats the part", () => {
-    const st = startMend(mend("pz.mend.lantern"));
-    expect(tryPlace(st, "p.wick", "s.pane")).toBe("wrong_shape");
-    expect(tryPlace(st, "p.wick", "s.wick")).toBe("wrong_way");
-    for (let i = 0; i < 4 && tryPlace(st, "p.wick", "s.wick") !== "ok"; i++) rotatePart(st, "p.wick");
-    expect(st.parts.find((p) => p.id === "p.wick")!.placed).toBe(true);
-    expect(mendDone(st)).toBe(false);
-  });
-
-  it("a jammed slot must be cleared first", () => {
-    const st = startMend(mend("pz.mend.lever"));
-    expect(tryPlace(st, "p.cog", "s.cog")).toBe("jammed");
-    expect(clearSlot(st, "s.cog")).toBe(true);
-    expect(tryPlace(st, "p.cog", "s.cog")).toBe("ok");
-  });
-
-  it("every Mend puzzle can be finished, with and without the turning assist", () => {
-    for (const p of pack.puzzles.values()) {
-      if (p.type !== "mend") continue;
-      for (const assist of [false, true]) {
-        const st = startMend(p);
-        for (const sl of st.slots) clearSlot(st, sl.id);
-        for (const part of st.parts) {
-          const slot = st.slots.find((sl) => sl.shape === part.shape && sl.state === "empty")!;
-          let r = tryPlace(st, part.id, slot.id, assist);
-          for (let i = 0; i < 4 && r === "wrong_way"; i++) {
-            rotatePart(st, part.id);
-            r = tryPlace(st, part.id, slot.id, assist);
+  it("every fault really parts ways with its ghost at some moment, and plainly on tier 1", () => {
+    for (const shape of Object.keys(MOTION) as (keyof typeof MOTION)[]) {
+      const m = MOTION[shape];
+      for (const fault of FAULTS_FOR[m]) {
+        for (const plain of [1, 0.35]) {
+          let most = 0;
+          for (let i = 0; i < 200; i++) {
+            const ph = i / 200;
+            const g = pose(m, ph), r = realPose(m, fault, ph, plain, i * 13);
+            const d = m === "turn" ? Math.abs(((r - g + 0.5) % 1 + 1) % 1 - 0.5) : Math.abs(r - g);
+            most = Math.max(most, d);
           }
-          expect(r, `${p.id}/${part.id}`).toBe("ok");
+          expect(most, `${shape} ${fault} at ${plain}`).toBeGreaterThan(plain === 1 ? 0.12 : 0.04);
         }
-        expect(mendDone(st)).toBe(true);
       }
     }
+  });
+
+  it("a part that is not wrong moves exactly with its ghost, worn or not", () => {
+    for (let i = 0; i < 50; i++) expect(realPose("turn", undefined, i / 50, 1)).toBeCloseTo(pose("turn", i / 50), 9);
+  });
+
+  it("naming a part that moves true fades the memory for a while and costs nothing else", () => {
+    const def = mend("pz.mend.pump"), st = startMend(def);
+    expect(namePart(def, st, "p.spring")).toBe("true");
+    expect(namePart(def, st, "p.arm")).toBe("fading");
+    stepMend(st, FADE_MS + 1);
+    expect(namePart(def, st, "p.arm")).toBe("right");
+    expect(st.wrongNames).toBe(1);
+  });
+
+  it("a part sets in only while its ghost is at rest; too early or late just waits for the next turn", () => {
+    const def = mend("pz.mend.pump"), st = startMend(def);
+    namePart(def, st, "p.arm");
+    goTo(def, st, 0.5);
+    expect(fitNow(def, st)).toBe("late");
+    goTo(def, st, 0.8);
+    expect(fitNow(def, st)).toBe("early");
+    goTo(def, st, 0.995);
+    expect(fitNow(def, st)).toBe("done");
+    expect(st.missedFits).toBe(2);
+  });
+
+  it("two faults: name and fit one, then the other", () => {
+    const def = mend("pz.mend.lever"), st = startMend(def);
+    expect(st.faults.length).toBe(2);
+    expect(namePart(def, st, "p.cog")).toBe("right");
+    goTo(def, st, 0);
+    expect(fitNow(def, st)).toBe("seated");
+    expect(st.stage).toBe("watch");
+    expect(namePart(def, st, "p.cog")).toBe("true"); // already mended: it moves true now
+    stepMend(st, FADE_MS + 1);
+    expect(namePart(def, st, "p.pin")).toBe("right");
+    goTo(def, st, 0);
+    expect(fitNow(def, st)).toBe("done");
+  });
+
+  it("higher tiers are faster, narrower and plainer to miss; Steady Hand and Assist give some back", () => {
+    for (let t = 2; t <= 5; t++) {
+      const a = MEND_TIERS[(t - 1) as 1], b = MEND_TIERS[t as 1];
+      expect(b.periodMs).toBeLessThan(a.periodMs);
+      expect(b.window).toBeLessThan(a.window);
+      expect(b.plain).toBeLessThan(a.plain);
+    }
+    const def = mend("pz.mend.winch");
+    expect(windowOf(def, { steady: true })).toBeGreaterThan(windowOf(def));
+    expect(periodMs(def, { assist: true })).toBeGreaterThan(periodMs(def));
+    // the open moment always lasts long enough to catch by eye, even on tier 5
+    for (const p of all()) expect(windowOf(p) * periodMs(p)).toBeGreaterThan(150);
+  });
+
+  it("the repairs climb in difficulty through the game and every one is fair", () => {
+    for (const p of all()) expect(mendProblem(p), p.id).toBeNull();
+    expect(mend("pz.mend.pump").tier).toBe(1);
+    expect(mend("pz.mend.winch").tier).toBeGreaterThanOrEqual(4);
   });
 });
 
-describe("Tune", () => {
-  it("the slider runs evenly by pitch", () => {
-    const def = tune("pz.tune.lantern");
-    expect(freqAt(def, 0)).toBeCloseTo(def.low);
-    expect(freqAt(def, 1)).toBeCloseTo(def.high);
-    expect(freqAt(def, 0.5)).toBeCloseTo(Math.sqrt(def.low * def.high));
-    expect(posOf(def, freqAt(def, 0.3))).toBeCloseTo(0.3);
-    expect(cents(880, 440)).toBeCloseTo(1200);
+describe("Cracked Song (D64)", () => {
+  const all = () => [...pack.puzzles.values()].filter((p): p is TunePuzzle => p.type === "tune");
+  const playThrough = (def: TunePuzzle, st: TuneState) => {
+    while (st.stage === "listen") stepTune(def, st, 50);
+  };
+  const sing = (st: TuneState, string: number, ms: number) => {
+    pressString(st, string);
+    st.pressing!.ms = ms;
+    return releaseString(st);
+  };
+
+  it("every song is the same each time, holds its cracks on the thing's own note and sounds that note true at least once", () => {
+    for (const def of all()) {
+      expect(makeSong(def)).toEqual(makeSong(def));
+      expect(tuneProblem(def), def.id).toBeNull();
+      const song = makeSong(def);
+      for (const n of song.filter((x) => x.cracked)) {
+        expect(n.string).toBe(KEY_STRING);
+        expect(Math.abs(n.off)).toBeGreaterThan(30);
+      }
+    }
   });
 
-  it("holding the note locks it and drifting away loses the hold", () => {
-    const def = tune("pz.tune.lantern");
-    const st = startTune(def);
-    expect(inTune(st, def)).toBe(false);
-    expect(stepTune(st, def, 5000)).toBeNull();
-    setFreq(st, def, 441);
-    expect(stepTune(st, def, def.holdMs / 2)).toBeNull();
-    setFreq(st, def, 500);
-    stepTune(st, def, def.holdMs);
-    expect(st.heldMs).toBe(0);
-    setFreq(st, def, 439);
-    expect(stepTune(st, def, def.holdMs)).toBe("done");
-    expect(st.done).toBe(true);
+  it("nothing the player does counts while the thing is singing", () => {
+    const def = tune("pz.tune.chime"), st = startTune(def);
+    pressString(st, 0);
+    expect(releaseString(st)).toBe("not_now");
+    playThrough(def, st);
+    expect(st.stage).toBe("sing");
   });
 
-  it("the millstone has two notes, one after the other", () => {
-    const def = tune("pz.tune.stone");
-    const st = startTune(def);
-    setFreq(st, def, def.bands[0]!.target);
-    expect(stepTune(st, def, def.holdMs)).toBe("locked");
-    expect(st.band).toBe(1);
-    expect(inTune(st, def)).toBe(false);
-    setFreq(st, def, def.bands[1]!.target);
-    expect(stepTune(st, def, def.holdMs)).toBe("done");
+  it("sing it back: tap true notes, hold the cracked one", () => {
+    for (const def of all()) {
+      const st = startTune(def);
+      playThrough(def, st);
+      let last = "";
+      for (const n of st.song) last = sing(st, n.string, n.cracked ? HOLD_MS + 50 : 120);
+      expect(last, def.id).toBe("done");
+    }
   });
 
-  it("the assist widens the window", () => {
-    const def = tune("pz.tune.stone");
+  it("each kind of slip makes it fall apart and sing again from the start, and costs nothing else", () => {
+    const def = tune("pz.tune.chime");
     const st = startTune(def);
-    setFreq(st, def, def.bands[0]!.target * Math.pow(2, 35 / 1200));
-    expect(inTune(st, def)).toBe(false);
-    expect(inTune(st, def, 2)).toBe(true);
+    playThrough(def, st);
+    const first = st.song[0]!;
+    expect(sing(st, (first.string + 1) % 5, 100)).toBe("wrong_string");
+    const crackAt = st.song.findIndex((n) => n.cracked);
+    for (let i = 0; i < crackAt; i++) sing(st, st.song[i]!.string, 100);
+    expect(sing(st, st.song[crackAt]!.string, 100)).toBe("should_hold");
+    fallApart(st);
+    expect(st.stage).toBe("listen");
+    expect(st.sung).toBe(0);
+    expect(st.slips).toBe(2);
+    playThrough(def, st);
+    const trueAt = st.song.findIndex((n) => !n.cracked);
+    for (let i = 0; i < trueAt; i++) sing(st, st.song[i]!.string, st.song[i]!.cracked ? HOLD_MS + 10 : 100);
+    expect(sing(st, st.song[trueAt]!.string, HOLD_MS + 10)).toBe("should_tap");
+  });
+
+  it("higher tiers are longer, faster, subtler and show less; Keen Ear and Assist give some back", () => {
+    for (let t = 2; t <= 5; t++) {
+      const a = TUNE_TIERS[(t - 1) as 1], b = TUNE_TIERS[t as 1];
+      expect(b.notes).toBeGreaterThanOrEqual(a.notes);
+      expect(b.noteMs).toBeLessThan(a.noteMs);
+      expect(b.crackCents).toBeLessThan(a.crackCents);
+      expect(b.wobble).toBeLessThanOrEqual(a.wobble);
+    }
+    const def = tune("pz.tune.vaultbell");
+    expect(wobble(def, { keen: true })).toBeGreaterThan(wobble(def));
+    expect(noteMs(def, { assist: true })).toBeGreaterThan(noteMs(def));
+    expect(cents(freqOf(def, KEY_STRING), def.key)).toBeCloseTo(0, 6);
+  });
+
+  it("the songs climb in difficulty through the game", () => {
+    expect(tune("pz.tune.lantern").tier).toBe(1);
+    expect(tune("pz.tune.vaultbell").tier).toBeGreaterThanOrEqual(4);
+    expect(tune("pz.tune.vaultbell").cracks).toBe(2);
   });
 });
 

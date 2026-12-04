@@ -67,3 +67,37 @@ export function drawShape(g: G, shape: MendShape, cx: number, cy: number, s: num
     g.fillRect(cx - s * 0.62, cy - s * 0.62, s * 1.24, s * 1.24);
   }
 }
+
+/**
+ * Draw a part turned by any angle and squashed, for parts that move (Echo Mend).
+ * rot is the part's quarter turns in its place; angle is radians on top of that; sy squashes it along its own length.
+ */
+export function drawShapeAt(g: G, shape: MendShape, cx: number, cy: number, s: number, rot: number, angle: number, sy: number, fill: boolean, hole: number): void {
+  const a = (rot * Math.PI) / 2 + angle, ca = Math.cos(a), sa = Math.sin(a);
+  for (const pts of POLYS[shape]) {
+    g.beginPath();
+    pts.forEach(([px, py], i) => {
+      const x = px!, y = py! * sy;
+      const X = cx + (x * ca - y * sa) * s, Y = cy + (x * sa + y * ca) * s;
+      if (i === 0) g.moveTo(X, Y);
+      else g.lineTo(X, Y);
+    });
+    g.closePath();
+    if (fill) g.fillPath();
+    else g.strokePath();
+  }
+  if (shape === "ring" || shape === "lens") {
+    if (fill) {
+      g.fillCircle(cx, cy, s * 0.88);
+      g.fillStyle(hole, 1);
+      g.fillCircle(cx, cy, s * (shape === "ring" ? 0.52 : 0.6));
+    } else {
+      g.strokeCircle(cx, cy, s * 0.88);
+      if (shape === "ring") g.strokeCircle(cx, cy, s * 0.52);
+    }
+  }
+  if (shape === "cog" && fill) {
+    g.fillStyle(hole, 1);
+    g.fillCircle(cx, cy, s * 0.26);
+  }
+}

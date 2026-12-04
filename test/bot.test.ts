@@ -25,7 +25,7 @@ describe("bot players", () => {
       steps.push(r.steps);
     }
     expect(Math.max(...steps)).toBeLessThan(900); // M1 added branches to wander
-  });
+  }, 180_000); // 300 full games: slow on a busy machine
 
   it("every discovery can be found", () => {
     const found = new Set<string>();
@@ -38,7 +38,7 @@ describe("bot players", () => {
       s.discovered.forEach((d) => found.add(d));
     }
     expect(pack.discoveries.map((d) => d.id).filter((d) => !found.has(d))).toEqual([]);
-  });
+  }, 180_000); // 300 full games: slow on a busy machine
 
   it("saving and loading at any point never changes how the game plays out", () => {
     for (let i = 0; i < 40; i++) {

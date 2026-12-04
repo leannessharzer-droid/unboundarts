@@ -4,6 +4,7 @@
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/phone.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
+import { makeSolvers } from "./solvers.mjs";
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 
@@ -71,74 +72,13 @@ const toClient = (p) => page.evaluate(([x, y]) => {
   const r = window.__toy.world.game.canvas.getBoundingClientRect();
   return [r.left + (x / 640) * r.width, r.top + (y / 360) * r.height];
 }, p);
-const mend = () => page.evaluate(() => {
-  const v = window.__toy.overlay.view;
-  if (!v?.st?.slots) return { slots: [], parts: [] };
-  return { slots: v.st.slots.map((s) => ({ ...s, pos: v.slotPos(s.id) })), parts: v.st.parts.map((p) => ({ ...p, pos: { ...v.pos.get(p.id) } })) };
-});
+const { solveMend, solveTune } = makeSolvers({ page, sleep, toClient, fingerDown: (x, y) => touch("touchStart", [[x, y]]), fingerUp: () => touch("touchEnd", []) });
 async function drag(from, to) {
   const [a, b] = [await toClient(from), await toClient(to)];
   await touch("touchStart", [a]);
   for (let i = 1; i <= 6; i++) { await touch("touchMove", [[a[0] + ((b[0] - a[0]) * i) / 6, a[1] + ((b[1] - a[1]) * i) / 6]]); await sleep(16); }
   await touch("touchEnd", []);
   await sleep(160);
-}
-async function solveMendTouch(name) {
-  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(350);
-  await shot(`mend_${name}`);
-  await assertOnScreen(".chrome button");
-  let m = await mend();
-  for (const sl of m.slots.filter((s) => s.state === "broken")) { const c = await toClient([sl.pos.x, sl.pos.y]); await tap(c[0], c[1]); }
-  for (let guard = 0; guard < 24; guard++) {
-    m = await mend();
-    const part = m.parts.find((p) => !p.placed);
-    if (!part) break;
-    const slot = m.slots.find((s) => s.shape === part.shape && s.state === "empty");
-    await drag([part.pos.x, part.pos.y], [slot.pos.x, slot.pos.y]);
-    const after = (await page.evaluate(() => window.__toy.overlay.active)) ? await mend() : null;
-    const still = after?.parts.find((p) => p.id === part.id);
-    if (still && !still.placed) {
-      await sleep(450);
-      const again = (await mend()).parts.find((p) => p.id === part.id);
-      if (!again) break;
-      const c = await toClient([again.pos.x, again.pos.y]);
-      await tap(c[0], c[1]); // a tap turns the part
-    }
-  }
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(200);
-}
-const tune = () => page.evaluate(() => {
-  const v = window.__toy.overlay.view;
-  if (!v) return null; // the note locked and the view closed
-  const lg = (f) => Math.log(f / v.def.low) / Math.log(v.def.high / v.def.low);
-  const target = v.def.bands[Math.min(v.st.band, v.def.bands.length - 1)].target;
-  return { band: v.st.band, freq: v.st.freq, target, x: v.track.x + lg(v.st.freq) * v.track.w, tx: v.track.x + lg(target) * v.track.w, y: v.track.y, locked: [...v.st.locked] };
-});
-async function solveTuneTouch(name) {
-  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(400);
-  await shot(`tune_${name}`);
-  assert.equal(await assertOnScreen(".chrome button"), 3, "step away and the two nudge buttons are on screen");
-  // a rough finger drag gets close, then the nudge buttons finish the job
-  let t = await tune();
-  const a = await toClient([t.x, t.y]), b = await toClient([t.tx + 16, t.y]);
-  await touch("touchStart", [a]);
-  for (let i = 1; i <= 8; i++) { await touch("touchMove", [[a[0] + ((b[0] - a[0]) * i) / 8, a[1]]]); await sleep(16); }
-  await touch("touchEnd", []);
-  await sleep(150);
-  for (let guard = 0; guard < 60; guard++) {
-    if (!(await page.evaluate(() => window.__toy.overlay.active))) break;
-    t = await tune();
-    if (!t) break;
-    const off = 1200 * Math.log2(t.freq / t.target);
-    if (Math.abs(off) < 8) { await sleep(150); continue; }
-    const btn = await page.locator(".chrome .nudge").nth(off > 0 ? 0 : 1).boundingBox().catch(() => null);
-    if (btn) await tap(btn.x + btn.width / 2, btn.y + btn.height / 2); // gone means the note locked while we looked
-  }
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
-  await sleep(200);
 }
 const tapNth = async (sel, n) => { const b = await page.locator(sel).nth(n).boundingBox(); assert.ok(b, `nothing to tap for ${sel} ${n}`); await tap(b.x + b.width / 2, b.y + b.height / 2); };
 /** Answer a question by tapping one of the answers. All of them must be on the screen. */
@@ -274,7 +214,7 @@ await skip(() => { const s = window.__toy.session; s.state.items.set("item.lante
 await tapEl(".use");
 await sleep(300);
 await advance();
-await solveMendTouch("lantern");
+await solveMend("touch");
 await advance();
 await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.unlock"), null, { timeout: 5000 });
 await sleep(500);
@@ -320,7 +260,7 @@ await shot("yard_with_bread");
 await tapEl(".use");
 await sleep(300);
 await advance();
-await solveTuneTouch("lantern");
+await solveTune("touch");
 await advance();
 await page.waitForFunction(() => !!document.querySelector(".layer:not([hidden]) .card.unlock"), null, { timeout: 5000 });
 await sleep(400);

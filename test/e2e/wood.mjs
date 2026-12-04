@@ -3,6 +3,7 @@
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/playthrough.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
+import { makeSolvers } from "./solvers.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
@@ -173,36 +174,7 @@ const toClient = (p) => page.evaluate(([x, y]) => {
   const r = window.__toy.world.game.canvas.getBoundingClientRect();
   return [r.left + (x / 640) * r.width, r.top + (y / 360) * r.height];
 }, p);
-const tune = () => page.evaluate(() => {
-  const v = window.__toy.overlay.view;
-  if (!v) return null; // the last note locked and the view closed while we looked
-  const lg = (f) => Math.log(f / v.def.low) / Math.log(v.def.high / v.def.low);
-  return { band: v.st.band, freq: v.st.freq, target: v.def.bands[Math.min(v.st.band, v.def.bands.length - 1)].target, x: v.track.x + lg(v.st.freq) * v.track.w,
-    tx: v.track.x + lg(v.def.bands[Math.min(v.st.band, v.def.bands.length - 1)].target) * v.track.w, y: v.track.y, bands: v.def.bands.length, locked: [...v.st.locked] };
-});
-async function solveTuneMouse(name) {
-  await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-  await sleep(400);
-  await shot(`tune_${name}`);
-  for (let guard = 0; guard < 6; guard++) {
-    if (!(await page.evaluate(() => window.__toy.overlay.active))) break;
-    const t = await tune();
-    if (!t || t.locked.every(Boolean)) break;
-    const a = await toClient([t.x, t.y]), over = await toClient([t.tx + 22, t.y]), b = await toClient([t.tx, t.y]);
-    await page.mouse.move(a[0], a[1]);
-    await page.mouse.down();
-    await page.mouse.move(over[0], over[1], { steps: 8 });
-    await sleep(250);
-    assert.equal((await tune())?.band, t.band, "an off note must not lock");
-    await page.mouse.move(b[0], b[1], { steps: 5 });
-    await sleep(1250);
-    if (guard === 0) await shot(`tune_${name}_held`);
-    await page.mouse.up();
-    await sleep(250);
-  }
-  await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
-  await sleep(200);
-}
+const { solveMend, solveTune } = makeSolvers({ page, sleep, toClient });
 
 await page.goto(URL_ + "?try=wood");
 await page.waitForFunction(() => window.__toy?.session?.started, null, { timeout: 15000 });
@@ -306,7 +278,7 @@ await goTo("obj.yard.lodge_door");
 await leave("exit.waylodge_door", "alderreach.waylodge");
 await goTo("obj.lodge.hearth");
 await use(/Wake the lantern/);
-await solveTuneMouse("waking");
+await solveTune("mouse");
 assert.match(await hearAll(), /clears its throat/);
 await closeCard(/lantern is awake/);
 await shot("unlock_lantern");

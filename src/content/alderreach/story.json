@@ -2456,41 +2456,30 @@
    "id": "pz.mend.lantern",
    "type": "mend",
    "titleKey": "pz.mend.lantern.title",
-   "slots": [
+   "tier": 1,
+   "parts": [
     {
-     "id": "s.shutter",
+     "id": "p.shutter",
      "shape": "shutter",
      "x": 0.27,
      "y": 0.4,
      "rot": 0
     },
     {
-     "id": "s.pane",
+     "id": "p.pane",
      "shape": "pane",
      "x": 0.73,
      "y": 0.4,
-     "rot": 0
+     "rot": 0,
+     "worn": true
     },
     {
-     "id": "s.wick",
+     "id": "p.wick",
      "shape": "wick",
      "x": 0.5,
      "y": 0.68,
-     "rot": 0
-    }
-   ],
-   "parts": [
-    {
-     "id": "p.wick",
-     "shape": "wick"
-    },
-    {
-     "id": "p.shutter",
-     "shape": "shutter"
-    },
-    {
-     "id": "p.pane",
-     "shape": "pane"
+     "rot": 0,
+     "fault": "dark"
     }
    ]
   },
@@ -2498,30 +2487,22 @@
    "id": "pz.mend.pump",
    "type": "mend",
    "titleKey": "pz.mend.pump.title",
-   "slots": [
+   "tier": 1,
+   "parts": [
     {
-     "id": "s.arm",
+     "id": "p.arm",
      "shape": "arm",
      "x": 0.36,
      "y": 0.45,
-     "rot": 1
+     "rot": 1,
+     "fault": "stall"
     },
     {
-     "id": "s.spring",
+     "id": "p.spring",
      "shape": "spring",
      "x": 0.68,
      "y": 0.55,
      "rot": 0
-    }
-   ],
-   "parts": [
-    {
-     "id": "p.spring",
-     "shape": "spring"
-    },
-    {
-     "id": "p.arm",
-     "shape": "arm"
     }
    ]
   },
@@ -2529,44 +2510,32 @@
    "id": "pz.mend.lever",
    "type": "mend",
    "titleKey": "pz.mend.lever.title",
-   "slots": [
+   "tier": 2,
+   "parts": [
     {
-     "id": "s.cog",
+     "id": "p.cog",
      "shape": "cog",
      "x": 0.3,
      "y": 0.5,
      "rot": 0,
-     "broken": true
-    },
-    {
-     "id": "s.pin",
-     "shape": "pin",
-     "x": 0.56,
-     "y": 0.34,
-     "rot": 1
-    },
-    {
-     "id": "s.arm",
-     "shape": "arm",
-     "x": 0.74,
-     "y": 0.64,
-     "rot": 2
-    }
-   ],
-   "parts": [
-    {
-     "id": "p.arm",
-     "shape": "arm"
-    },
-    {
-     "id": "p.cog",
-     "shape": "cog",
+     "fault": "reverse",
      "item": "item.cog"
     },
     {
      "id": "p.pin",
      "shape": "pin",
+     "x": 0.56,
+     "y": 0.34,
+     "rot": 1,
+     "fault": "jitter",
      "item": "item.pin"
+    },
+    {
+     "id": "p.arm",
+     "shape": "arm",
+     "x": 0.74,
+     "y": 0.64,
+     "rot": 2
     }
    ]
   },
@@ -2574,31 +2543,24 @@
    "id": "pz.mend.lens",
    "type": "mend",
    "titleKey": "pz.mend.lens.title",
-   "slots": [
-    {
-     "id": "s.lens",
-     "shape": "lens",
-     "x": 0.38,
-     "y": 0.5,
-     "rot": 1
-    },
-    {
-     "id": "s.spring",
-     "shape": "spring",
-     "x": 0.72,
-     "y": 0.5,
-     "rot": 1
-    }
-   ],
+   "tier": 2,
    "parts": [
-    {
-     "id": "p.spring",
-     "shape": "spring"
-    },
     {
      "id": "p.lens",
      "shape": "lens",
+     "x": 0.38,
+     "y": 0.5,
+     "rot": 1,
+     "fault": "lag",
      "item": "item.lens"
+    },
+    {
+     "id": "p.spring",
+     "shape": "spring",
+     "x": 0.72,
+     "y": 0.5,
+     "rot": 1,
+     "worn": true
     }
    ]
   },
@@ -2606,96 +2568,55 @@
    "id": "pz.tune.lantern",
    "type": "tune",
    "titleKey": "pz.tune.lantern.title",
-   "low": 196,
-   "high": 784,
-   "bands": [
-    {
-     "target": 440,
-     "start": 290,
-     "labelKey": "pz.tune.lantern.band"
-    }
-   ],
-   "toleranceCents": 30,
-   "holdMs": 800
+   "tier": 1,
+   "key": 440,
+   "cracks": 1
   },
   {
    "id": "pz.tune.chime",
    "type": "tune",
    "titleKey": "pz.tune.chime.title",
-   "low": 196,
-   "high": 784,
-   "bands": [
-    {
-     "target": 523.25,
-     "start": 700,
-     "labelKey": "pz.tune.chime.band"
-    }
-   ],
-   "toleranceCents": 26,
-   "holdMs": 800
+   "tier": 1,
+   "key": 523.25,
+   "cracks": 1
   },
   {
    "id": "pz.tune.stone",
    "type": "tune",
    "titleKey": "pz.tune.stone.title",
-   "low": 130.81,
-   "high": 523.25,
-   "bands": [
-    {
-     "target": 261.63,
-     "start": 400,
-     "labelKey": "pz.tune.stone.band1"
-    },
-    {
-     "target": 196,
-     "start": 320,
-     "labelKey": "pz.tune.stone.band2"
-    }
-   ],
-   "toleranceCents": 22,
-   "holdMs": 900
+   "tier": 2,
+   "key": 261.63,
+   "cracks": 1
   },
   {
    "id": "pz.mend.oven",
    "type": "mend",
    "titleKey": "pz.mend.oven.title",
-   "slots": [
+   "tier": 3,
+   "parts": [
     {
-     "id": "s.hinge",
+     "id": "p.hinge",
      "shape": "pin",
      "x": 0.24,
      "y": 0.34,
      "rot": 1,
-     "broken": true
-    },
-    {
-     "id": "s.latch",
-     "shape": "arm",
-     "x": 0.56,
-     "y": 0.62,
-     "rot": 0
-    },
-    {
-     "id": "s.handle",
-     "shape": "ring",
-     "x": 0.8,
-     "y": 0.36,
-     "rot": 0
-    }
-   ],
-   "parts": [
-    {
-     "id": "p.handle",
-     "shape": "ring"
-    },
-    {
-     "id": "p.hinge",
-     "shape": "pin",
+     "fault": "jitter",
      "item": "item.hingepin"
     },
     {
      "id": "p.latch",
-     "shape": "arm"
+     "shape": "arm",
+     "x": 0.56,
+     "y": 0.62,
+     "rot": 0,
+     "worn": true
+    },
+    {
+     "id": "p.handle",
+     "shape": "ring",
+     "x": 0.8,
+     "y": 0.36,
+     "rot": 0
     }
    ]
   },
@@ -2752,63 +2673,46 @@
    "id": "pz.tune.waking",
    "type": "tune",
    "titleKey": "pz.tune.waking.title",
-   "low": 196,
-   "high": 784,
-   "bands": [
-    {
-     "target": 330,
-     "start": 520,
-     "labelKey": "pz.tune.waking.band1"
-    },
-    {
-     "target": 494,
-     "start": 300,
-     "labelKey": "pz.tune.waking.band2"
-    }
-   ],
-   "toleranceCents": 25,
-   "holdMs": 900
+   "tier": 3,
+   "key": 330,
+   "cracks": 1
   },
   {
    "id": "pz.mend.winch",
    "type": "mend",
    "titleKey": "pz.mend.winch.title",
-   "slots": [
+   "tier": 4,
+   "parts": [
     {
-     "id": "s.cog",
+     "id": "p.cog",
      "shape": "cog",
      "x": 0.3,
      "y": 0.5,
      "rot": 0,
-     "broken": true
+     "fault": "stall"
     },
     {
-     "id": "s.arm",
+     "id": "p.arm",
      "shape": "arm",
      "x": 0.62,
      "y": 0.45,
-     "rot": 1
-    },
-    {
-     "id": "s.pin",
-     "shape": "pin",
-     "x": 0.8,
-     "y": 0.6,
-     "rot": 0
-    }
-   ],
-   "parts": [
-    {
-     "id": "p.arm",
-     "shape": "arm"
-    },
-    {
-     "id": "p.cog",
-     "shape": "cog"
+     "rot": 1,
+     "fault": "short"
     },
     {
      "id": "p.pin",
-     "shape": "pin"
+     "shape": "pin",
+     "x": 0.8,
+     "y": 0.6,
+     "rot": 0,
+     "worn": true
+    },
+    {
+     "id": "p.ring",
+     "shape": "ring",
+     "x": 0.47,
+     "y": 0.22,
+     "rot": 0
     }
    ]
   },
@@ -2816,17 +2720,10 @@
    "id": "pz.tune.vaultbell",
    "type": "tune",
    "titleKey": "pz.tune.vaultbell.title",
-   "low": 196,
-   "high": 784,
-   "bands": [
-    {
-     "target": 392,
-     "start": 600,
-     "labelKey": "pz.tune.vaultbell.band"
-    }
-   ],
-   "toleranceCents": 25,
-   "holdMs": 900
+   "tier": 4,
+   "key": 392,
+   "cracks": 2,
+   "notes": 7
   }
  ],
  "discoveries": [

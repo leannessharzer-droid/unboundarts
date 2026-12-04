@@ -14,6 +14,27 @@ The same questions are built into the end card of the build, so the answers can 
 
 ---
 
+## Feel check 5: Echo Mend and Cracked Song
+
+| | |
+|---|---|
+| 🔗 **Link** | https://unbound-arts-play.netlify.app/?try=vault on the laptop. Down the burrow: the seed press is an Echo Mend on tier 4 and the vault bell a Cracked Song with two cracks. For the easy versions start a new game: the yard pump and the lantern are tier 1. |
+| ⏱️ **How long** | About 10 minutes (estimated) |
+| 🛑 **Where to stop** | Once the press and the bell are done |
+| 📅 **Asked** | 2026-12-04 |
+| 📥 **Answers** | Waiting |
+
+### The exact questions
+
+| # | Question | Answers | What each answer decides |
+|---|---|---|---|
+| 1 | Did Echo Mend feel like using a skill? | Yes / Sort of / No | **Yes:** it stays and gets more machines. **Sort of or No:** ask what was missing. |
+| 2 | How hard was spotting the broken part against its ghost? | Too easy / About right / Too hard | Sets how plain the faults are on each tier. |
+| 3 | Did Cracked Song feel like using a skill? | Yes / Sort of / No | Same as question 1, for songs. |
+| 4 | Could you hear or see which note was cracked? | Easily / With effort / Not really | Sets how far off a cracked note sounds and how long its string shakes. |
+
+---
+
 ## Feel check 4: the whole M1 slice
 
 | | |
@@ -22,7 +43,7 @@ The same questions are built into the end card of the build, so the answers can 
 | ⏱️ **How long** | About 20 to 30 minutes (estimated, already halved) |
 | 🛑 **Where to stop** | When the market opens in Hesper's yard, or after 30 minutes, whichever comes first |
 | 📅 **Asked** | 2026-12-03 |
-| 📥 **Answers** | Waiting |
+| 📥 **Answers** | 2026-12-04: 1 **Usually.** 2 **The Thornback, by far.** 3 **Once or twice a bit confused.** 4 **Yes.** Also: the Mend and Tune screens need fixing. Decided: M1 passes on feel with two weak screens. Mend becomes Echo Mend (D63) and Tune becomes Cracked Song (D64), both built on what made the Thornback work: read something that moves, act at the right moment. |
 
 ### The exact questions
 

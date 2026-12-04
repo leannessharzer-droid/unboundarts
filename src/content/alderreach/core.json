@@ -268,7 +268,7 @@
           "nameKey": "node.artifice.quick.name",
           "descKey": "node.artifice.quick.desc",
           "kind": "perk",
-          "perk": "mend_turn",
+          "perk": "mend_steady",
           "after": [
             "node.artifice.mend"
           ],

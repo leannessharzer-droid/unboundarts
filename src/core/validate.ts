@@ -6,7 +6,8 @@ import { LEGEND, canReach, exitAt, zoneSize } from "./grid";
 import { brewSolvable } from "./puzzles/brew";
 import { callSolvable } from "./puzzles/call";
 import { grindSolvable } from "./puzzles/grind";
-import { mendSolvable } from "./puzzles/mend";
+import { mendProblem } from "./puzzles/mend";
+import { tuneProblem } from "./puzzles/tune";
 import { applyEffects, newGame } from "./state";
 
 export interface Problem {
@@ -283,13 +284,17 @@ export function validatePack(pack: Pack): Problem[] {
   for (const p of pack.puzzles.values()) {
     key(p.id, p.titleKey);
     if (p.type === "mend") {
-      if (!mendSolvable(p)) bad(p.id, "the parts do not match the slots");
+      const why = mendProblem(p);
+      if (why) bad(p.id, why);
       for (const part of p.parts) {
         if (part.item) {
           if (!pack.items.has(part.item)) bad(p.id, `unknown item ${part.item}`);
           itemsUsed.add(part.item);
         }
       }
+    } else if (p.type === "tune") {
+      const why = tuneProblem(p);
+      if (why) bad(p.id, why);
     } else if (p.type === "grind") {
       if (!grindSolvable(p)) bad(p.id, "this grind cannot be finished with a plain hold and release");
     } else if (p.type === "call") {
@@ -300,13 +305,6 @@ export function validatePack(pack: Pack): Problem[] {
       if (!proof.careless) bad(p.id, "a careless player could be stuck at the bench");
       if (!pack.items.has(p.herb)) bad(p.id, `unknown item ${p.herb}`);
       flagsSet.add(p.fineFlag);
-    } else {
-      for (const b of p.bands) {
-        key(p.id, b.labelKey);
-        if (b.target < p.low || b.target > p.high) bad(p.id, "a target note is outside the slider");
-        if (b.start < p.low || b.start > p.high) bad(p.id, "a starting note is outside the slider");
-        if (Math.abs(1200 * Math.log2(b.start / b.target)) < p.toleranceCents * 4) bad(p.id, "a band starts already in tune");
-      }
     }
   }
 
