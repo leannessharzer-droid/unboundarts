@@ -110,8 +110,46 @@ const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; 
   },
 };
 
+/**
+ * Practice links that open one screen and nothing else, for a feel check: no walking, no story, no repeats.
+ * ?try=echo the seed press (Echo Mend, level 4), ?try=echo1 the yard pump (level 1),
+ * ?try=song the vault bell (Cracked Song, level 4), ?try=song1 the lantern (level 1),
+ * ?try=screens every repair and song in the game, easiest first.
+ * Practice only: nothing is saved and nothing in the world changes.
+ */
+const SCREENS: Record<string, string[] | "all"> = {
+  echo: ["pz.mend.winch"],
+  echo1: ["pz.mend.pump"],
+  song: ["pz.tune.vaultbell"],
+  song1: ["pz.tune.lantern"],
+  screens: "all",
+};
+
+async function workshop(which: string[] | "all"): Promise<void> {
+  session.practice = true;
+  session.startNew();
+  session.started = true;
+  await world.changeZone("alderreach.waylodge", "door", 2);
+  session.refreshHud();
+  const names = { mend: "Echo Mend", tune: "Cracked Song" } as Record<string, string>;
+  const all = [...session.pack.puzzles.values()];
+  const list =
+    which === "all"
+      ? (["mend", "tune"] as const).flatMap((k) => all.filter((p) => p.type === k).sort((a, b) => ("tier" in a && "tier" in b ? a.tier - b.tier : 0)))
+      : which.map((id) => session.pack.puzzles.get(id)!);
+  for (const [i, def] of list.entries()) {
+    const tier = "tier" in def ? def.tier : 1;
+    const count = list.length > 1 ? ` ${i + 1} of ${list.length}` : "";
+    await ui.sayAll([`${names[def.type]}${count}: ${session.t(def.titleKey)}. Level ${tier} of 5.`], "Practice");
+    await overlay.run(def.id);
+  }
+  await ui.sayAll([list.length > 1 ? "That is every one. Reload the page to go again." : "Done. Reload the page to try it again."], "Practice");
+}
+
 async function start(): Promise<void> {
   await world.ready;
+  const shop = SCREENS[new URLSearchParams(location.search).get("try") ?? ""];
+  if (shop) return workshop(shop);
   const tryIt = TRY[new URLSearchParams(location.search).get("try") ?? ""];
   if (tryIt) {
     session.practice = true;

@@ -67,10 +67,30 @@ export function makeSolvers(h) {
         continue;
       }
       // fit: wait for the ghost to come round to rest, then set it in
-      await page.waitForFunction(() => window.__toy.overlay.view?.open !== false, null, { timeout: 8000, polling: "raf" });
-      const v = await mendState();
-      if (!v) break;
-      await press(mode, [320, 160]);
+      if (mode === "keys") {
+        // wait inside the page and press the moment its place opens, so the test's own lag cannot make it miss
+        const r = await page.evaluate(() => new Promise((res) => {
+          const t0 = performance.now();
+          const tick = () => {
+            const v = window.__toy.overlay.view;
+            if (!v?.st || v.st.stage !== "fit") return res("gone");
+            if (v.open) {
+              window.dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", bubbles: true }));
+              setTimeout(() => window.dispatchEvent(new KeyboardEvent("keyup", { key: "e", code: "KeyE", bubbles: true })), 40);
+              return res("pressed");
+            }
+            if (performance.now() - t0 > 20000) return res("timeout");
+            requestAnimationFrame(tick);
+          };
+          tick();
+        }));
+        assert.notEqual(r, "timeout", "the place never opened");
+      } else {
+        await page.waitForFunction(() => window.__toy.overlay.view?.open !== false, null, { timeout: 20000, polling: 20 });
+        const v = await mendState();
+        if (!v) break;
+        await press(mode, [320, 160]);
+      }
       await sleep(250);
     }
     await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });

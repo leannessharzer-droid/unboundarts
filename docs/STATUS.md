@@ -14,7 +14,7 @@
 - **0.12.0 (new):** Mend is now **Echo Mend** and Tune is now **Cracked Song** (D63, D64), each with five tiers that climb through the game (D65).
 - **Next:** Feel check 5 on the two new screens, then M1 closes and Chapter One is sized.
 
-**Practice links:** `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
+**Practice links:** `?try=echo`, `?try=song`, `?try=screens`, `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
 
 ## Where everything lives
 
@@ -59,7 +59,7 @@
 
 ## Waiting on Leanne
 
-**Feel check 5:** about 10 minutes at https://unbound-arts-play.netlify.app/?try=vault and four questions (`docs/PLAYTESTS.md`).
+**Feel check 5:** about 5 minutes at https://unbound-arts-play.netlify.app/?try=echo and https://unbound-arts-play.netlify.app/?try=song, four questions (`docs/PLAYTESTS.md`).
 
 ## Next, in order
 

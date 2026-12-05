@@ -18,9 +18,9 @@ The same questions are built into the end card of the build, so the answers can 
 
 | | |
 |---|---|
-| 🔗 **Link** | https://unbound-arts-play.netlify.app/?try=vault on the laptop. Down the burrow: the seed press is an Echo Mend on tier 4 and the vault bell a Cracked Song with two cracks. For the easy versions start a new game: the yard pump and the lantern are tier 1. |
-| ⏱️ **How long** | About 10 minutes (estimated) |
-| 🛑 **Where to stop** | Once the press and the bell are done |
+| 🔗 **Links** | https://unbound-arts-play.netlify.app/?try=echo (the seed press, Echo Mend level 4) and https://unbound-arts-play.netlify.app/?try=song (the vault bell, Cracked Song level 4). Each opens just that one screen. Easy versions: ?try=echo1 and ?try=song1. |
+| ⏱️ **How long** | About 5 minutes (estimated) |
+| 🛑 **Where to stop** | Once each screen says Done |
 | 📅 **Asked** | 2026-12-04 |
 | 📥 **Answers** | Waiting |
 

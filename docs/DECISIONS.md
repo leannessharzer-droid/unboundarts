@@ -78,6 +78,8 @@ Every choice here would be costly to undo later. Each row says what was decided,
 | D64 | 2026-12-04 | Tune becomes **Cracked Song**: the thing sings a short tune on five strings, built round its own note (the middle string). Where its own note should sound, one comes out cracked. Sing it back: tap each string, hold the cracked one to sing it whole. A slip makes the song fall apart and it sings again. | Leanne chose it from three ideas. Listening, memory and finding the fault, instead of holding a slider. Every string also lights, so it can be played without sound. | Medium. | ✅ |
 | D65 | 2026-12-04 | Every hands on screen climbs **five tiers**: 1 learn it, 2 one new rule, 3 less information, 4 less time and two faults, 5 everything at once. The tier is set per repair or song, rising through the game. Perks and the easier setting give some of it back. | Keeps old skills fresh as the game grows instead of every repair feeling the same. Steady Hand and Keen Ear now change how the tiers feel. | Cheap. | ✅ |
 
+| D66 | 2026-12-05 | Every feel check links straight to the one thing being checked, with nothing to walk through or repeat. ?try=echo and ?try=song open a single screen; ?try=screens runs them all easiest first. | Leanne: when testing something she wants to test just what is needed, not repeat everything. | Cheap. | ✅ |
+
 ## Still open
 
 | # | Question | When it must be settled |
