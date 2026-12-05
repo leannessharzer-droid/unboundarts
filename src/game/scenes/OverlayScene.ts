@@ -6,7 +6,7 @@ import type { BrewPuzzle, CallPuzzle, GrindPuzzle, MendPuzzle, TunePuzzle } from
 import { crush, crushWindow, heatWindow, isFine, pour, pourBand, scrape, setHeat, settle, startBrew, takeOff, tipBack, warm, type BrewEvent, type BrewState, type Heat } from "../../core/puzzles/brew";
 import { callClose, callOff, nudgeHum, setHum, startCall, stepCall, wantedNote, type CallState } from "../../core/puzzles/call";
 import { grindBand, inBand, startGrind, stepGrind, type GrindState } from "../../core/puzzles/grind";
-import { FADE_MS, fitNow, ghostShows, MEND_TIERS, MOTION, namePart, phaseAt, placeOpen, pose, realPose, startMend, stepMend, type MendOptions, type MendState } from "../../core/puzzles/mend";
+import { BENCH, fitPart, grabScrew, letGo, result, seam, setFire, startMend, stepBench, stroke, tap, traceTo, turn, workable, type Help, type MendEvent, type MendState } from "../../core/puzzles/mend";
 import { freqOf, HOLD_MS, KEY_STRING, listenAgain, noteAt, pressString, releaseString, startTune, stepTune, STRINGS, wobble, type TuneOptions, type TuneState } from "../../core/puzzles/tune";
 import { logEvent, TILE } from "../../core/state";
 import type { ToneHandle } from "../audio";
@@ -46,290 +46,440 @@ function backdrop(g: G, x: number, y: number, w: number, h: number): void {
   g.fillRoundedRect(x, y, w, h, 8);
 }
 
-// ====================================================================== Echo Mend
-// The machine runs. Its ghost runs over it, true. Watch for the part that parts ways with its ghost, name it,
-// then set it back in the moment its ghost comes to rest in its outline.
-const GHOST = 0x6fd6c8, BRASS = 0xb89a55, PLATE = 0x1f1a17;
+// ====================================================================== Mend at the bench
+// A repair is two to four hands on steps with tools: unscrew, clean, shape, fit, bind (D67). Each step says what to do.
+const PLATE = 0x2b2521, BRASS = 0xb89a55, RUST = 0x8a4b2a;
+const STEP_KEYS = { unscrew: "ui.mend.step.unscrew", clean: "ui.mend.step.clean", shape: "ui.mend.step.shape", fit: "ui.mend.step.fit", bind: "ui.mend.step.bind" } as const;
+const STEP_KEYS_KEYS = { unscrew: "ui.mend.keys.unscrew", clean: "ui.mend.keys.clean", shape: "ui.mend.keys.shape", fit: "ui.mend.keys.fit", bind: "ui.mend.keys.bind" } as const;
+const RESULT_KEYS = { rough: "ui.mend.result.rough", sound: "ui.mend.result.sound", fine: "ui.mend.result.fine" } as const;
 
 class MendView implements View {
   st: MendState;
-  private o: MendOptions;
-  private cursor = 0;
+  private h: Help;
+  cursor = 0;
   private doneAt: number | null = null;
-  private flash = new Map<string, number>();
-  private lastPhase = 0;
-  private readonly board = { x: 120, y: 58, w: 400, h: 200 };
-  private readonly S = 28;
+  private clock = 0;
+  private flash = 0;
+  private pointerDown = false;
+  private lastX: number | null = null;
+  private lastDir = 0;
+  private lastKey: "left" | "right" | null = null;
+  private keyHeld = false;
+  private stylusY = 0;
+  private drag: { part: number; x: number; y: number } | null = null;
+  readonly board = { x: 120, y: 46, w: 400, h: 184 };
 
-  constructor(private def: MendPuzzle, private session: Session, private finish: (ok: boolean) => void) {
+  constructor(private def: MendPuzzle, private session: Session, private finish: (ok: boolean) => void, private label: Phaser.GameObjects.Text) {
     this.st = startMend(def);
-    this.o = { steady: session.perk("mend_steady"), assist: session.prefs.assist };
-    this.say("ui.mend.watch");
+    this.h = { steady: session.perk("mend_steady"), assist: session.prefs.assist };
+    this.showStep();
   }
 
-  /** For tests and the play log: is the part's place open right now, and which fault is next. */
-  get open(): boolean {
-    return placeOpen(this.def, this.st, this.o);
-  }
-  get choiceIds(): string[] {
-    return this.choices();
-  }
-  get cursorAt(): number {
-    return this.cursor;
+  private get touch(): boolean {
+    return this.session.input.device === "touch";
   }
 
-  partPos(id: string): Pt {
-    const p = this.def.parts.find((x) => x.id === id)!;
-    return { x: this.board.x + p.x * this.board.w, y: this.board.y + p.y * this.board.h };
+  /** For tests: the working colours of the metal, and the stylus height. */
+  get work(): [number, number] {
+    return workable(this.def, this.h);
+  }
+  get stylus(): number {
+    return this.stylusY;
   }
 
-  /** The parts the player can point at right now. */
-  private choices(): string[] {
-    return this.def.parts.filter((p) => !this.st.fixed.includes(p.id)).map((p) => p.id);
+  private get stepDef() {
+    return this.def.steps[this.st.step];
+  }
+
+  private showStep(): void {
+    const k = this.st.kind;
+    if (k === "done") return;
+    const t = this.session.t;
+    this.label.setText(`${this.st.step + 1} of ${this.def.steps.length}.  ${t(STEP_KEYS[k])}`).setVisible(true);
+    this.label.setPosition(this.board.x, this.board.y + this.board.h + 8).setWordWrapWidth(this.board.w, true);
+    this.say(this.touch ? "" : STEP_KEYS_KEYS[k]);
+    this.cursor = 0;
+    this.stylusY = 0;
   }
 
   private say(key: string, tone: "plain" | "good" | "warn" = "plain"): void {
     this.session.ui.puzzleStatus(key ? this.session.t(key) : "", tone);
   }
 
-  private name(id: string): void {
-    const r = namePart(this.def, this.st, id);
-    if (r === "right") {
-      this.session.sound.play("pull");
-      const part = this.def.parts.find((p) => p.id === id)!;
-      this.say(part.item ? "ui.mend.named.item" : "ui.mend.named");
-    } else if (r === "true") {
-      this.session.sound.play("wrong");
-      this.say("ui.mend.true", "warn");
-    } else if (r === "fading") this.say("ui.mend.fading", "warn");
-  }
-
-  private fit(): void {
-    const id = this.st.fitting;
-    const r = fitNow(this.def, this.st, this.o);
-    if (r === "seated" || r === "done") {
-      this.session.sound.play("snap");
-      if (id) this.flash.set(id, this.st.clock);
-      if (r === "done") {
-        this.doneAt = this.st.clock;
-        this.session.sound.play("mended");
-        this.say("ui.mend.done", "good");
-      } else {
-        this.say("ui.mend.seated");
-        this.cursor = 0;
-      }
-    } else if (r === "early" || r === "late") {
-      this.session.sound.play("wrong");
-      this.say(r === "early" ? "ui.mend.early" : "ui.mend.late", "warn");
+  /** React to what a tool did. */
+  private on(ev: MendEvent): void {
+    if (!ev) return;
+    const s = this.session.sound;
+    switch (ev) {
+      case "catch": s.play("locked"); this.say("ui.mend.catch", "warn"); break;
+      case "eased": s.play("tick"); this.say(""); break;
+      case "stripped": s.play("wrong"); this.say("ui.mend.stripped", "warn"); break;
+      case "screw_out": s.play("take"); break;
+      case "stroke": s.play("tick"); break;
+      case "scratch": s.play("wrong"); this.say("ui.mend.scratch", "warn"); break;
+      case "spot_clean": s.play("snap"); break;
+      case "tap_good": s.play("snap"); this.flash = this.clock; break;
+      case "tap_cold": s.play("tick"); this.say("ui.mend.cold", "warn"); break;
+      case "scorched": s.play("wrong"); this.say("ui.mend.scorched", "warn"); break;
+      case "snap": s.play("snap"); this.flash = this.clock; break;
+      case "not_here": s.play("wrong"); this.say("ui.mend.not_here", "warn"); break;
+      case "off_line": this.say("ui.mend.off_line", "warn"); break;
+      case "step_done": s.play("mended"); this.flash = this.clock; this.showStep(); break;
+      case "done": this.complete(); break;
+      default: break;
     }
   }
 
-  private nearest(p: Pt): string | null {
-    let best: { id: string; d: number } | null = null;
-    for (const id of this.choices()) {
-      const q = this.partPos(id), d = Math.hypot(p.x - q.x, p.y - q.y);
-      if (d < 34 && (!best || d < best.d)) best = { id, d };
-    }
-    return best?.id ?? null;
+  private complete(): void {
+    const { session, def, st } = this;
+    const r = result(st);
+    if (def.fineFlag && r === "fine" && !st.patched) session.state.flags.add(def.fineFlag);
+    if (def.patchFlag && st.patched) session.state.flags.add(def.patchFlag);
+    session.sound.play("mended");
+    this.say(st.patched ? "ui.mend.result.patched" : RESULT_KEYS[r], r === "rough" ? "plain" : "good");
+    this.label.setText("");
+    logEvent(session.state, "mend", `${def.id} ${st.patched ? "patched" : r} marks ${st.marks.map((m) => m.toFixed(2)).join(" ")}`);
+    this.doneAt = this.clock;
   }
 
+  // ---- layout of each step ----
+  screwPos(i: number): Pt {
+    const n = this.st.screws.length, b = this.board;
+    const a = (i / n) * Math.PI * 2 - Math.PI / 2;
+    return { x: b.x + b.w / 2 + Math.cos(a) * 120, y: b.y + b.h / 2 + Math.sin(a) * 62 };
+  }
+  spotPos(i: number): Pt {
+    const n = this.st.rust.length, b = this.board;
+    return { x: b.x + ((i + 1) / (n + 1)) * b.w, y: b.y + b.h / 2 + (i % 2 ? 18 : -14) };
+  }
+  readonly forge = { x: 190, y: 160, r: 46 };
+  readonly anvil = { x: 420, y: 156, w: 110, h: 34 };
+  slotPos(i: number): Pt {
+    const n = this.fitParts().length, b = this.board;
+    return { x: b.x + ((i + 1) / (n + 1)) * b.w, y: b.y + 60 };
+  }
+  trayPos(i: number): Pt {
+    const n = this.fitParts().length, b = this.board;
+    return { x: b.x + ((i + 1) / (n + 1)) * b.w, y: b.y + b.h - 26 };
+  }
+  private fitParts() {
+    const s = this.stepDef;
+    return s && s.kind === "fit" ? s.parts : [];
+  }
+  seamAt(u: number): Pt {
+    const b = this.board;
+    return { x: b.x + 30 + u * (b.w - 60), y: b.y + b.h / 2 + seam(this.def, u) * b.h };
+  }
+
+  // ---- pointer ----
   down(p: Pt): void {
     if (this.doneAt !== null) return;
-    if (this.st.stage === "fit") {
-      // anywhere on the board sets the part in: the timing is the skill, not the aim
-      const b = this.board;
-      if (p.x > b.x - 20 && p.x < b.x + b.w + 20 && p.y > b.y - 20 && p.y < b.y + b.h + 40) this.fit();
-      return;
-    }
-    const id = this.nearest(p);
-    if (id) {
-      this.cursor = this.choices().indexOf(id);
-      this.name(id);
+    this.pointerDown = true;
+    this.lastX = p.x;
+    const k = this.st.kind;
+    if (k === "unscrew") {
+      this.st.screws.forEach((_, i) => {
+        const q = this.screwPos(i);
+        if (Math.hypot(p.x - q.x, p.y - q.y) < 20) grabScrew(this.st, i);
+      });
+    } else if (k === "shape") {
+      if (Math.hypot(p.x - this.forge.x, p.y - this.forge.y) < this.forge.r + 14) setFire(this.st, true);
+      else if (Math.abs(p.x - this.anvil.x) < this.anvil.w / 2 + 30 && Math.abs(p.y - this.anvil.y) < 60) this.on(tap(this.def, this.st, this.h));
+    } else if (k === "fit") {
+      this.fitParts().forEach((_, i) => {
+        const q = this.trayPos(i);
+        if (!this.st.fitted[i] && Math.hypot(p.x - q.x, p.y - q.y) < 26) this.drag = { part: i, x: p.x, y: p.y };
+      });
+    } else if (k === "bind") this.traceAt(p);
+  }
+  move(p: Pt): void {
+    if (!this.pointerDown || this.doneAt !== null) return;
+    const k = this.st.kind;
+    if (k === "clean") {
+      // a stroke is a change of direction while over a rusty patch
+      const dx = p.x - (this.lastX ?? p.x);
+      if (Math.abs(dx) > 3) {
+        const dir = Math.sign(dx);
+        if (dir !== this.lastDir) {
+          this.lastDir = dir;
+          this.st.rust.forEach((r, i) => {
+            const q = this.spotPos(i);
+            if (r > 0 && Math.hypot(p.x - q.x, p.y - q.y) < 34) this.on(stroke(this.def, this.st, i, this.h));
+          });
+        }
+        this.lastX = p.x;
+      }
+    } else if (k === "fit" && this.drag) {
+      this.drag.x = p.x;
+      this.drag.y = p.y;
+    } else if (k === "bind") this.traceAt(p);
+  }
+  up(): void {
+    this.pointerDown = false;
+    this.lastDir = 0;
+    const k = this.st.kind;
+    if (k === "unscrew") this.on(letGo(this.st));
+    if (k === "shape") setFire(this.st, false);
+    if (k === "fit" && this.drag) {
+      const d = this.drag;
+      this.drag = null;
+      let hit = -1;
+      this.fitParts().forEach((_, i) => {
+        const q = this.slotPos(i);
+        if (!this.st.fitted[i] && Math.hypot(d.x - q.x, d.y - q.y) < 34) hit = i;
+      });
+      if (hit >= 0) this.on(fitPart(this.def, this.st, d.part, hit));
     }
   }
-  move(): void {}
-  up(): void {}
   wheel(dir: number): void {
-    if (this.st.stage === "watch") this.step(dir > 0 ? 1 : -1);
+    this.step(dir > 0 ? 1 : -1);
+  }
+  private traceAt(p: Pt): void {
+    const b = this.board;
+    const u = (p.x - b.x - 30) / (b.w - 60);
+    // the stylus has to start at the near end of what is done
+    if (Math.abs(u - this.st.trace) > 0.12) return;
+    this.on(traceTo(this.def, this.st, u, (p.y - (b.y + b.h / 2)) / b.h, this.h));
   }
 
+  // ---- keys ----
+  private count(): number {
+    const k = this.st.kind;
+    return k === "unscrew" ? this.st.screws.length : k === "clean" ? this.st.rust.length : k === "fit" ? this.fitParts().length : 1;
+  }
   private step(by: number): void {
-    const n = this.choices().length;
+    const n = this.count();
     this.cursor = (((this.cursor + by) % n) + n) % n;
-    this.session.sound.play("tick");
   }
-
   handle(btn: Btn): void {
     if (btn === "cancel") return this.finish(false);
     if (this.doneAt !== null) return;
-    if (btn === "left" || btn === "up") this.step(-1);
-    else if (btn === "right" || btn === "down") this.step(1);
-    else if (btn === "use") {
-      if (this.st.stage === "fit") this.fit();
-      else {
-        const id = this.choices()[Math.min(this.cursor, this.choices().length - 1)];
-        if (id) this.name(id);
+    const k = this.st.kind;
+    if (k === "clean" && (btn === "left" || btn === "right")) {
+      // alternate left and right to rub; the same way twice is not a stroke
+      if (this.st.rust[this.cursor]! <= 0) this.cursor = this.st.rust.findIndex((r) => r > 0);
+      if (btn !== this.lastKey && this.cursor >= 0) this.on(stroke(this.def, this.st, this.cursor, this.h));
+      this.lastKey = btn;
+      return;
+    }
+    if (k === "clean" && (btn === "up" || btn === "down")) return this.step(btn === "down" ? 1 : -1);
+    if (k === "bind") return; // steered with held keys in update
+    if (k === "shape") {
+      if (btn === "use") this.on(tap(this.def, this.st, this.h));
+      return;
+    }
+    if (btn === "left" || btn === "up") return this.step(-1);
+    if (btn === "right" || btn === "down") return this.step(1);
+    if (btn === "use") {
+      if (k === "unscrew") {
+        if (this.st.screws[this.cursor]!.out >= 1) this.cursor = this.st.screws.findIndex((s) => s.out < 1);
+        grabScrew(this.st, this.cursor);
+        this.keyHeld = true;
+      } else if (k === "fit") {
+        if (this.st.fitted[this.cursor]) this.cursor = this.st.fitted.findIndex((f) => !f);
+        this.on(fitPart(this.def, this.st, this.cursor, this.cursor));
       }
     }
   }
 
   update(dt: number): void {
+    this.clock += dt;
     if (this.doneAt !== null) {
-      this.st.clock += dt;
-      if (this.st.clock - this.doneAt > 1000) {
+      if (this.clock - this.doneAt > 1600) {
         this.doneAt = null;
+        this.label.setVisible(false);
         this.finish(true);
       }
       return;
     }
-    stepMend(this.st, dt);
-    // on the first two tiers a soft tick marks each time the machine comes round to rest
-    const ph = phaseAt(this.def, this.st, this.o);
-    if (this.def.tier <= 2 && ph < this.lastPhase) this.session.sound.play("tick");
-    this.lastPhase = ph;
-    if (this.st.stage === "watch" && this.st.clock >= this.st.fadedUntil && this.st.fadedUntil > 0) {
-      this.st.fadedUntil = 0;
-      this.say("ui.mend.watch");
-    }
-  }
-
-  /** Draw one part at a pose. */
-  private drawPart(g: G, id: string, value: number, style: "real" | "ghost" | "outline" | "worn", alpha = 1): void {
-    const part = this.def.parts.find((p) => p.id === id)!;
-    const { x, y } = this.partPos(id);
-    const S = this.S, motion = MOTION[part.shape];
-    let angle = 0, sy = 1, dx = 0, dy = 0, glow = 0;
-    if (motion === "turn") angle = value * Math.PI * 2;
-    else if (motion === "slide") {
-      const d = value * 12;
-      if (part.rot % 2 === 0) dx = d;
-      else dy = d;
-    } else if (motion === "swing") angle = value * 0.9;
-    else if (motion === "squash") sy = 1 - value * 0.45;
-    else if (motion === "rock") angle = value * 0.55;
-    else glow = value;
-    const cx = x + dx, cy = y + dy;
-    if (style === "outline") {
-      g.lineStyle(1.3, N.bone, 0.4 * alpha);
-      drawShapeAt(g, part.shape, x, y, S * 1.06, part.rot, 0, 1, false, 0);
-      return;
-    }
-    if (style === "ghost") {
-      if (motion === "glow" && glow > 0.02) {
-        g.fillStyle(GHOST, 0.16 * glow * alpha);
-        g.fillCircle(cx, cy, S * (1.1 + glow * 0.7));
+    const inp = this.session.input, k = this.st.kind;
+    if (k === "unscrew") {
+      if (this.keyHeld && !inp.held("use")) {
+        this.keyHeld = false;
+        this.on(letGo(this.st));
       }
-      g.fillStyle(GHOST, 0.14 * alpha);
-      drawShapeAt(g, part.shape, cx, cy, S, part.rot, angle, sy, true, PLATE);
-      g.lineStyle(5, GHOST, 0.22 * alpha);
-      drawShapeAt(g, part.shape, cx, cy, S, part.rot, angle, sy, false, 0);
-      g.lineStyle(1.8, 0xb8fff4, 0.95 * alpha);
-      drawShapeAt(g, part.shape, cx, cy, S, part.rot, angle, sy, false, 0);
-      if (motion === "turn") {
-        // a notch, so a turning part shows which way round it is
-        const a = (part.rot * Math.PI) / 2 + angle - Math.PI / 2;
-        g.fillStyle(GHOST, 0.9 * alpha);
-        g.fillCircle(cx + Math.cos(a) * S * 0.62, cy + Math.sin(a) * S * 0.62, 2.4);
-      }
-      return;
+      this.on(turn(this.def, this.st, dt, this.h));
     }
-    if (motion === "glow") {
-      g.fillStyle(0xffd27a, 0.08 + 0.3 * glow);
-      g.fillCircle(cx, cy, S * (1 + glow * 0.8));
+    if (k === "shape" && !this.pointerDown) setFire(this.st, inp.held("down"));
+    if (k === "bind" && inp.held("use")) {
+      const dy = (inp.held("down") ? 1 : 0) - (inp.held("up") ? 1 : 0);
+      this.stylusY = Math.max(-0.45, Math.min(0.45, this.stylusY + dy * dt * 0.0011));
+      this.on(traceTo(this.def, this.st, this.st.trace + dt * 0.00018, this.stylusY, this.h));
     }
-    g.fillStyle(N.ink, 1);
-    drawShapeAt(g, part.shape, cx, cy + 1.5, S * 1.07, part.rot, angle, sy, true, N.ink);
-    const flash = this.flash.get(id);
-    const lit = flash !== undefined ? Math.max(0, 1 - (this.st.clock - flash) / 600) : 0;
-    const base = style === "worn" ? 0x8f8270 : motion === "glow" ? mix(0x8a7a52, 0xffe7a8, glow) : BRASS;
-    g.fillStyle(mix(base, 0xfff3c8, lit), 1);
-    drawShapeAt(g, part.shape, cx, cy, S, part.rot, angle, sy, true, PLATE);
-    if (motion === "turn") {
-      const a = (part.rot * Math.PI) / 2 + angle - Math.PI / 2;
-      g.fillStyle(N.ink, 1);
-      g.fillCircle(cx + Math.cos(a) * S * 0.62, cy + Math.sin(a) * S * 0.62, 2.2);
-    }
-    if (style === "worn") {
-      // dents and scratches: it looks worse than it works
-      g.lineStyle(1.2, 0x3a322b, 0.9);
-      g.lineBetween(cx - 8, cy - 5, cx + 2, cy + 3);
-      g.lineBetween(cx + 4, cy - 7, cx + 9, cy - 2);
-      g.fillStyle(0x5a4e43, 1);
-      g.fillCircle(cx - 3, cy + 6, 2);
-    }
+    this.on(stepBench(this.def, this.st, dt, this.h));
   }
 
   draw(g: G, time: number): void {
-    const b = this.board, st = this.st, def = this.def;
-    backdrop(g, b.x - 16, b.y - 16, b.w + 32, b.h + 44);
+    const b = this.board, st = this.st;
+    backdrop(g, b.x - 16, b.y - 12, b.w + 32, b.h + 68);
     g.fillStyle(PLATE, 1);
     g.fillRoundedRect(b.x, b.y, b.w, b.h, 6);
-    g.fillStyle(0x3a322b, 1);
-    for (const [rx, ry] of [[8, 8], [b.w - 8, 8], [8, b.h - 8], [b.w - 8, b.h - 8]] as [number, number][]) g.fillCircle(b.x + rx, b.y + ry, 2.5);
-    // the rods that join the parts
-    g.lineStyle(2, 0x3a322b, 1);
-    for (let i = 1; i < def.parts.length; i++) {
-      const a = this.partPos(def.parts[i - 1]!.id), c = this.partPos(def.parts[i]!.id);
-      g.lineBetween(a.x, a.y, c.x, c.y);
-    }
-    const ph = phaseAt(def, st, this.o), plain = MEND_TIERS[def.tier as 1].plain;
-    const ghostA = this.doneAt !== null ? 0 : ghostShows(def, st, this.o);
-    for (const part of def.parts) {
-      const missing = st.fitting === part.id;
-      const fixed = st.fixed.includes(part.id);
-      const fault = fixed ? undefined : part.fault;
-      this.drawPart(g, part.id, 0, "outline");
-      if (!missing) this.drawPart(g, part.id, realPose(MOTION[part.shape], fault, ph, plain, st.clock), part.worn ? "worn" : "real");
-      if (ghostA > 0) this.drawPart(g, part.id, pose(MOTION[part.shape], ph), "ghost", ghostA);
-      if (missing) {
-        // its place: on the first two tiers it glows while it is open
-        const open = placeOpen(def, st, this.o);
-        const q = this.partPos(part.id);
-        if (def.tier <= 2 && open) {
-          g.lineStyle(3, N.amber, 0.9);
-          g.strokeCircle(q.x, q.y, this.S * 1.35);
-        }
-        // the new part waits above its place
-        const bob = Math.sin(time / 260) * 2;
-        g.fillStyle(N.ink, 1);
-        drawShapeAt(g, part.shape, q.x, q.y - 42 + bob + 1.5, this.S * 0.8, part.rot, 0, 1, true, N.ink);
-        g.fillStyle(0xe9dcb8, 1);
-        drawShapeAt(g, part.shape, q.x, q.y - 42 + bob, this.S * 0.74, part.rot, 0, 1, true, 0x2b2521);
-      }
-    }
-    // the cursor for buttons
-    if (st.stage === "watch" && this.doneAt === null && this.session.input.device !== "touch") {
-      const id = this.choices()[Math.min(this.cursor, this.choices().length - 1)];
-      if (id) {
-        const q = this.partPos(id);
-        g.lineStyle(2, N.amber, 0.55 + Math.sin(time / 160) * 0.35);
-        g.strokeCircle(q.x, q.y, 31);
-      }
-    }
-    // the memory fading after a wrong guess: a ring that closes as it comes back
-    if (st.clock < st.fadedUntil) {
-      const u = 1 - (st.fadedUntil - st.clock) / FADE_MS;
-      g.lineStyle(3, GHOST, 0.8);
-      g.beginPath();
-      g.arc(b.x + b.w - 18, b.y + 18, 9, -Math.PI / 2, -Math.PI / 2 + u * Math.PI * 2);
-      g.strokePath();
-    }
-    // one pip for each fault
-    st.faults.forEach((id, i) => {
-      const px = b.x + b.w - 12 - (st.faults.length - 1 - i) * 16, py = b.y + b.h + 14;
+    // one pip per step
+    this.def.steps.forEach((_, i) => {
+      const px = b.x + b.w - 10 - (this.def.steps.length - 1 - i) * 14, py = b.y + 10;
       g.fillStyle(N.ink, 1);
-      g.fillCircle(px, py, 6);
-      g.fillStyle(st.fixed.includes(id) ? N.teal : st.fitting === id ? N.amber : 0x5a4e43, 1);
-      g.fillCircle(px, py, 4.5);
+      g.fillCircle(px, py, 5.5);
+      g.fillStyle(i < st.step || st.kind === "done" ? N.teal : i === st.step ? N.amber : 0x4a4037, 1);
+      g.fillCircle(px, py, 4);
     });
+    const keys = !this.touch;
+    const lit = Math.max(0, 1 - (this.clock - this.flash) / 400);
+    if (st.kind === "unscrew") {
+      // the casing, and its screws
+      g.fillStyle(0x4a3f36, 1);
+      g.fillRoundedRect(b.x + 60, b.y + 18, b.w - 120, b.h - 36, 14);
+      g.lineStyle(2, 0x2a231e, 1);
+      g.strokeRoundedRect(b.x + 60, b.y + 18, b.w - 120, b.h - 36, 14);
+      st.screws.forEach((s, i) => {
+        const q = this.screwPos(i), out = s.out;
+        if (out >= 1) {
+          g.fillStyle(0x1a1512, 1);
+          g.fillCircle(q.x, q.y, 6);
+          return;
+        }
+        const caught = s.rusted && !s.freed && !s.stripped && out >= BENCH.catchAt && st.holding === i;
+        const rise = out * 4;
+        g.fillStyle(0x000000, 0.35);
+        g.fillCircle(q.x + rise, q.y + rise + 2, 13);
+        const col = s.stripped ? 0x6b5e52 : caught ? mix(0x9a6a3a, 0xff4a2a, 0.5 + Math.sin(time / 60) * 0.5) : s.rusted && !s.freed ? mix(N.metal, RUST, 0.6) : N.metal;
+        g.fillStyle(col, 1);
+        g.fillCircle(q.x, q.y - rise, 12);
+        g.lineStyle(1.5, N.ink, 1);
+        g.strokeCircle(q.x, q.y - rise, 12);
+        const a = out * Math.PI * 6;
+        g.lineStyle(3, N.ink, 1);
+        g.lineBetween(q.x - Math.cos(a) * 8, q.y - rise - Math.sin(a) * 8, q.x + Math.cos(a) * 8, q.y - rise + Math.sin(a) * 8);
+        if (keys && this.cursor === i) {
+          g.lineStyle(2, N.amber, 0.6 + Math.sin(time / 160) * 0.3);
+          g.strokeCircle(q.x, q.y - rise, 18);
+        }
+      });
+    } else if (st.kind === "clean") {
+      g.fillStyle(BRASS, 1);
+      g.fillRoundedRect(b.x + 30, b.y + 50, b.w - 60, b.h - 100, 10);
+      st.rust.forEach((r, i) => {
+        const q = this.spotPos(i);
+        if (r > 0) {
+          g.fillStyle(RUST, 0.25 + r * 0.75);
+          g.fillEllipse(q.x, q.y, 50 * (0.5 + r * 0.5), 30 * (0.5 + r * 0.5));
+          g.fillStyle(0x5a2e18, r);
+          for (let k2 = 0; k2 < 5; k2++) g.fillCircle(q.x - 14 + k2 * 7, q.y + Math.sin(k2 * 2.3) * 6, 2.5);
+        } else {
+          g.fillStyle(0xfff3c8, 0.5);
+          g.fillEllipse(q.x - 6, q.y - 4, 18, 6);
+        }
+        if (keys && this.cursor === i) {
+          g.lineStyle(2, N.amber, 0.6 + Math.sin(time / 160) * 0.3);
+          g.strokeEllipse(q.x, q.y, 64, 42);
+        }
+      });
+      for (let i = 0; i < st.scratches; i++) {
+        g.lineStyle(1, 0x6e5a33, 0.9);
+        const x = b.x + 60 + ((i * 53) % (b.w - 120)), y = b.y + 64 + ((i * 29) % 50);
+        g.lineBetween(x, y, x + 14, y + 4);
+      }
+    } else if (st.kind === "shape") {
+      const f = this.forge, a = this.anvil;
+      // the forge
+      g.fillStyle(0x2a1d16, 1);
+      g.fillCircle(f.x, f.y, f.r);
+      for (let k2 = 0; k2 < 7; k2++) {
+        g.fillStyle(mix(0xb5402a, 0xffb44a, (Math.sin(time / 170 + k2) + 1) / 2), 1);
+        g.fillCircle(f.x - 26 + k2 * 9, f.y + 8 + Math.sin(k2 * 1.7) * 6, 7);
+      }
+      // the anvil
+      g.fillStyle(0x3a3a3e, 1);
+      g.fillRect(a.x - a.w / 2, a.y, a.w, 18);
+      g.fillRect(a.x - 18, a.y + 18, 36, 24);
+      // the bar: in the fire or on the anvil, bent by how much is left
+      const at = st.inFire ? { x: f.x, y: f.y - 6 } : { x: a.x, y: a.y - 6 };
+      const glow = st.glow;
+      const col = glow < 0.3 ? mix(0x55575c, 0x8a3a2a, glow / 0.3) : glow < 0.85 ? mix(0xd2462a, 0xffc04a, (glow - 0.3) / 0.55) : mix(0xffc04a, 0xfffbe8, (glow - 0.85) / 0.15);
+      g.lineStyle(9, N.ink, 1);
+      this.bar(g, at.x, at.y + 1, st.bend);
+      g.lineStyle(7, col, 1);
+      this.bar(g, at.x, at.y, st.bend);
+      if (lit > 0) {
+        g.fillStyle(0xfff3c8, lit);
+        g.fillCircle(a.x, a.y - 8, 10 * lit + 4);
+      }
+      // the heat scale, with the working colours marked
+      const [lo, hi] = workable(this.def, this.h);
+      const sx = b.x + 40, sy = b.y + 22, sw = b.w - 80;
+      for (let i = 0; i < 40; i++) {
+        const u = i / 40;
+        const c = u < 0.3 ? mix(0x55575c, 0x8a3a2a, u / 0.3) : u < 0.85 ? mix(0xd2462a, 0xffc04a, (u - 0.3) / 0.55) : mix(0xffc04a, 0xfffbe8, (u - 0.85) / 0.15);
+        g.fillStyle(c, 1);
+        g.fillRect(sx + u * sw, sy, sw / 40 + 0.5, 8);
+      }
+      g.lineStyle(2, N.teal, 1);
+      g.strokeRect(sx + lo * sw, sy - 3, (hi - lo) * sw, 14);
+      g.fillStyle(N.bone, 1);
+      g.fillTriangle(sx + glow * sw - 5, sy + 16, sx + glow * sw + 5, sy + 16, sx + glow * sw, sy + 9);
+    } else if (st.kind === "fit") {
+      g.fillStyle(0x4a3f36, 1);
+      g.fillRoundedRect(b.x + 20, b.y + 20, b.w - 40, 84, 12);
+      this.fitParts().forEach((part, i) => {
+        const q = this.slotPos(i);
+        if (st.fitted[i]) {
+          g.fillStyle(BRASS, 1);
+          drawShapeAt(g, part.shape, q.x, q.y, 22, 0, 0, 1, true, PLATE);
+          g.fillStyle(N.teal, 0.9);
+          g.fillCircle(q.x + 22, q.y - 18, 3);
+        } else {
+          g.lineStyle(1.5, N.bone, 0.55);
+          drawShapeAt(g, part.shape, q.x, q.y, 22, 0, 0, 1, false, 0);
+          const d = this.drag?.part === i ? this.drag : null;
+          const t = d ? { x: d.x, y: d.y } : this.trayPos(i);
+          g.fillStyle(N.ink, 1);
+          drawShapeAt(g, part.shape, t.x, t.y + 1.5, 23, 0, 0, 1, true, N.ink);
+          g.fillStyle(0xe9dcb8, 1);
+          drawShapeAt(g, part.shape, t.x, t.y, 22, 0, 0, 1, true, 0x2b2521);
+          if (keys && this.cursor === i) {
+            g.lineStyle(2, N.amber, 0.6 + Math.sin(time / 160) * 0.3);
+            g.strokeCircle(t.x, t.y, 28);
+          }
+        }
+      });
+    } else if (st.kind === "bind") {
+      // the seam: dim ahead, sealed behind
+      for (let i = 0; i < 60; i++) {
+        const u0 = i / 60, u1 = (i + 1) / 60, p0 = this.seamAt(u0), p1 = this.seamAt(u1);
+        const done = u1 <= st.trace;
+        g.lineStyle(done ? 4 : 10, done ? N.teal : N.teal, done ? 0.95 : 0.14);
+        g.lineBetween(p0.x, p0.y, p1.x, p1.y);
+        if (!done) {
+          g.lineStyle(1.5, N.teal, 0.55);
+          g.lineBetween(p0.x, p0.y, p1.x, p1.y);
+        }
+      }
+      const tip = this.seamAt(st.trace);
+      g.fillStyle(N.amber, 0.6 + Math.sin(time / 120) * 0.3);
+      g.fillCircle(tip.x, tip.y, 6);
+      if (keys) {
+        g.fillStyle(N.bone, 0.9);
+        g.fillCircle(tip.x, b.y + b.h / 2 + this.stylusY * b.h, 3.5);
+      }
+    }
     if (this.doneAt !== null) {
-      const u = (st.clock - this.doneAt) / 900;
+      const u = (this.clock - this.doneAt) / 900;
       g.lineStyle(3, N.amber, Math.max(0, 1 - u));
       g.strokeRoundedRect(b.x - 4 - u * 10, b.y - 4 - u * 10, b.w + 8 + u * 20, b.h + 8 + u * 20, 8);
     }
   }
 
-  close(): void {}
+  /** The bar to straighten: a line with a kink in the middle as deep as the bend. */
+  private bar(g: G, x: number, y: number, bend: number): void {
+    g.beginPath();
+    g.moveTo(x - 48, y);
+    g.lineTo(x, y - bend * 18);
+    g.lineTo(x + 48, y);
+    g.strokePath();
+  }
+
+  close(): void {
+    this.label.setVisible(false);
+  }
 }
 
 // ====================================================================== Cracked Song
@@ -1326,7 +1476,7 @@ export class OverlayScene extends Phaser.Scene implements PuzzleRunner {
       const finish = (ok: boolean) => this.finish(ok);
       const touch = session.input.device === "touch";
       if (def.type === "mend") {
-        this.view = new MendView(def, session, finish);
+        this.view = new MendView(def, session, finish, this.label);
         session.ui.puzzleChrome({ title: session.t(def.titleKey), help: session.t(touch ? "ui.mend.help.pointer" : "ui.mend.help.keys"), onLeave: () => finish(false) });
       } else if (def.type === "tune") {
         const v = new TuneView(def, session, finish, this.label);

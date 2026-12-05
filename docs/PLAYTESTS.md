@@ -14,24 +14,25 @@ The same questions are built into the end card of the build, so the answers can 
 
 ---
 
-## Feel check 5: Echo Mend and Cracked Song
+## Feel check 5: Mend at the bench
 
 | | |
 |---|---|
-| 🔗 **Links** | https://unbound-arts-play.netlify.app/?try=echo (the seed press, Echo Mend level 4) and https://unbound-arts-play.netlify.app/?try=song (the vault bell, Cracked Song level 4). Each opens just that one screen. Easy versions: ?try=echo1 and ?try=song1. |
+| 🔗 **Links** | https://unbound-arts-play.netlify.app/?try=mend1 (the yard pump: 2 steps) then https://unbound-arts-play.netlify.app/?try=mend (the seed press: 4 steps). Each opens just that one repair. |
 | ⏱️ **How long** | About 5 minutes (estimated) |
-| 🛑 **Where to stop** | Once each screen says Done |
-| 📅 **Asked** | 2026-12-04 |
+| 🛑 **Where to stop** | When each one says how the mend turned out |
+| 📅 **Asked** | 2026-12-05 |
 | 📥 **Answers** | Waiting |
+| 📝 **History** | Echo Mend was asked first and rejected the same day: not understood at all, not fun, felt like a puzzle (D63, D67). |
 
 ### The exact questions
 
 | # | Question | Answers | What each answer decides |
 |---|---|---|---|
-| 1 | Did Echo Mend feel like using a skill? | Yes / Sort of / No | **Yes:** it stays and gets more machines. **Sort of or No:** ask what was missing. |
-| 2 | How hard was spotting the broken part against its ghost? | Too easy / About right / Too hard | Sets how plain the faults are on each tier. |
-| 3 | Did Cracked Song feel like using a skill? | Yes / Sort of / No | Same as question 1, for songs. |
-| 4 | Could you hear or see which note was cracked? | Easily / With effort / Not really | Sets how far off a cracked note sounds and how long its string shakes. |
+| 1 | Did mending feel like hands on crafting rather than a puzzle? | Yes / Sort of / No | **Yes:** it stays and Tune is rebuilt the same way. **Sort of or No:** ask which step felt wrong. |
+| 2 | Was it clear what to do at each step? | Yes / Mostly / No | **Mostly or No:** ask which step, then fix its words or picture. |
+| 3 | Which step did you enjoy most? | Unscrewing / Cleaning / Heating and striking / Fitting / Sealing | Later repairs use more of the favourite. |
+| 4 | Did you notice how well you did (rough, sound or fine)? | Yes and I cared / Yes but did not care / No | Whether quality needs bigger rewards. |
 
 ---
 

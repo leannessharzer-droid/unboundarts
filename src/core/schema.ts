@@ -216,33 +216,27 @@ export type DialogueDef = z.infer<typeof DialogueDef>;
 export const MendShape = z.enum(["cog", "pin", "pane", "shutter", "ring", "wick", "lens", "arm", "spring"]);
 export type MendShape = z.infer<typeof MendShape>;
 
-/** How a part of a machine goes wrong. Each one shows as the real part moving differently from its ghost. */
-export const MendFault = z.enum(["stall", "lag", "short", "jitter", "reverse", "dark"]);
-export type MendFault = z.infer<typeof MendFault>;
 /** 1 is learning it. 5 is everything at once. */
 export const Tier = z.number().int().min(1).max(5);
 
-// Echo Mend (D63): touch a broken thing and its memory of working plays as a ghost over it.
-// Find where the real thing parts ways with its ghost, then set the part back in at the moment its place opens.
+// Mend at the bench (D67): a repair is two to four hands on steps with tools. See src/core/puzzles/mend.ts.
+export const MendStep = z.discriminatedUnion("kind", [
+  z.strictObject({ kind: z.literal("unscrew"), screws: z.number().int().min(2).max(6), rusted: z.array(z.number().int().min(0)).optional() }),
+  z.strictObject({ kind: z.literal("clean"), spots: z.number().int().min(1).max(4) }),
+  z.strictObject({ kind: z.literal("shape") }),
+  z.strictObject({ kind: z.literal("fit"), parts: z.array(z.strictObject({ shape: MendShape, item: Id.optional() })).min(1).max(4) }),
+  z.strictObject({ kind: z.literal("bind"), waves: z.number().min(1).max(4) }),
+]);
+export type MendStep = z.infer<typeof MendStep>;
+
 export const MendPuzzle = z.strictObject({
   id: Id,
   type: z.literal("mend"),
   titleKey: Key,
   tier: Tier,
-  parts: z
-    .array(
-      z.strictObject({
-        id: Id,
-        shape: MendShape,
-        x: z.number(), // board position, 0 to 1
-        y: z.number(),
-        rot: z.number().int().min(0).max(3),
-        fault: MendFault.optional(), // this part is what is wrong
-        item: Id.optional(), // the new part it needs, taken from the Bag; without one the old part is set back in true
-        worn: z.boolean().optional(), // looks battered but moves true: something to look past
-      }),
-    )
-    .min(2),
+  steps: z.array(MendStep).min(2).max(4),
+  fineFlag: Id.optional(), // set when the mend comes out fine: it works better
+  patchFlag: Id.optional(), // set when a slip made it a patched mend: it works differently
 });
 export type MendPuzzle = z.infer<typeof MendPuzzle>;
 

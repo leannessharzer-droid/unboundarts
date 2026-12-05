@@ -9,16 +9,11 @@ import assert from "node:assert/strict";
  * @param {(p: [number, number]) => Promise<[number, number]>} h.toClient game coordinates to page coordinates
  * @param {(x: number, y: number) => Promise<void>} [h.fingerDown] for touch
  * @param {() => Promise<void>} [h.fingerUp] for touch
+ * @param {(x: number, y: number) => Promise<void>} [h.fingerMove] for touch
  */
 export function makeSolvers(h) {
   const { page, sleep, toClient } = h;
   const active = () => page.evaluate(() => window.__toy.overlay.active);
-  const mendState = () => page.evaluate(() => {
-    const o = window.__toy.overlay, v = o.view;
-    if (!o.active || !v?.st?.faults) return null;
-    return { stage: v.st.stage, faults: [...v.st.faults], fixed: [...v.st.fixed], fading: v.st.clock < v.st.fadedUntil, choices: v.choiceIds, cursor: v.cursorAt,
-      pos: Object.fromEntries(v.def.parts.map((p) => [p.id, v.partPos(p.id)])), tier: v.def.tier };
-  });
   async function press(mode, xy, holdMs = 60) {
     if (mode === "keys") {
       await page.keyboard.down("e");
@@ -39,61 +34,123 @@ export function makeSolvers(h) {
     }
   }
 
-  /** Name each fault, then set each part in when its place opens. wrongFirst: name a true part first and check it explains itself. */
-  async function solveMend(mode, { wrongFirst = false } = {}) {
-    await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-    await sleep(500);
-    let triedWrong = !wrongFirst;
-    for (let guard = 0; guard < 80; guard++) {
-      const m = await mendState();
-      if (!m) break;
-      if (m.stage === "done") { await sleep(200); continue; }
-      if (m.stage === "watch") {
-        if (m.fading) { await sleep(150); continue; }
-        const next = m.faults.find((f) => !m.fixed.includes(f));
-        const target = triedWrong ? next : m.choices.find((c) => !m.faults.includes(c));
-        const idx = m.choices.indexOf(target);
-        if (mode === "keys") {
-          const n = m.choices.length;
-          for (let k = 0; k < ((idx - m.cursor) % n + n) % n; k++) { await page.keyboard.press("ArrowRight"); await sleep(40); }
-          await press("keys");
-        } else await press(mode, [m.pos[target].x, m.pos[target].y]);
-        await sleep(200);
-        if (!triedWrong) {
-          triedWrong = true;
-          const status = await page.evaluate(() => document.querySelector(".chrome-status")?.textContent ?? "");
-          assert.match(status, /moves true/, `naming a true part says so: "${status}"`);
-        }
-        continue;
-      }
-      // fit: wait for the ghost to come round to rest, then set it in
-      if (mode === "keys") {
-        // wait inside the page and press the moment its place opens, so the test's own lag cannot make it miss
-        const r = await page.evaluate(() => new Promise((res) => {
-          const t0 = performance.now();
-          const tick = () => {
-            const v = window.__toy.overlay.view;
-            if (!v?.st || v.st.stage !== "fit") return res("gone");
-            if (v.open) {
-              window.dispatchEvent(new KeyboardEvent("keydown", { key: "e", code: "KeyE", bubbles: true }));
-              setTimeout(() => window.dispatchEvent(new KeyboardEvent("keyup", { key: "e", code: "KeyE", bubbles: true })), 40);
-              return res("pressed");
-            }
-            if (performance.now() - t0 > 20000) return res("timeout");
-            requestAnimationFrame(tick);
-          };
-          tick();
-        }));
-        assert.notEqual(r, "timeout", "the place never opened");
-      } else {
-        await page.waitForFunction(() => window.__toy.overlay.view?.open !== false, null, { timeout: 20000, polling: 20 });
-        const v = await mendState();
-        if (!v) break;
-        await press(mode, [320, 160]);
-      }
-      await sleep(250);
+  const benchState = () => page.evaluate(() => {
+    const o = window.__toy.overlay, v = o.view;
+    if (!o.active || !v?.st?.marks) return null;
+    const st = v.st;
+    return { kind: st.kind, step: st.step, cursor: v.cursor, screws: st.screws.map((s, i) => ({ ...s, pos: v.screwPos(i) })), holding: st.holding,
+      rust: st.rust.map((r, i) => ({ r, pos: v.spotPos(i) })), glow: st.glow, work: v.work, forge: v.forge, anvil: v.anvil,
+      fitted: [...st.fitted], slots: st.fitted.map((_, i) => v.slotPos(i)), tray: st.fitted.map((_, i) => v.trayPos(i)),
+      trace: st.trace, stylus: v.stylus, seamNext: (v.seamAt(Math.min(1, st.trace + 0.04)).y - (v.board.y + v.board.h / 2)) / v.board.h,
+      seamPts: Array.from({ length: 51 }, (_, i) => v.seamAt(i / 50)) };
+  });
+  const catchAt = 0.45;
+  async function pDown(mode, xy) {
+    const [x, y] = await toClient(xy);
+    if (mode === "mouse") { await page.mouse.move(x, y); await page.mouse.down(); } else await h.fingerDown(x, y);
+  }
+  async function pMove(mode, xy) {
+    const [x, y] = await toClient(xy);
+    if (mode === "mouse") await page.mouse.move(x, y, { steps: 3 }); else await h.fingerMove(x, y);
+  }
+  async function pUp(mode) {
+    if (mode === "mouse") await page.mouse.up(); else await h.fingerUp();
+  }
+  async function toCursor(i, n, key = "ArrowRight") {
+    for (let g = 0; g < n + 1; g++) {
+      const c = await page.evaluate(() => window.__toy.overlay.view.cursor);
+      if (c === i) return;
+      await page.keyboard.press(key);
+      await sleep(40);
     }
-    await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 6000 });
+  }
+
+  /** Repair it carefully at the bench, step by step, the way a player would: ease off a caught screw, rub steadily, strike at orange. */
+  async function solveMend(mode) {
+    await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+    await sleep(400);
+    for (let guard = 0; guard < 400; guard++) {
+      const s = await benchState();
+      if (!s || s.kind === "done") break;
+      if (s.kind === "unscrew") {
+        const i = s.screws.findIndex((x) => x.out < 1);
+        if (mode === "keys") { await toCursor(i, s.screws.length); await page.keyboard.down("e"); } else await pDown(mode, [s.screws[i].pos.x, s.screws[i].pos.y]);
+        for (let t = 0; t < 200; t++) {
+          await sleep(40);
+          const n = await benchState();
+          if (!n || n.kind !== "unscrew" || n.screws[i].out >= 1) break;
+          const sc = n.screws[i];
+          if (sc.rusted && !sc.freed && !sc.stripped && sc.out >= catchAt) {
+            // it caught: ease off and go again
+            if (mode === "keys") { await page.keyboard.up("e"); await sleep(80); await page.keyboard.down("e"); } else { await pUp(mode); await sleep(80); await pDown(mode, [sc.pos.x, sc.pos.y]); }
+          }
+        }
+        if (mode === "keys") await page.keyboard.up("e"); else await pUp(mode);
+        await sleep(80);
+      } else if (s.kind === "clean") {
+        const i = s.rust.findIndex((x) => x.r > 0);
+        if (mode === "keys") {
+          await toCursor(i, s.rust.length, "ArrowDown");
+          for (let k = 0; k < 14; k++) {
+            await page.keyboard.press(k % 2 ? "ArrowLeft" : "ArrowRight");
+            await sleep(260);
+            const n = await benchState();
+            if (!n || n.kind !== "clean" || n.rust[i].r <= 0) break;
+          }
+        } else {
+          const p = s.rust[i].pos;
+          await pDown(mode, [p.x - 14, p.y]);
+          for (let k = 0; k < 14; k++) {
+            await pMove(mode, [p.x + (k % 2 ? -14 : 14), p.y]);
+            await sleep(260);
+            const n = await benchState();
+            if (!n || n.kind !== "clean" || n.rust[i].r <= 0) break;
+          }
+          await pUp(mode);
+        }
+      } else if (s.kind === "shape") {
+        const mid = (s.work[0] + s.work[1]) / 2;
+        if (mode === "keys") await page.keyboard.down("ArrowDown"); else await pDown(mode, [s.forge.x, s.forge.y]);
+        for (let t = 0; t < 200; t++) {
+          await sleep(30);
+          const n = await benchState();
+          if (!n || n.glow >= mid) break;
+        }
+        if (mode === "keys") { await page.keyboard.up("ArrowDown"); await sleep(30); await page.keyboard.press("e"); } else { await pUp(mode); await sleep(30); await pDown(mode, [s.anvil.x, s.anvil.y]); await pUp(mode); }
+        await sleep(120);
+      } else if (s.kind === "fit") {
+        const i = s.fitted.findIndex((f) => !f);
+        if (mode === "keys") { await toCursor(i, s.fitted.length); await page.keyboard.press("e"); } else {
+          await pDown(mode, [s.tray[i].x, s.tray[i].y]);
+          await pMove(mode, [(s.tray[i].x + s.slots[i].x) / 2, (s.tray[i].y + s.slots[i].y) / 2]);
+          await pMove(mode, [s.slots[i].x, s.slots[i].y]);
+          await pUp(mode);
+        }
+        await sleep(150);
+      } else if (s.kind === "bind") {
+        if (mode === "keys") {
+          await page.keyboard.down("e");
+          let held = null;
+          for (let t = 0; t < 600; t++) {
+            const n = await benchState();
+            if (!n || n.kind !== "bind") break;
+            const want = n.seamNext > n.stylus + 0.015 ? "ArrowDown" : n.seamNext < n.stylus - 0.015 ? "ArrowUp" : null;
+            if (want !== held) { if (held) await page.keyboard.up(held); if (want) await page.keyboard.down(want); held = want; }
+            await sleep(15);
+          }
+          if (held) await page.keyboard.up(held);
+          await page.keyboard.up("e");
+        } else {
+          const pts = s.seamPts;
+          const from = Math.floor(s.trace * 50);
+          await pDown(mode, [pts[from].x, pts[from].y]);
+          for (let k = from + 1; k < pts.length; k++) { await pMove(mode, [pts[k].x, pts[k].y]); await sleep(15); }
+          await pUp(mode);
+        }
+        await sleep(150);
+      }
+    }
+    await page.waitForFunction(() => !window.__toy.overlay.active, null, { timeout: 8000 });
     await sleep(200);
   }
 
@@ -136,5 +193,5 @@ export function makeSolvers(h) {
     await sleep(200);
   }
 
-  return { solveMend, solveTune, mendState, tuneState, active };
+  return { solveMend, solveTune, benchState, tuneState, active };
 }

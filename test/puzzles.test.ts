@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { loadPack } from "../src/core/content";
-import { FADE_MS, FAULTS_FOR, fitNow, MEND_TIERS, mendProblem, MOTION, namePart, periodMs, phaseAt, pose, realPose, startMend, stepMend, windowOf, type MendOptions, type MendState } from "../src/core/puzzles/mend";
+import { fitPart, grabScrew, letGo, mendProblem, result, seam, setFire, startMend, stepBench, stroke, tap, traceTo, turn, workable, type MendState } from "../src/core/puzzles/mend";
 import { cents, fallApart, freqOf, HOLD_MS, KEY_STRING, makeSong, noteMs, pressString, releaseString, startTune, stepTune, TUNE_TIERS, tuneProblem, wobble, type TuneState } from "../src/core/puzzles/tune";
 import type { MendPuzzle, TunePuzzle } from "../src/core/schema";
 import { rawPack } from "../src/content";
@@ -12,93 +12,94 @@ const tune = (id: string) => pack.puzzles.get(id) as TunePuzzle;
 import { callClose, callSolvable, nudgeHum, setHum, startCall, stepCall, wantedNote } from "../src/core/puzzles/call";
 import { grindBand, grindSolvable, inBand, startGrind, stepGrind } from "../src/core/puzzles/grind";
 import type { CallPuzzle, GrindPuzzle } from "../src/core/schema";
-describe("Echo Mend (D63)", () => {
+describe("Mend at the bench (D67)", () => {
   const all = () => [...pack.puzzles.values()].filter((p): p is MendPuzzle => p.type === "mend");
-  /** Step to a phase of the cycle. */
-  const goTo = (def: MendPuzzle, st: MendState, phase: number, o: MendOptions = {}) => {
-    const per = periodMs(def, o), now = phaseAt(def, st, o);
-    stepMend(st, (((phase - now) % 1) + 1) % 1 * per);
-  };
-
-  it("every part of the ghost comes to rest at the start of each turn", () => {
-    for (const m of ["turn", "slide", "swing", "squash", "rock", "glow"] as const) expect(pose(m, 0)).toBeCloseTo(0, 6);
-  });
-
-  it("every fault really parts ways with its ghost at some moment, and plainly on tier 1", () => {
-    for (const shape of Object.keys(MOTION) as (keyof typeof MOTION)[]) {
-      const m = MOTION[shape];
-      for (const fault of FAULTS_FOR[m]) {
-        for (const plain of [1, 0.35]) {
-          let most = 0;
-          for (let i = 0; i < 200; i++) {
-            const ph = i / 200;
-            const g = pose(m, ph), r = realPose(m, fault, ph, plain, i * 13);
-            const d = m === "turn" ? Math.abs(((r - g + 0.5) % 1 + 1) % 1 - 0.5) : Math.abs(r - g);
-            most = Math.max(most, d);
+  /** Do one step well, or badly. */
+  function doStep(def: MendPuzzle, st: MendState, careful: boolean): void {
+    const k = st.kind;
+    if (k === "unscrew") {
+      st.screws.forEach((s, i) => {
+        grabScrew(st, i);
+        for (let t = 0; t < 400 && st.kind === "unscrew" && st.screws[i]!.out < 1; t++) {
+          const ev = turn(def, st, 20);
+          if (ev === "catch" && careful) {
+            letGo(st);
+            grabScrew(st, i);
           }
-          expect(most, `${shape} ${fault} at ${plain}`).toBeGreaterThan(plain === 1 ? 0.12 : 0.04);
         }
+      });
+    } else if (k === "clean") {
+      for (let i = 0; i < st.rust.length; i++) while (st.kind === "clean" && st.rust[i]! > 0) {
+        stepBench(def, st, careful ? 300 : 20);
+        stroke(def, st, i);
       }
+    } else if (k === "shape") {
+      while (st.kind === "shape") {
+        setFire(st, true);
+        const [lo, hi] = workable(def);
+        while (st.glow < (careful ? (lo + hi) / 2 : 0.99)) stepBench(def, st, 50);
+        setFire(st, false);
+        tap(def, st);
+      }
+    } else if (k === "fit") {
+      st.fitted.forEach((_, i) => fitPart(def, st, i, i));
+    } else if (k === "bind") {
+      for (let u = 0.01; st.kind === "bind" && u <= 1.01; u += 0.01) traceTo(def, st, u, careful ? seam(def, Math.min(1, u)) : 0.4);
+    }
+  }
+
+  it("every repair in the game can be done well, and done carelessly it still works", () => {
+    for (const def of all()) {
+      expect(mendProblem(def), def.id).toBeNull();
+      const a = startMend(def);
+      for (let i = 0; i < 6 && a.kind !== "done"; i++) doStep(def, a, true);
+      expect(a.kind, def.id).toBe("done");
+      expect(result(a), def.id).toBe("fine");
+      expect(a.patched).toBe(false);
+      const b = startMend(def);
+      for (let i = 0; i < 6 && b.kind !== "done"; i++) doStep(def, b, false);
+      expect(b.kind, def.id).toBe("done"); // a slip never stops the repair
+      expect(result(b), def.id).not.toBe("fine");
     }
   });
 
-  it("a part that is not wrong moves exactly with its ghost, worn or not", () => {
-    for (let i = 0; i < 50; i++) expect(realPose("turn", undefined, i / 50, 1)).toBeCloseTo(pose("turn", i / 50), 9);
+  it("a rusted screw catches partway: easing off frees it, forcing it strips it into a patched mend", () => {
+    const def = mend("pz.mend.oven"), st = startMend(def);
+    grabScrew(st, 0);
+    let ev = null;
+    for (let t = 0; t < 100 && ev !== "catch"; t++) ev = turn(def, st, 20);
+    expect(ev).toBe("catch");
+    expect(letGo(st)).toBe("eased");
+    expect(st.screws[0]!.freed).toBe(true);
+    grabScrew(st, 2);
+    for (let t = 0; t < 400 && !st.screws[2]!.stripped; t++) turn(def, st, 20);
+    expect(st.screws[2]!.stripped).toBe(true);
+    expect(st.patched).toBe(true);
+    for (let t = 0; t < 400 && st.screws[2]!.out < 1; t++) turn(def, st, 20);
+    expect(st.screws[2]!.out).toBe(1); // still comes out
   });
 
-  it("naming a part that moves true fades the memory for a while and costs nothing else", () => {
-    const def = mend("pz.mend.pump"), st = startMend(def);
-    expect(namePart(def, st, "p.spring")).toBe("true");
-    expect(namePart(def, st, "p.arm")).toBe("fading");
-    stepMend(st, FADE_MS + 1);
-    expect(namePart(def, st, "p.arm")).toBe("right");
-    expect(st.wrongNames).toBe(1);
+  it("cold taps only ring; the metal has to glow first", () => {
+    const def = mend("pz.mend.oven"), st = startMend(def);
+    while (st.kind === "unscrew") doStep(def, st, true);
+    expect(st.kind).toBe("shape");
+    expect(tap(def, st)).toBe("tap_cold");
+    expect(st.bend).toBe(1);
   });
 
-  it("a part sets in only while its ghost is at rest; too early or late just waits for the next turn", () => {
-    const def = mend("pz.mend.pump"), st = startMend(def);
-    namePart(def, st, "p.arm");
-    goTo(def, st, 0.5);
-    expect(fitNow(def, st)).toBe("late");
-    goTo(def, st, 0.8);
-    expect(fitNow(def, st)).toBe("early");
-    goTo(def, st, 0.995);
-    expect(fitNow(def, st)).toBe("done");
-    expect(st.missedFits).toBe(2);
-  });
-
-  it("two faults: name and fit one, then the other", () => {
+  it("a piece only snaps into its own outline", () => {
     const def = mend("pz.mend.lever"), st = startMend(def);
-    expect(st.faults.length).toBe(2);
-    expect(namePart(def, st, "p.cog")).toBe("right");
-    goTo(def, st, 0);
-    expect(fitNow(def, st)).toBe("seated");
-    expect(st.stage).toBe("watch");
-    expect(namePart(def, st, "p.cog")).toBe("true"); // already mended: it moves true now
-    stepMend(st, FADE_MS + 1);
-    expect(namePart(def, st, "p.pin")).toBe("right");
-    goTo(def, st, 0);
-    expect(fitNow(def, st)).toBe("done");
+    while (st.kind === "unscrew") doStep(def, st, true);
+    expect(fitPart(def, st, 0, 1)).toBe("not_here");
+    expect(fitPart(def, st, 0, 0)).toBe("snap");
   });
 
-  it("higher tiers are faster, narrower and plainer to miss; Steady Hand and Assist give some back", () => {
-    for (let t = 2; t <= 5; t++) {
-      const a = MEND_TIERS[(t - 1) as 1], b = MEND_TIERS[t as 1];
-      expect(b.periodMs).toBeLessThan(a.periodMs);
-      expect(b.window).toBeLessThan(a.window);
-      expect(b.plain).toBeLessThan(a.plain);
-    }
-    const def = mend("pz.mend.winch");
-    expect(windowOf(def, { steady: true })).toBeGreaterThan(windowOf(def));
-    expect(periodMs(def, { assist: true })).toBeGreaterThan(periodMs(def));
-    // the open moment always lasts long enough to catch by eye, even on tier 5
-    for (const p of all()) expect(windowOf(p) * periodMs(p)).toBeGreaterThan(150);
-  });
-
-  it("the repairs climb in difficulty through the game and every one is fair", () => {
-    for (const p of all()) expect(mendProblem(p), p.id).toBeNull();
-    expect(mend("pz.mend.pump").tier).toBe(1);
-    expect(mend("pz.mend.winch").tier).toBeGreaterThanOrEqual(4);
+  it("higher tiers are a little tighter; Steady Hand and the easier setting loosen them", () => {
+    const easy = mend("pz.mend.pump"), hard = mend("pz.mend.winch");
+    const w = (d: MendPuzzle, h = {}) => { const [lo, hi] = workable(d, h); return hi - lo; };
+    expect(w(hard)).toBeLessThan(w(easy));
+    expect(w(hard, { steady: true })).toBeGreaterThan(w(hard));
+    expect(w(hard, { assist: true })).toBeGreaterThan(w(hard));
   });
 });
 

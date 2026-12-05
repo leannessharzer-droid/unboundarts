@@ -4,7 +4,7 @@ import world from "./alderreach/world.json";
 import story from "./alderreach/story.json";
 import strings from "./strings.en.json";
 
-export const BUILD = "0.12.0";
+export const BUILD = "0.13.0";
 
 export const rawPack = {
   id: "alderreach.mill_toy",

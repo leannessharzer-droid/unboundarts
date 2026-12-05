@@ -112,12 +112,14 @@ const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; 
 
 /**
  * Practice links that open one screen and nothing else, for a feel check: no walking, no story, no repeats.
- * ?try=echo the seed press (Echo Mend, level 4), ?try=echo1 the yard pump (level 1),
+ * ?try=mend the seed press (all four bench tools but the screwdriver), ?try=mend1 the yard pump (unscrew and fit),
  * ?try=song the vault bell (Cracked Song, level 4), ?try=song1 the lantern (level 1),
  * ?try=screens every repair and song in the game, easiest first.
  * Practice only: nothing is saved and nothing in the world changes.
  */
 const SCREENS: Record<string, string[] | "all"> = {
+  mend: ["pz.mend.winch"],
+  mend1: ["pz.mend.pump"],
   echo: ["pz.mend.winch"],
   echo1: ["pz.mend.pump"],
   song: ["pz.tune.vaultbell"],
@@ -131,7 +133,7 @@ async function workshop(which: string[] | "all"): Promise<void> {
   session.started = true;
   await world.changeZone("alderreach.waylodge", "door", 2);
   session.refreshHud();
-  const names = { mend: "Echo Mend", tune: "Cracked Song" } as Record<string, string>;
+  const names = { mend: "Mend", tune: "Cracked Song" } as Record<string, string>;
   const all = [...session.pack.puzzles.values()];
   const list =
     which === "all"

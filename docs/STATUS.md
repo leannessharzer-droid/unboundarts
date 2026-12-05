@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-03. **Build:** 0.12.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-05. **Build:** 0.13.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -11,10 +11,11 @@
 - **Feel check 3 (the oven pin):** No. Too handed to you, too short, no reward, no skills used. Mend is frozen (D57) and the effort went to M1, where finds need the Arts you have learned.
 - **Stage 6 (0.11.1):** all 10 acceptance tests pass. Two real problems were found and fixed: a grafting dead end (D62) and sunbread that never left the Bag.
 - **Feel check 4:** passed. Discoveries usually pull you on and the Thornback was the best moment by far.
-- **0.12.0 (new):** Mend is now **Echo Mend** and Tune is now **Cracked Song** (D63, D64), each with five tiers that climb through the game (D65).
-- **Next:** Feel check 5 on the two new screens, then M1 closes and Chapter One is sized.
+- **0.12.0:** Tune became **Cracked Song** (D64). Echo Mend was tried and rejected the same day: it read as a puzzle.
+- **0.13.0 (new):** Mend is now **Mend at the bench** (D67), a hands on craft with tools like brewing: unscrew, clean, heat and strike, fit, seal. Care sets rough, sound or fine.
+- **Next:** Feel check 5 on the bench. If it lands, Tune gets the same hands on treatment, then M1 closes.
 
-**Practice links:** `?try=echo`, `?try=song`, `?try=screens`, `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
+**Practice links:** `?try=mend`, `?try=mend1`, `?try=song`, `?try=screens`, `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
 
 ## Where everything lives
 
@@ -59,13 +60,13 @@
 
 ## Waiting on Leanne
 
-**Feel check 5:** about 5 minutes at https://unbound-arts-play.netlify.app/?try=echo and https://unbound-arts-play.netlify.app/?try=song, four questions (`docs/PLAYTESTS.md`).
+**Feel check 5:** about 5 minutes at https://unbound-arts-play.netlify.app/?try=mend1 and https://unbound-arts-play.netlify.app/?try=mend, four questions (`docs/PLAYTESTS.md`).
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🙋 | Feel check 5 | Do Echo Mend and Cracked Song feel like using a skill? | Now |
+| 🙋 | Feel check 5 | Does Mend at the bench feel like hands on crafting? | Now |
 | 🗺️ | M2 | Decided after Feel check 4 | Later |
 
 ## What Playtest 2 changed in the plan

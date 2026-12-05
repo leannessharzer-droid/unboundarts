@@ -7,7 +7,7 @@
 //     Hold the string on the cracked note: that sings it whole.
 // Get one wrong and the song falls apart; the thing sings it again and you start over. Nothing is lost.
 import type { TunePuzzle } from "../schema";
-import { seeded } from "./mend";
+import { seeded } from "../random";
 
 /** The five strings, in semitones from the thing's own note. The middle string is its own note. */
 /** How far apart two notes are, in cents. */

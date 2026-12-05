@@ -286,7 +286,7 @@ export function validatePack(pack: Pack): Problem[] {
     if (p.type === "mend") {
       const why = mendProblem(p);
       if (why) bad(p.id, why);
-      for (const part of p.parts) {
+      for (const part of p.steps.flatMap((s) => (s.kind === "fit" ? s.parts : []))) {
         if (part.item) {
           if (!pack.items.has(part.item)) bad(p.id, `unknown item ${part.item}`);
           itemsUsed.add(part.item);

@@ -72,7 +72,7 @@ const toClient = (p) => page.evaluate(([x, y]) => {
   const r = window.__toy.world.game.canvas.getBoundingClientRect();
   return [r.left + (x / 640) * r.width, r.top + (y / 360) * r.height];
 }, p);
-const { solveMend, solveTune } = makeSolvers({ page, sleep, toClient, fingerDown: (x, y) => touch("touchStart", [[x, y]]), fingerUp: () => touch("touchEnd", []) });
+const { solveMend, solveTune } = makeSolvers({ page, sleep, toClient, fingerDown: (x, y) => touch("touchStart", [[x, y]]), fingerUp: () => touch("touchEnd", []), fingerMove: (x, y) => touch("touchMove", [[x, y]]) });
 async function drag(from, to) {
   const [a, b] = [await toClient(from), await toClient(to)];
   await touch("touchStart", [a]);

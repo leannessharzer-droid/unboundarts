@@ -3,7 +3,7 @@
 // If the bot can always finish, a player can never be stuck for good.
 import type { Pack } from "./content";
 import { reachableTiles, withinReach } from "./grid";
-import { seeded } from "./puzzles/mend";
+import { seeded } from "./random";
 import { actionsFor, beginAction, finishAction, finishDialogueChoice, finishDialogueNode, finishItemUse, itemUses, pickDialogueNode, type Action } from "./resolver";
 import { allHold, applyEffects, arrive, placeAt, TILE, type GameEvent, type GameState } from "./state";
 

@@ -2457,112 +2457,104 @@
    "type": "mend",
    "titleKey": "pz.mend.lantern.title",
    "tier": 1,
-   "parts": [
+   "steps": [
     {
-     "id": "p.shutter",
-     "shape": "shutter",
-     "x": 0.27,
-     "y": 0.4,
-     "rot": 0
+     "kind": "clean",
+     "spots": 1
     },
     {
-     "id": "p.pane",
-     "shape": "pane",
-     "x": 0.73,
-     "y": 0.4,
-     "rot": 0,
-     "worn": true
-    },
-    {
-     "id": "p.wick",
-     "shape": "wick",
-     "x": 0.5,
-     "y": 0.68,
-     "rot": 0,
-     "fault": "dark"
+     "kind": "fit",
+     "parts": [
+      {
+       "shape": "pane"
+      }
+     ]
     }
-   ]
+   ],
+   "fineFlag": "lantern.fine",
+   "patchFlag": "lantern.patched"
   },
   {
    "id": "pz.mend.pump",
    "type": "mend",
    "titleKey": "pz.mend.pump.title",
    "tier": 1,
-   "parts": [
+   "steps": [
     {
-     "id": "p.arm",
-     "shape": "arm",
-     "x": 0.36,
-     "y": 0.45,
-     "rot": 1,
-     "fault": "stall"
+     "kind": "unscrew",
+     "screws": 2,
+     "rusted": [
+      1
+     ]
     },
     {
-     "id": "p.spring",
-     "shape": "spring",
-     "x": 0.68,
-     "y": 0.55,
-     "rot": 0
+     "kind": "fit",
+     "parts": [
+      {
+       "shape": "arm"
+      }
+     ]
     }
-   ]
+   ],
+   "fineFlag": "yard.pump.fine",
+   "patchFlag": "yard.pump.patched"
   },
   {
    "id": "pz.mend.lever",
    "type": "mend",
    "titleKey": "pz.mend.lever.title",
    "tier": 2,
-   "parts": [
+   "steps": [
     {
-     "id": "p.cog",
-     "shape": "cog",
-     "x": 0.3,
-     "y": 0.5,
-     "rot": 0,
-     "fault": "reverse",
-     "item": "item.cog"
+     "kind": "unscrew",
+     "screws": 3,
+     "rusted": [
+      1
+     ]
     },
     {
-     "id": "p.pin",
-     "shape": "pin",
-     "x": 0.56,
-     "y": 0.34,
-     "rot": 1,
-     "fault": "jitter",
-     "item": "item.pin"
+     "kind": "fit",
+     "parts": [
+      {
+       "shape": "cog",
+       "item": "item.cog"
+      },
+      {
+       "shape": "pin",
+       "item": "item.pin"
+      }
+     ]
     },
     {
-     "id": "p.arm",
-     "shape": "arm",
-     "x": 0.74,
-     "y": 0.64,
-     "rot": 2
+     "kind": "bind",
+     "waves": 1.5
     }
-   ]
+   ],
+   "fineFlag": "mill.sluice.fine",
+   "patchFlag": "mill.sluice.patched"
   },
   {
    "id": "pz.mend.lens",
    "type": "mend",
    "titleKey": "pz.mend.lens.title",
    "tier": 2,
-   "parts": [
+   "steps": [
     {
-     "id": "p.lens",
-     "shape": "lens",
-     "x": 0.38,
-     "y": 0.5,
-     "rot": 1,
-     "fault": "lag",
-     "item": "item.lens"
+     "kind": "clean",
+     "spots": 2
     },
     {
-     "id": "p.spring",
-     "shape": "spring",
-     "x": 0.72,
-     "y": 0.5,
-     "rot": 1,
-     "worn": true
+     "kind": "fit",
+     "parts": [
+      {
+       "shape": "lens",
+       "item": "item.lens"
+      }
+     ]
     }
-   ]
+   ],
+   "fineFlag": "mill.lens.fine",
+   "patchFlag": "mill.lens.patched"
   },
   {
    "id": "pz.tune.lantern",
@@ -2593,32 +2585,30 @@
    "type": "mend",
    "titleKey": "pz.mend.oven.title",
    "tier": 3,
-   "parts": [
+   "steps": [
     {
-     "id": "p.hinge",
-     "shape": "pin",
-     "x": 0.24,
-     "y": 0.34,
-     "rot": 1,
-     "fault": "jitter",
-     "item": "item.hingepin"
+     "kind": "unscrew",
+     "screws": 4,
+     "rusted": [
+      0,
+      2
+     ]
     },
     {
-     "id": "p.latch",
-     "shape": "arm",
-     "x": 0.56,
-     "y": 0.62,
-     "rot": 0,
-     "worn": true
+     "kind": "shape"
     },
     {
-     "id": "p.handle",
-     "shape": "ring",
-     "x": 0.8,
-     "y": 0.36,
-     "rot": 0
+     "kind": "fit",
+     "parts": [
+      {
+       "shape": "pin",
+       "item": "item.hingepin"
+      }
+     ]
     }
-   ]
+   ],
+   "fineFlag": "yard.oven.fine",
+   "patchFlag": "yard.oven.patched"
   },
   {
    "id": "pz.grind.flour",
@@ -2682,39 +2672,32 @@
    "type": "mend",
    "titleKey": "pz.mend.winch.title",
    "tier": 4,
-   "parts": [
+   "steps": [
     {
-     "id": "p.cog",
-     "shape": "cog",
-     "x": 0.3,
-     "y": 0.5,
-     "rot": 0,
-     "fault": "stall"
+     "kind": "clean",
+     "spots": 2
     },
     {
-     "id": "p.arm",
-     "shape": "arm",
-     "x": 0.62,
-     "y": 0.45,
-     "rot": 1,
-     "fault": "short"
+     "kind": "shape"
     },
     {
-     "id": "p.pin",
-     "shape": "pin",
-     "x": 0.8,
-     "y": 0.6,
-     "rot": 0,
-     "worn": true
+     "kind": "fit",
+     "parts": [
+      {
+       "shape": "cog"
+      },
+      {
+       "shape": "arm"
+      }
+     ]
     },
     {
-     "id": "p.ring",
-     "shape": "ring",
-     "x": 0.47,
-     "y": 0.22,
-     "rot": 0
+     "kind": "bind",
+     "waves": 3
     }
-   ]
+   ],
+   "fineFlag": "vault.winch.fine",
+   "patchFlag": "vault.winch.patched"
   },
   {
    "id": "pz.tune.vaultbell",

@@ -912,6 +912,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       let light = 44;
       for (const id of s.items.keys()) light = Math.max(light, session.pack.items.get(id)?.light ?? 0);
       if (s.flags.has("lantern.perk.wide")) light += 46; // the Wide flame perk of the woken lantern
+      if (s.flags.has("lantern.fine")) light += 18; // a lantern mended fine at the bench burns a little brighter
       const flicker = s.items.has("item.lantern_damaged") ? 1 + Math.sin(time / 83) * 0.035 + Math.sin(time / 31) * 0.02 : 1 + Math.sin(time / 700) * 0.012;
       const scale = (light / 80) * flicker;
       const half = 128 * scale, px = s.x, py = s.y - 8;

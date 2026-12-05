@@ -18,7 +18,7 @@ try {
   const levels = { mend: [], tune: [] };
   for (let n = 0; n < 11; n++) {
     await page.waitForSelector(".say:not([hidden]) p", { timeout: 15000 });
-    assert.match(await page.textContent(".say:not([hidden]) p"), /^(Echo Mend|Cracked Song) \d+ of \d+: .+ Level \d of 5\.$/);
+    assert.match(await page.textContent(".say:not([hidden]) p"), /^(Mend|Cracked Song) \d+ of \d+: .+ Level \d of 5\.$/);
     await page.keyboard.press("e");
     await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
     const { type, tier } = await page.evaluate(() => window.__toy.overlay.view.def);
@@ -29,14 +29,14 @@ try {
   assert.match(await page.textContent(".say:not([hidden]) p"), /every one/);
   for (const k of ["mend", "tune"]) assert.deepEqual(levels[k], [...levels[k]].sort(), `${k} goes easiest first`);
   assert.equal(await page.evaluate(() => localStorage.length), 0, "the workshop never saves");
-  for (const [q, id] of [["echo", "pz.mend.winch"], ["song", "pz.tune.vaultbell"]]) {
+  for (const [q, id] of [["mend", "pz.mend.winch"], ["song", "pz.tune.vaultbell"]]) {
     await page.goto(URL_ + "?try=" + q);
     await page.waitForSelector(".say:not([hidden]) p", { timeout: 15000 });
     assert.doesNotMatch(await page.textContent(".say:not([hidden]) p"), /\d+ of \d+:/, "one screen only");
     await page.keyboard.press("e");
     await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
     assert.equal(await page.evaluate(() => window.__toy.overlay.view.def.id), id);
-    if (q === "echo") await solveMend("keys"); else await solveTune("keys");
+    if (q === "mend") await solveMend("keys"); else await solveTune("keys");
     await page.waitForSelector(".say:not([hidden]) p", { timeout: 15000 });
     assert.match(await page.textContent(".say:not([hidden]) p"), /^Done\./);
   }

@@ -176,36 +176,22 @@ assert.equal((await ui()).puzzle, false);
 assert.match((await ui()).prompt, /Mend.*Yard pump/, "and the pump is still waiting");
 assert.equal((await leftCount()) - leftBefore, 2, "both exits are in the play log");
 
-console.log("3. Echo Mend: a wrong name and a mistimed fit both explain themselves, and the easier setting gives more time");
+console.log("3. Mend at the bench: a caught screw says so, and the step tells you what to do");
 await page.keyboard.press("e");
 await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
 await sleep(400);
 {
-  const v = () => page.evaluate(() => { const w = window.__toy.overlay.view; return { stage: w.st.stage, faults: [...w.st.faults], choices: w.choiceIds, open: w.open, period: w.st.clock }; });
-  const s0 = await v();
-  const trueOne = s0.choices.find((c) => !s0.faults.includes(c));
-  const at = await page.evaluate((id) => window.__toy.overlay.view.partPos(id), trueOne);
-  let c = await toClient([at.x, at.y]);
-  await page.mouse.click(c[0], c[1]);
-  await sleep(150);
-  assert.match((await ui()).status, /moves true/);
-  const fault = await page.evaluate(() => window.__toy.overlay.view.partPos(window.__toy.overlay.view.st.faults[0]));
-  c = await toClient([fault.x, fault.y]);
-  await page.mouse.click(c[0], c[1]);
+  assert.match(await page.evaluate(() => window.__toy.overlay.label.text), /1 of 2\.\s+Unscrew it/);
+  // turn the rusted screw and keep holding through the catch
+  const s = await page.evaluate(() => { const v = window.__toy.overlay.view; const i = v.st.screws.findIndex((x) => x.rusted); return { i, pos: v.screwPos(i) }; });
+  const c = await toClient([s.pos.x, s.pos.y]);
+  await page.mouse.move(c[0], c[1]);
+  await page.mouse.down();
+  await page.waitForFunction((i) => { const sc = window.__toy.overlay.view.st.screws[i]; return sc.out >= 0.45; }, s.i, { timeout: 5000, polling: 20 });
+  assert.match((await ui()).status, /caught/);
+  await page.mouse.up();
   await sleep(100);
-  assert.match((await ui()).status, /coming back/, "the memory needs a moment after a wrong name");
-  await page.screenshot({ path: `${out}x01_mend_fading.png` });
-  await page.waitForFunction(() => window.__toy.overlay.view.st.clock >= window.__toy.overlay.view.st.fadedUntil, null, { timeout: 4000 });
-  await page.mouse.click(c[0], c[1]);
-  await sleep(150);
-  assert.equal((await v()).stage, "fit");
-  // press while the place is shut
-  await page.waitForFunction(() => window.__toy.overlay.view.open === false, null, { timeout: 4000, polling: "raf" });
-  await page.keyboard.press("e");
-  await sleep(120);
-  assert.match((await ui()).status, /Too soon|Too late/);
-  assert.equal((await v()).stage, "fit", "a mistimed fit costs nothing");
-  await page.screenshot({ path: `${out}x01_mend_fit.png` });
+  assert.equal(await page.evaluate((i) => window.__toy.overlay.view.st.screws[i].freed, s.i), true, "letting go frees it");
 }
 await page.keyboard.press("Escape");
 await sleep(300);
@@ -220,7 +206,7 @@ await sleep(250);
 assert.equal((await ui()).modal, false);
 await page.keyboard.press("e");
 await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
-assert.equal(await page.evaluate(() => window.__toy.overlay.view.o.assist), true, "the easier setting reaches the screen");
+assert.equal(await page.evaluate(() => window.__toy.overlay.view.h.assist), true, "the easier setting reaches the screen");
 await solveMend("keys");
 await page.waitForFunction(() => !!document.querySelector(".say:not([hidden]) p")?.textContent, null, { timeout: 3000 });
 await advance();
@@ -269,12 +255,12 @@ await page.keyboard.press("e");
 await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
 await sleep(400);
 {
-  const c0 = await page.evaluate(() => window.__toy.overlay.view.cursorAt);
+  const c0 = await page.evaluate(() => window.__toy.overlay.view.cursor);
   const c = await toClient([320, 180]);
   await page.mouse.move(c[0], c[1]);
   await page.mouse.wheel(0, 100);
   await sleep(120);
-  assert.notEqual(await page.evaluate(() => window.__toy.overlay.view.cursorAt), c0, "the wheel moves to the next part");
+  assert.notEqual(await page.evaluate(() => window.__toy.overlay.view.cursor), c0, "the wheel moves to the next screw");
 }
 await page.keyboard.press("Escape");
 await sleep(300);
