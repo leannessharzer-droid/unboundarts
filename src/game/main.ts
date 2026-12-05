@@ -53,11 +53,35 @@ input.onPress = (btn: Btn) => {
   ui.handle(btn);
 };
 
-new Phaser.Game({
+/**
+ * Practice links that open one screen and nothing else, for a feel check: no walking, no story, no repeats.
+ * ?try=mend the seed press (all four bench tools but the screwdriver), ?try=mend1 the yard pump (unscrew and fit),
+ * ?try=song the vault bell (Cracked Song, level 4), ?try=song1 the lantern (level 1),
+ * ?try=screens every repair and song in the game, easiest first.
+ * Practice only: nothing is saved and nothing in the world changes.
+ */
+const SCREENS: Record<string, string[] | "all"> = {
+  mend: ["pz.mend.winch"],
+  mend1: ["pz.mend.pump"],
+  echo: ["pz.mend.winch"],
+  echo1: ["pz.mend.pump"],
+  song: ["pz.tune.vaultbell"],
+  song1: ["pz.tune.lantern"],
+  screens: "all",
+};
+
+// Held upright the world shows tall; held sideways or on a laptop it shows wide (D69).
+// The practice screens are drawn for a wide view, so they stay wide.
+const practice = new URLSearchParams(location.search).get("try") ?? "";
+const upright = () => innerHeight > innerWidth && !(practice in SCREENS);
+// upright, the view stretches to the phone's own shape so there are no black bands above and below
+const size = () => (upright() ? { width: 720, height: Math.round(Math.max(1100, Math.min(1800, (720 * innerHeight) / innerWidth))) } : { width: 1280, height: 720 });
+input.onTap = (x, y, phase) => world.tapAt(x, y, phase);
+
+const game = new Phaser.Game({
   type: Phaser.AUTO,
   parent: "game",
-  width: 1280,
-  height: 720,
+  ...size(),
   backgroundColor: "#14110f",
   banner: false,
   scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH },
@@ -66,6 +90,19 @@ new Phaser.Game({
   audio: { noAudio: true },
   scene: [world, overlay],
 });
+let wasUpright = upright();
+let wasSize = size();
+const reshape = () => {
+  const next = size();
+  if (upright() === wasUpright && next.height === wasSize.height) return;
+  wasSize = next;
+  wasUpright = upright();
+  const { width, height } = size();
+  game.scale.setGameSize(width, height);
+  world.reshaped();
+};
+addEventListener("resize", reshape);
+screen.orientation?.addEventListener?.("change", () => setTimeout(reshape, 150));
 
 /**
  * A link that drops the player straight in front of one new thing to try, for a quick feel check: ?try=bench.
@@ -120,22 +157,6 @@ const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; 
   },
 };
 
-/**
- * Practice links that open one screen and nothing else, for a feel check: no walking, no story, no repeats.
- * ?try=mend the seed press (all four bench tools but the screwdriver), ?try=mend1 the yard pump (unscrew and fit),
- * ?try=song the vault bell (Cracked Song, level 4), ?try=song1 the lantern (level 1),
- * ?try=screens every repair and song in the game, easiest first.
- * Practice only: nothing is saved and nothing in the world changes.
- */
-const SCREENS: Record<string, string[] | "all"> = {
-  mend: ["pz.mend.winch"],
-  mend1: ["pz.mend.pump"],
-  echo: ["pz.mend.winch"],
-  echo1: ["pz.mend.pump"],
-  song: ["pz.tune.vaultbell"],
-  song1: ["pz.tune.lantern"],
-  screens: "all",
-};
 
 async function workshop(which: string[] | "all"): Promise<void> {
   session.practice = true;

@@ -120,6 +120,13 @@ export class Input {
     this.onDevice(d);
   }
 
+  /** Tap to walk: the world listens here for a finger on the open screen (screen coordinates). */
+  onTap: ((x: number, y: number, phase: "down" | "move" | "up") => void) | null = null;
+  tap(x: number, y: number, phase: "down" | "move" | "up"): void {
+    if (phase === "down") this.noteTouch();
+    this.onTap?.(x, y, phase);
+  }
+
   /** Called by the touch controls. */
   setStick(x: number, y: number): void {
     this.stick = { x, y };

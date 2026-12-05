@@ -69,6 +69,8 @@ kbd, .key {
 .prompt .sep { width: 1px; height: 1.1em; background: var(--line); margin: 0 0.3rem; }
 [data-device="touch"] .prompt .key, [data-device="touch"] .prompt .sep ~ * , [data-device="touch"] .prompt .sep { display: none; }
 [data-device="touch"] .prompt { padding-left: 1rem; bottom: auto; top: 3.4rem; }
+/* held upright the lead box is tall, so the name of what you are next to sits just above your thumb instead */
+@media (orientation: portrait) { [data-device="touch"] .prompt { top: auto; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 6.4rem); } }
 [data-device="touch"] .toasts { top: 6rem; }
 
 /* ---- words ---- */
@@ -213,20 +215,10 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
 /* ---- touch controls ---- */
 .touch { position: absolute; inset: 0; display: none; }
 [data-device="touch"] .touch { display: block; }
-.stick-zone { pointer-events: auto; position: absolute; left: 0; bottom: 0; width: 46%; height: 72%; touch-action: none; }
-.stick-base { position: fixed; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; background: rgba(240, 231, 214, 0.1); border: 2px solid rgba(240, 231, 214, 0.3); }
-.knob { position: absolute; left: 50%; top: 50%; width: 46px; height: 46px; margin: -23px 0 0 -23px; border-radius: 50%; background: rgba(240, 231, 214, 0.55); }
 .use, .look { pointer-events: auto; position: absolute; border-radius: 50%; font: 700 0.95rem var(--sans); color: var(--text); touch-action: none; }
 .use { right: max(1.4rem, env(safe-area-inset-right)); bottom: max(1.4rem, env(safe-area-inset-bottom)); width: 5.6rem; height: 5.6rem; background: rgba(51, 44, 38, 0.8); border: 2px solid rgba(240, 231, 214, 0.25); }
 .use.ready { background: rgba(70, 86, 59, 0.92); border-color: var(--moss); }
 .look { right: calc(max(1.4rem, env(safe-area-inset-right)) + 6.3rem); bottom: max(1.6rem, env(safe-area-inset-bottom)); width: 3.7rem; height: 3.7rem; background: rgba(51, 44, 38, 0.85); border: 2px solid rgba(240, 231, 214, 0.3); font-size: 0.8rem; }
-
-/* ---- please turn the phone ---- */
-.rotate { display: none; }
-@media (orientation: portrait) and (pointer: coarse) {
-  .rotate { pointer-events: auto !important; display: grid; place-items: center; position: absolute; inset: 0; z-index: 50; background: var(--bg);
-    font: 700 1.3rem var(--serif); text-align: center; padding: 2rem; }
-}
 
 /* ---- a phone held sideways is short: keep cards inside it ---- */
 @media (max-height: 520px) {
@@ -240,3 +232,10 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
 .art h3 .lvl { float: right; font-size: 0.8em; color: var(--amber, #e7a93e); font-weight: normal; }
 .art .xpbar { height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; margin: 2px 0 6px; overflow: hidden; }
 .art .xpbar i { display: block; height: 100%; background: #e7a93e; }
+
+/* tap to walk (D69) */
+.tap-zone { pointer-events: auto; position: absolute; inset: 0; touch-action: none; }
+.touch.at-work .tap-zone { pointer-events: none; }
+.tap-mark { position: fixed; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid rgba(231, 169, 62, 0.9); pointer-events: none; opacity: 0; }
+.tap-mark.pop { animation: tapmark 0.45s ease-out; }
+@keyframes tapmark { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: scale(1.4); } }

@@ -101,6 +101,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | | Feature | What the player does | The reward | What gets saved | How it was tested |
 |---|---|---|---|---|---|
 | 📈 | Skill levels (D68) | Uses any Art. Doing counts more than looking; something new counts double. | "Artifice rose to level 3", a level and a bar per Art in the Arts panel, fine work at higher levels. | Experience per Art; older saves get credit for what they did. | Unit (6 tests). Extras browser run checks the notice and the bar. |
+| 📱 | Tap to walk and upright play (D69) | Any touch screen. | A ring where you tapped, the walk there, "Talk Hesper" above your thumb when upright, the view turning with the phone. | Nothing saved: it is how you move. | Phone browser run: walks by tapping, taps a person twice to talk, turns upright mid game, plays a new game upright with panels on screen, turns back. |
 
 | | Feature | What the player does | The reward | What gets saved | How it was tested |
 |---|---|---|---|---|---|

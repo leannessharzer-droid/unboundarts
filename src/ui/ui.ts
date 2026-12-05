@@ -137,9 +137,10 @@ export class UI {
     this.chrome = h("div", { class: "chrome", hidden: true });
     this.touch = this.buildTouch();
     this.root.append(
+      // the walking layer goes first so everything else on screen sits above it and takes its own taps
+      this.touch,
       h("div", { class: "top" }, this.lead, h("div", { class: "tabs" }, this.tabs.bag, this.tabs.arts, this.tabs.tracker, this.tabs.menu)),
-      this.toasts, this.prompt, this.chrome, this.touch, this.sayCatch, this.sayBox, this.layer,
-      h("div", { class: "rotate" }, h("div", {}, t("ui.rotate"))),
+      this.toasts, this.prompt, this.chrome, this.sayCatch, this.sayBox, this.layer,
     );
   }
 
@@ -546,6 +547,8 @@ export class UI {
 
   // ------------------------------------------------------------------ the frame around a hands on interaction
   puzzleChrome(opts: { title: string; help: string; onLeave: () => void; nudge?: (dir: -1 | 1) => void } | null): void {
+    // a practice screen takes the finger itself, so the walking layer steps aside
+    this.touch.classList.toggle("at-work", !!opts);
     if (!opts) {
       this.chrome.hidden = true;
       this.chrome.replaceChildren();
@@ -575,49 +578,44 @@ export class UI {
 
   // ------------------------------------------------------------------ touch controls
   private buildTouch(): HTMLElement {
-    const knob = h("div", { class: "knob" });
-    const base = h("div", { class: "stick-base", hidden: true }, knob);
-    const zone = h("div", { class: "stick-zone" }, base);
-    let id: number | null = null, ox = 0, oy = 0;
-    const end = () => {
-      id = null;
-      base.hidden = true;
-      this.input.setStick(0, 0);
+    // Tap to walk (D69): touch anywhere on the open world and you walk there; drag to steer; tap a thing to go to it,
+    // tap it again to use it. No stick to find with your thumb.
+    const zone = h("div", { class: "tap-zone" });
+    const mark = h("div", { class: "tap-mark", hidden: true });
+    let id: number | null = null;
+    const show = (x: number, y: number) => {
+      mark.hidden = false;
+      mark.style.left = `${x}px`;
+      mark.style.top = `${y}px`;
+      mark.classList.remove("pop");
+      void mark.offsetWidth;
+      mark.classList.add("pop");
     };
     zone.addEventListener("pointerdown", (e) => {
       if (id !== null) return;
       id = e.pointerId;
-      ox = e.clientX;
-      oy = e.clientY;
       zone.setPointerCapture(e.pointerId);
-      base.style.left = `${ox}px`;
-      base.style.top = `${oy}px`;
-      knob.style.transform = "translate(0px, 0px)";
-      base.hidden = false;
-      this.input.noteTouch();
+      show(e.clientX, e.clientY);
+      this.input.tap(e.clientX, e.clientY, "down");
     });
     zone.addEventListener("pointermove", (e) => {
       if (e.pointerId !== id) return;
-      const max = 44;
-      let dx = e.clientX - ox, dy = e.clientY - oy;
-      const len = Math.hypot(dx, dy);
-      if (len > max) {
-        dx = (dx / len) * max;
-        dy = (dy / len) * max;
-      }
-      knob.style.transform = `translate(${dx}px, ${dy}px)`;
-      const dead = 8;
-      this.input.setStick(len < dead ? 0 : dx / max, len < dead ? 0 : dy / max);
+      this.input.tap(e.clientX, e.clientY, "move");
     });
+    const end = (e: PointerEvent) => {
+      if (e.pointerId !== id) return;
+      id = null;
+      this.input.tap(e.clientX, e.clientY, "up");
+    };
     zone.addEventListener("pointerup", end);
     zone.addEventListener("pointercancel", end);
     this.useBtn = h("button", { class: "use", pointerdown: (e) => { e.preventDefault(); this.input.touchPress("use"); } }) as HTMLButtonElement;
     this.lookBtn = h("button", { class: "look", hidden: true, pointerdown: (e) => { e.preventDefault(); this.input.touchPress("look"); } }, this.model.t("verb.look")) as HTMLButtonElement;
-    return h("div", { class: "touch" }, zone, this.lookBtn, this.useBtn);
+    return h("div", { class: "touch" }, zone, mark, this.lookBtn, this.useBtn);
   }
 
   /**
-   * Fill the screen, and on a phone hold it sideways. Browsers only allow this straight after a tap or a key,
+   * Fill the screen. Browsers only allow this straight after a tap or a key,
    * and are free to say no. If they do, the game carries on in the window it has.
    */
   fullscreen(on: boolean): void {
@@ -628,9 +626,7 @@ export class UI {
       if (on) {
         const req = el.requestFullscreen ?? el.webkitRequestFullscreen;
         if (!req) return;
-        Promise.resolve(req.call(el, { navigationUI: "hide" }))
-          .then(() => (screen.orientation as any)?.lock?.("landscape"))
-          .catch(() => {});
+        Promise.resolve(req.call(el, { navigationUI: "hide" })).catch(() => {});
       } else {
         const exit = doc.exitFullscreen ?? doc.webkitExitFullscreen;
         Promise.resolve(exit?.call(doc)).catch(() => {});

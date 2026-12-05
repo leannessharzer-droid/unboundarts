@@ -14,7 +14,27 @@ The same questions are built into the end card of the build, so the answers can 
 
 ---
 
-## Feel check 5: Mend at the bench
+## Feel check 6: phone controls (tap to walk, upright)
+
+| | |
+|---|---|
+| 🔗 **Link** | https://unbound-arts-play.netlify.app on the Pixel, held upright. Start a new game. |
+| ⏱️ **How long** | About 5 minutes (estimated) |
+| 🛑 **Where to stop** | After you have talked to Hesper and walked up the path to the mill door |
+| 📅 **Asked** | 2026-12-05 |
+| 📥 **Answers** | Waiting |
+
+### The exact questions
+
+| # | Question | Answers | What each answer decides |
+|---|---|---|---|
+| 1 | Is walking by tapping easier than the old stick? | Much easier / A bit easier / About the same / Worse | Easier: keep it and move on to milestone powers. Same or worse: try a stick that appears where your thumb lands. |
+| 2 | Does holding the phone upright feel good to play? | Yes / Mostly, things are a bit small / No | Small: make the words and buttons bigger upright. No: look at what felt off. |
+| 3 | Did you ever walk somewhere you did not mean to? | Never / Once or twice / Often | Often: taps on words or buttons are leaking through to the ground. |
+
+---
+
+## Feel check 5: Mend at the bench (no longer needed: D68 removed the screens)
 
 | | |
 |---|---|

@@ -1,5 +1,5 @@
 // Plays the key moments of the toy the way a phone would: a touch screen in landscape, no keyboard and no mouse.
-// It walks with the touch stick, taps the on screen buttons and answers, drags Mend parts and the Tune slider by finger,
+// It walks by tapping where to go, taps the on screen buttons and answers, drags Mend parts and the Tune slider by finger,
 // holds a thumb down to grind, follows the thrum's note with a fingertip and saves screenshots to test/e2e/out for a look at the small screen layout.
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/phone.mjs
 import { createRequire } from "node:module";
@@ -43,22 +43,38 @@ async function assertOnScreen(sel) {
   return boxes.length;
 }
 
-/** Walk with the touch stick: thumb down on the left of the screen, lean toward the goal, lift when there. */
-async function walkTo(tx, ty, tol = 6) {
-  const X = tx * T, Y = ty * T, ox = 130, oy = vp.height - 120;
-  await touch("touchStart", [[ox, oy]]);
-  const t0 = Date.now();
-  for (;;) {
+/** Where a world point sits on the glass, in screen pixels. */
+const toScreen = (wx, wy) => page.evaluate(([x, y]) => {
+  const w = window.__toy.world, c = w.cameras.main, r = w.game.canvas.getBoundingClientRect();
+  return [r.left + (((x - c.worldView.x) * c.zoom) / w.scale.width) * r.width, r.top + (((y - c.worldView.y) * c.zoom) / w.scale.height) * r.height];
+}, [wx, wy]);
+const walking = () => page.evaluate(() => !!window.__toy.world.walk);
+/** Walk by tapping the ground (D69): tap the spot, wait to arrive. A far spot is reached in a few taps toward it. */
+async function walkTo(tx, ty, tol = 10) {
+  for (let i = 0; i < 8; i++) {
     const s = await st();
-    const dx = X - s.x, dy = Y - s.y, d = Math.hypot(dx, dy);
-    if (Math.abs(dx) <= tol && Math.abs(dy) <= tol) break;
-    const lean = d > 40 ? 44 : 22;
-    await touch("touchMove", [[ox + (dx / d) * lean, oy + (dy / d) * lean]]);
-    assert.ok(Date.now() - t0 < 15000, `took too long walking to ${tx},${ty}`);
-    await sleep(30);
+    if (Math.hypot(tx * T - s.x, ty * T - s.y) <= tol) return;
+    let [x, y] = await toScreen(tx * T, ty * T);
+    // keep the finger on open ground: off the tabs at the top and the buttons at the bottom right
+    y = Math.max(70, Math.min(vp.height - 40, y));
+    x = Math.max(40, Math.min(vp.width - (y > vp.height - 170 ? 190 : 40), x));
+    await tap(x, y);
+    const t0 = Date.now();
+    while ((await walking()) && Date.now() - t0 < 9000) await sleep(60);
   }
-  await touch("touchEnd", []);
-  await sleep(80);
+  const s = await st();
+  assert.ok(Math.hypot(tx * T - s.x, ty * T - s.y) <= tol, `tapping never got to ${tx},${ty} (at ${Math.round(s.x)},${Math.round(s.y)})`);
+}
+/** Tap a thing: the player walks over and turns to it. */
+async function tapThing(id) {
+  const a = await page.evaluate((id) => window.__toy.kit.anchor(id), id);
+  assert.ok(a, `no ${id}`);
+  const [x, y] = await toScreen(a.x, a.y - 8);
+  await tap(x, y);
+  const t0 = Date.now();
+  while ((await walking()) && Date.now() - t0 < 9000) await sleep(60);
+  await sleep(150);
+  return [x, y];
 }
 async function advance(max = 14) {
   for (let i = 0; i < max; i++) {
@@ -194,10 +210,9 @@ assert.ok(wentFull, "starting by touch asks for the full screen");
 await shot("start");
 await assertOnScreen(".tab, .use, .lead");
 
-console.log("2. walk with the stick, talk with a tap and answer with a tap");
-await walkTo(12.5, 22.7);
-await touch("touchStart", [[130, vp.height - 120]]); await touch("touchMove", [[130, vp.height - 150]]); await sleep(120); await touch("touchEnd", []);
-await sleep(200);
+console.log("2. tap the ground to walk, tap Hesper to go to her, tap her again to talk, answer with a tap");
+await walkTo(12.5, 24.5);
+await tapThing("obj.yard.hesper");
 await shot("near_hesper");
 assert.match((await ui()).prompt, /Talk/);
 await tapEl(".use");
@@ -255,12 +270,11 @@ assert.equal((await st()).items["item.flour"], 1);
 console.log("6. Tune by finger, paid for in bread");
 await skip(async () => { const s = window.__toy.session; s.state.flags.add("bread.baked"); s.state.items.delete("item.flour"); s.state.items.set("item.bread", 2);
   await window.__toy.world.changeZone("alderreach.mill_road", "start"); s.state.x = 13.5 * 32; s.state.y = 24.6 * 32; s.refreshHud(); });
-await walkTo(15.5, 24.6);
-await touch("touchStart", [[130, vp.height - 120]]); await touch("touchMove", [[130, vp.height - 150]]); await sleep(120); await touch("touchEnd", []);
-await sleep(200);
-assert.match((await ui()).prompt, /Talk/);
+// tap Tam to walk over, then tap him again to talk: no button needed
+await tapThing("obj.yard.tam");
+assert.match((await ui()).prompt, /Talk.*Tam/);
 await shot("yard_with_bread");
-await tapEl(".use");
+await tapThing("obj.yard.tam"); // the camera has moved with the walk, so aim at where he shows now
 await sleep(300);
 await advance();
 await solveTune("touch");
@@ -291,8 +305,7 @@ await sleep(900);
 assert.ok((await st()).caps.includes("cap.fetch"));
 
 console.log("8. two choices on one thing, and the friend goes in at a tap");
-await walkTo(8.5, 3.3);
-await touch("touchStart", [[130, vp.height - 120]]); await touch("touchMove", [[130, vp.height - 150]]); await sleep(120); await touch("touchEnd", []);
+// still facing the gap from the hum: the prompt offers both choices
 await sleep(900);
 assert.match((await ui()).prompt, /Send the thrum in/);
 await shot("friend_at_gap");
@@ -349,14 +362,94 @@ await sleep(200);
 await shot("end_card_bottom");
 assert.equal(await page.locator(".card.end .question").count(), 7, "six questions and a note");
 
-console.log("10. held upright, the game asks to be turned");
+console.log("10. turned upright mid game, the world turns with it");
 await page.evaluate(() => document.exitFullscreen?.().catch(() => {})); // a full screen window cannot be resized
 await sleep(400);
-assert.equal(await page.evaluate(() => !!document.fullscreenElement), false);
 await page.setViewportSize({ width: vp.height, height: vp.width });
-await sleep(400);
-await shot("portrait");
-assert.ok(await page.evaluate(() => getComputedStyle(document.querySelector(".rotate")).display !== "none"), "portrait shows the turn your phone note");
+await sleep(700);
+assert.deepEqual(await page.evaluate(() => [window.__toy.world.scale.width, window.__toy.world.scale.height]), [720, Math.round((720 * vp.width) / vp.height)], "upright gives a tall view the shape of the phone");
+await shot("turned_upright");
+
+console.log("11. a new game held upright from the start: walk, talk and open panels");
+{
+  const pctx = await browser.newContext({ ...devices["Pixel 7"] });
+  const pp = await pctx.newPage();
+  const pcdp = await pctx.newCDPSession(pp);
+  pp.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
+  pp.on("pageerror", (e) => errors.push(String(e)));
+  const pv = pp.viewportSize();
+  console.log("   upright screen:", pv.width, "x", pv.height);
+  const ptouch = (type, pts) => pcdp.send("Input.dispatchTouchEvent", { type, touchPoints: pts.map(([x, y], i) => ({ x: Math.round(x), y: Math.round(y), id: i })) });
+  const ptap = async (x, y) => { await ptouch("touchStart", [[x, y]]); await sleep(40); await ptouch("touchEnd", []); await sleep(120); };
+  const ptapEl = async (sel) => { const b = await pp.locator(sel).first().boundingBox(); assert.ok(b, `nothing to tap for ${sel}`); await ptap(b.x + b.width / 2, b.y + b.height / 2); };
+  const pOn = async (sel) => {
+    const boxes = await pp.locator(sel).evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => { const r = e.getBoundingClientRect(); return { l: r.left, t: r.top, r: r.right, b: r.bottom }; }));
+    for (const b of boxes) assert.ok(b.l >= -1 && b.t >= -1 && b.r <= pv.width + 1 && b.b <= pv.height + 1, `${sel} runs off the upright screen: ${JSON.stringify(b)}`);
+    return boxes.length;
+  };
+  const pScreen = (wx, wy) => pp.evaluate(([x, y]) => {
+    const w = window.__toy.world, c = w.cameras.main, r = w.game.canvas.getBoundingClientRect();
+    return [r.left + (((x - c.worldView.x) * c.zoom) / w.scale.width) * r.width, r.top + (((y - c.worldView.y) * c.zoom) / w.scale.height) * r.height];
+  }, [wx, wy]);
+  const pWait = async () => { const t0 = Date.now(); while ((await pp.evaluate(() => !!window.__toy.world.walk)) && Date.now() - t0 < 9000) await sleep(60); await sleep(150); };
+  const pst = () => pp.evaluate(() => ({ x: window.__toy.session.state.x, y: window.__toy.session.state.y }));
+  await pp.goto(URL_);
+  await pp.waitForFunction(() => !!window.__toy && !!document.querySelector(".card.title"), null, { timeout: 20000 });
+  await sleep(400);
+  assert.deepEqual(await pp.evaluate(() => [window.__toy.world.scale.width, window.__toy.world.scale.height]), [720, Math.round((720 * pv.height) / pv.width)]);
+  await pOn(".card.title button");
+  await ptapEl(".card.title button");
+  await sleep(900);
+  await pp.screenshot({ path: `${out}u01_upright_start.png` });
+  await pOn(".tab, .use, .lead");
+  // a tap on open ground walks there
+  const a = await pst();
+  const [ax, ay] = await pScreen(a.x, a.y);
+  await ptap(ax, ay - 140);
+  await pWait();
+  const b = await pst();
+  assert.ok(a.y - b.y > 30, `a tap above walks up (moved ${Math.round(a.y - b.y)})`);
+  // tap Hesper: walk to her; tap her again: talk
+  for (let i = 0; i < 2; i++) {
+    const an = await pp.evaluate(() => window.__toy.kit.anchor("obj.yard.hesper"));
+    const [x, y] = await pScreen(an.x, an.y - 8);
+    await ptap(x, y);
+    await pWait();
+    if (i === 0) {
+      await pp.screenshot({ path: `${out}u02_upright_at_hesper.png` });
+      assert.match((await pp.evaluate(() => document.querySelector(".prompt:not([hidden])")?.textContent ?? "")), /Talk/);
+    }
+  }
+  await sleep(300);
+  assert.ok(await pp.evaluate(() => !!document.querySelector(".say:not([hidden]) p")?.textContent), "tapping Hesper again talks to her");
+  await pp.screenshot({ path: `${out}u03_upright_talking.png` });
+  await pOn(".say, .say .face");
+  for (let i = 0; i < 20 && (await pp.evaluate(() => !!document.querySelector(".say:not([hidden]) p")?.textContent || !!document.querySelector(".layer:not([hidden]) button"))); i++) {
+    const btn = await pp.locator(".layer:not([hidden]) button").count();
+    if (btn) await ptapEl(".layer:not([hidden]) button"); else await ptap(pv.width / 2, 120);
+    await sleep(200);
+  }
+  // a new game shows only the tabs it has something for yet
+  const shown = await pp.locator(".tab").evaluateAll((els) => els.filter((e) => e.offsetParent !== null).map((e) => e.dataset.tab));
+  assert.ok(shown.includes("menu"));
+  for (const tab of shown) {
+    await ptapEl(`.tab[data-tab="${tab}"]`);
+    await sleep(250);
+    await pp.screenshot({ path: `${out}u_panel_${tab}.png` });
+    await pOn(".card.panel .panel-head button");
+    const fits = await pp.evaluate(() => { const c = document.querySelector(".card.panel"); const r = c.getBoundingClientRect(); return { top: r.top, bottom: r.bottom }; });
+    assert.ok(fits.top >= 0 && fits.bottom <= pv.height + 1, `${tab} panel runs off the upright screen`);
+    await ptapEl(".card.panel .panel-head button");
+    await sleep(200);
+  }
+  // and turning it sideways turns the view back
+  await pp.evaluate(() => document.exitFullscreen?.().catch(() => {}));
+  await sleep(300);
+  await pp.setViewportSize({ width: pv.height, height: pv.width });
+  await sleep(700);
+  assert.deepEqual(await pp.evaluate(() => [window.__toy.world.scale.width, window.__toy.world.scale.height]), [1280, 720], "sideways gives a wide view");
+  await pctx.close();
+}
 
 console.log("errors:", errors);
 assert.deepEqual(errors, []);

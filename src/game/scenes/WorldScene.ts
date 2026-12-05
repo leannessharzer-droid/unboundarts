@@ -3,6 +3,7 @@
 import Phaser from "phaser";
 import type { Cond, ObjectDef, ZoneDef } from "../../core/schema";
 import { anchorOf, DEFAULT_REACH, exitUnder, moveBy, solidBoxes, type Box } from "../../core/grid";
+import { flood, nearestReachable, pathTo } from "../../core/path";
 import { actionsFor, activeAffords, companionOf, isVisible, sensesOn, type Action } from "../../core/resolver";
 import { allHold, placeAt, TILE } from "../../core/state";
 import { BEAST, beastOpen, flare, humAt, newBeast, stepBeast, treat, type Beast } from "../../core/creature";
@@ -15,7 +16,7 @@ import { frameOf, SHEET_URL, SHEETS } from "../sprites";
 
 const STEP = 1000 / 60;
 const SPEED = 118; // pixels a second
-const VIEW_W = 640, VIEW_H = 360, ZOOM = 2;
+const ZOOM = 2;
 type G = Phaser.GameObjects.Graphics;
 type Img = Phaser.GameObjects.Image;
 type Cameo = NonNullable<ZoneDef["cameos"]>[number];
@@ -539,6 +540,8 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.moving = false;
     if (!session.busy) {
       const a = session.input.axis();
+      if (a.x || a.y) this.walk = null; // keys or a pad take over from a tapped walk
+      else if (this.followWalk(dt)) this.moving = true;
       if (a.x || a.y) {
         const d = (SPEED * dt) / 1000;
         const bx = s.x, by = s.y;
@@ -719,12 +722,104 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     comp.walkMs = comp.moving ? comp.walkMs + dt : 0;
   }
 
+  /** How much of the world shows, in world pixels: wide on a laptop, tall on a phone held upright (D69). */
+  get viewW(): number {
+    return this.scale.width / ZOOM;
+  }
+  get viewH(): number {
+    return this.scale.height / ZOOM;
+  }
+
+  // ------------------------------------------------------------------ tap to walk (D69)
+  private walk: { path: [number, number][]; objId: string | null } | null = null;
+  private dragAt = 0;
+
+  /** A finger on the open screen. Tap a thing: walk to it, or use it if you are already there. Tap the ground: walk there. Drag: steer. */
+  tapAt(clientX: number, clientY: number, phase: "down" | "move" | "up"): void {
+    const { session } = this;
+    if (!session.started || session.busy) return;
+    const r = this.game.canvas.getBoundingClientRect();
+    const sx = ((clientX - r.left) / r.width) * this.scale.width, sy = ((clientY - r.top) / r.height) * this.scale.height;
+    const p = this.cameras.main.getWorldPoint(sx, sy);
+    if (phase === "move") {
+      if (this.walk?.objId || this.time.now - this.dragAt < 140) return;
+      this.dragAt = this.time.now;
+      this.walkTo(p.x, p.y, null);
+      return;
+    }
+    if (phase !== "down") return;
+    const s = session.state;
+    // a thing under the finger, if any, nearest first
+    let hit: { id: string; d: number } | null = null;
+    for (const o of session.pack.objects.values()) {
+      if (o.zone !== s.zone || !isVisible(o, s) || !actionsFor(o, s, session.pack).length) continue;
+      const an = anchorOf(o), d = Math.hypot(an.x - p.x, an.y - 8 - p.y);
+      if (d < 26 && (!hit || d < hit.d)) hit = { id: o.id, d };
+    }
+    if (hit && this.target?.obj.id === hit.id) {
+      this.walk = null;
+      this.handle("use");
+      return;
+    }
+    this.walkTo(p.x, p.y, hit?.id ?? null);
+  }
+
+  private walkTo(x: number, y: number, objId: string | null): void {
+    const { session } = this, s = session.state;
+    const from = flood(s, session.pack);
+    let goal: string | null;
+    if (objId) {
+      const o = session.pack.objects.get(objId)!, an = anchorOf(o);
+      goal = nearestReachable(from, an.x, an.y, o.reach ?? DEFAULT_REACH) ?? nearestReachable(from, an.x, an.y);
+    } else goal = nearestReachable(from, x, y);
+    if (!goal) return;
+    const path = pathTo(from, goal).map(([c, r]) => [c * TILE, r * TILE] as [number, number]);
+    // finish on the exact spot tapped when it is open ground, not just the middle of its tile
+    if (!objId && path.length) {
+      const last = path[path.length - 1]!;
+      if (Math.hypot(last[0] - x, last[1] - y) < TILE * 0.7) path[path.length - 1] = [x, y];
+    }
+    this.walk = { path, objId };
+  }
+
+  /** Take one step along a tapped path. Returns true while walking. */
+  private followWalk(dt: number): boolean {
+    const w = this.walk, s = this.session.state;
+    if (!w) return false;
+    let next = w.path[0];
+    while (next && Math.hypot(next[0] - s.x, next[1] - s.y) < 3) {
+      w.path.shift();
+      next = w.path[0];
+    }
+    if (!next) {
+      if (w.objId) {
+        const an = anchorOf(this.session.pack.objects.get(w.objId)!), dx = an.x - s.x, dy = an.y - s.y;
+        if (Math.abs(dx) > 1 || Math.abs(dy) > 1) s.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 3) : dy < 0 ? 2 : 0;
+      }
+      this.walk = null;
+      return false;
+    }
+    const dx = next[0] - s.x, dy = next[1] - s.y, d = Math.hypot(dx, dy), step = Math.min(d, (SPEED * dt) / 1000);
+    const bx = s.x, by = s.y;
+    moveBy(this.zone, s, this.boxes, (dx / d) * step, (dy / d) * step);
+    s.facing = Math.abs(dx) > Math.abs(dy) ? (dx < 0 ? 1 : 3) : dy < 0 ? 2 : 0;
+    if (s.x === bx && s.y === by) this.walk = null; // bumped into something: stop rather than push forever
+    return true;
+  }
+
   private viewBounds(): { minX: number; maxX: number; minY: number; maxY: number } {
     const w = this.zone.rows[0]!.length * TILE, h = this.zone.rows.length * TILE;
     return {
-      minX: w <= VIEW_W ? w / 2 : VIEW_W / 2, maxX: w <= VIEW_W ? w / 2 : w - VIEW_W / 2,
-      minY: h <= VIEW_H ? h / 2 : VIEW_H / 2, maxY: h <= VIEW_H ? h / 2 : h - VIEW_H / 2,
+      minX: w <= this.viewW ? w / 2 : this.viewW / 2, maxX: w <= this.viewW ? w / 2 : w - this.viewW / 2,
+      minY: h <= this.viewH ? h / 2 : this.viewH / 2, maxY: h <= this.viewH ? h / 2 : h - this.viewH / 2,
     };
+  }
+
+  /** The phone turned: fit the camera to the new shape and keep the player in view. */
+  reshaped(): void {
+    this.cameras.main.setSize(this.scale.width, this.scale.height);
+    this.walk = null;
+    this.snapCamera();
   }
 
   private snapCamera(): void {
@@ -1026,7 +1121,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       }
       if (f.alpha > 0.003) {
         gf.fillStyle(N.dark, f.alpha);
-        gf.fillRect(this.cam.x - VIEW_W, this.cam.y - VIEW_H, VIEW_W * 2, VIEW_H * 2);
+        gf.fillRect(this.cam.x - this.viewW, this.cam.y - this.viewH, this.viewW * 2, this.viewH * 2);
       }
     }
     this.drawGuest(time);

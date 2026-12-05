@@ -84,6 +84,8 @@ Every choice here would be costly to undo later. Each row says what was decided,
 
 | D68 | 2026-12-05 | **No more hands on screens.** Using an Art is one press in the world: a burst of the Art's light, a sound, and it works. **Every Art has a level that grows with use**, Skyrim style: looking earns a little, doing more, doing it to something new double. Level ups are announced and shown with a bar in the Arts panel. Work comes out fine once the Art's level reaches the work's tier. Tree nodes can wait on a level, so levels open new powers. The old screens stay only on the practice links for testing. | Leanne: "Why are we incorporating so many mini games? What I asked for was a game with a lot of skills, a lot of leveling up, a lot of fun stuff. These mini games are not working. They're not fun." Her design document names Skyrim and Kingdom Come skills, visible growing trees and unlock notifications. | Medium. | ✅ |
 
+| D69 | 2026-12-05 | **Phones: tap to walk, and play held upright.** The touch stick is gone. Tap the ground and you walk there by the shortest open way; drag to steer. Tap a thing and you walk to it and turn to face it; tap it again to use it. The round button still works. Held upright the world shows tall, the shape of the phone; held sideways or on a laptop it shows wide. Turning the phone mid game turns the view. The practice screens stay wide. | Leanne: "The trackpad for using it on a phone is really awful. Also, there should be a way to play it holding your phone vertically too which is much easier for me." | Medium. The way finding is shared with the test robots, so both walk the same routes. | ✅ |
+
 ## Still open
 
 | # | Question | When it must be settled |
