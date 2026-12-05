@@ -16,6 +16,7 @@ export const Cond = z.union([
   z.strictObject({ used: Id, things: z.number().int().positive() }), // a verb used on this many different things
   z.strictObject({ learned: Id }), // a node of an Art's tree
   z.strictObject({ inZone: Id }), // the player is in this place right now
+  z.strictObject({ skill: Id, atLeast: z.number().int().min(2).max(100) }), // an Art has reached this level (D68)
 ]);
 export type Cond = z.infer<typeof Cond>;
 

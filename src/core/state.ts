@@ -1,5 +1,6 @@
 // The game state holds facts only: what you learned, did and own.
 // Everything else (what is highlighted, what is open, what the tracker shows) is worked out from these facts.
+import { levelOf } from "./skills";
 import type { Cond, Effect, NodeDef } from "./schema";
 import type { Pack } from "./content";
 
@@ -20,6 +21,7 @@ export interface GameState {
   caps: Set<string>;
   nodes: Set<string>; // learned nodes of the Arts' trees
   uses: Map<string, Set<string>>; // each verb, and the different things it has been used on
+  skills: Map<string, number>; // experience in each Art (D68)
   discovered: string[]; // in the order found
   seen: Set<string>; // objects the player has laid eyes on
   hintsUsed: number;
@@ -35,6 +37,7 @@ export type GameEvent =
   | { type: "cap"; id: string }
   | { type: "discovery"; id: string }
   | { type: "node"; id: string }
+  | { type: "level"; art: string; level: number }
   | { type: "say"; key: string }
   | { type: "goto"; zone: string; spawn: string }
   | { type: "end" };
@@ -57,6 +60,7 @@ export function newGame(pack: Pack): GameState {
     caps: new Set(),
     nodes: new Set(),
     uses: new Map(),
+    skills: new Map(),
     discovered: [],
     seen: new Set(),
     hintsUsed: 0,
@@ -80,6 +84,7 @@ export function holds(s: GameState, c: Cond): boolean {
   if ("used" in c) return (s.uses.get(c.used)?.size ?? 0) >= c.things;
   if ("learned" in c) return s.nodes.has(c.learned);
   if ("inZone" in c) return s.zone === c.inZone;
+  if ("skill" in c) return levelOf(s.skills.get(c.skill) ?? 0) >= c.atLeast;
   const never: never = c;
   throw new Error("Unknown condition " + JSON.stringify(never));
 }

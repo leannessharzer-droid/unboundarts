@@ -1,5 +1,6 @@
 // The session ties the rules to the screen. It owns the game state, runs every interaction from start to finish,
 // decides what the player is shown and keeps the save up to date.
+import { levelProgress, skillLevel } from "../core/skills";
 import { BUILD } from "../content";
 import { loadPack, nameVars, t as tr, type Pack } from "../core/content";
 import { currentLead, hintFor } from "../core/leads";
@@ -260,6 +261,10 @@ export class Session implements UiModel {
         }
       }
       // a node that came with its Art needs no notice of its own: the Art's card says it all
+      if (e.type === "level") {
+        this.ui.toast(this.t("ui.level.up", { art: this.t(this.pack.arts.get(e.art)!.nameKey), level: String(e.level) }), "discovery");
+        this.sound.play("unlock");
+      }
       if (e.type === "node" && !events.some((x) => x.type === "art")) {
         const n = [...this.pack.arts.values()].flatMap((a) => a.nodes).find((x) => x.id === e.id)!;
         this.ui.toast(this.t("ui.node.learned", { name: this.t(n.nameKey) }), "discovery");
@@ -414,6 +419,8 @@ export class Session implements UiModel {
       const entry: ArtEntry = {
         name: this.t(art.nameKey),
         blurb: this.t(art.blurbKey),
+        level: skillLevel(this.state, id),
+        progress: levelProgress(this.state, id),
         nodes: art.nodes.flatMap((n): ArtEntry["nodes"] => {
           const st = this.state;
           const after = n.after ?? [];

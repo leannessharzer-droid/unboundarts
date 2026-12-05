@@ -31,8 +31,8 @@ Every feature in the game has a row here. A feature with no row is not finished.
 
 | | Feature | What the player does | The reward | What gets saved | How it was tested |
 |---|---|---|---|---|---|
-| 🔧 | Mend at the bench (Artifice, D67) | Finds the missing part in the world first. At the bench, repairs it step by step with tools: turns screws out (a rusted one catches and glows red: let go and turn again), rubs rust off with steady strokes, heats a bent arm to orange and strikes it straight, snaps new parts into their outlines, traces the Artifice seal along the seam. Mouse, keys or finger. | The thing works again. The mend comes out rough, sound or fine; a fine lantern burns brighter. A forced screw makes a patched mend that still works. | Flags for what was mended, how well, and if patched. Parts used leave the Bag. | Unit (5 tests: every repair can be done well and done carelessly still finishes, the catch, cold strikes, fitting, tiers). Browser runs by mouse, keys and finger. Extras checks a caught screw. |
-| 🔔 | Cracked Song (Resonance, D64) | Listens to a short tune on five strings, finds the note that comes out cracked, then sings it back: taps each string and holds the cracked one. Mouse, keys or finger. Q or the bell hears it again. Five tiers from the lantern to the vault bell. | The thing rings true. | Flags for what was tuned. | Unit (6 tests: songs are fair and the same each time, every slip, tiers). Browser runs by mouse, keys and finger. Extras checks a slip and hearing it again. |
+| 🔧 | Mend (Artifice, D68) | Finds the missing part in the world, then mends with one press. A burst of amber light and it works. | The thing works again. At a high enough Artifice level it comes out fine (a fine lantern burns brighter). | Flags for what was mended and how well. | Browser runs by mouse, keys, pad and finger. Unit tests for quality by level. |
+| 🔔 | Tune (Resonance, D68) | Tunes with one press. A burst of teal light and it rings true. | The thing rings true. | Flags for what was tuned. | Browser runs. |
 | 🔦 | Reveal (lantern) | Fits the smoked lens to the lantern at the workbench in the mill, then uses the lantern on hidden marks in three places. | Hidden writing appears: the miller's notice, Hesper's ledger and the deed to the mill. | The upgraded lantern and flags for marks read. | Unit (three answers for each power). Laptop run reads all three. |
 | 🌾 | Grind | Holds Space, the mouse button or a thumb to open the chute and lets go to ease it. Keeps the flow in the marked band while the bag fills. | Flour, ground by you in your own mill. | A flag. The grain becomes flour. | Unit (5 tests, with a proof that a plain player always finishes). Laptop run chokes the stones on purpose and loses nothing. Phone run by thumb. Extras (mouse, stepping away keeps the grain, the easier setting widens the band). |
 | 🎵 | Hum it out | Leaves bread by the gap, steps back and follows the creature's wandering note with the arrows, the slider or the small step buttons. | The thrum walks out of its hole in the world, eats and stays. | A flag and the new verb. | Unit (5 tests, with a proof that a patient player always finishes). Laptop run by keys. Phone run by fingertip with no flinch. Extras (a sudden jump makes it flinch back a little, stepping away leaves the bread). |
@@ -97,6 +97,10 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 🖥️ | Any window size | Resizes the window or turns the phone. | The picture keeps its shape and fills the window one way. | Nothing. | Extras (four sizes). |
 
 ## 7. M1: the vertical slice
+
+| | Feature | What the player does | The reward | What gets saved | How it was tested |
+|---|---|---|---|---|---|
+| 📈 | Skill levels (D68) | Uses any Art. Doing counts more than looking; something new counts double. | "Artifice rose to level 3", a level and a bar per Art in the Arts panel, fine work at higher levels. | Experience per Art; older saves get credit for what they did. | Unit (6 tests). Extras browser run checks the notice and the bar. |
 
 | | Feature | What the player does | The reward | What gets saved | How it was tested |
 |---|---|---|---|---|---|

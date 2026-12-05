@@ -180,6 +180,7 @@ async function answer(index, expect) {
 const work = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);
 /** Grind with the keyboard: choke the stones once on purpose, then hold and ease Space to keep the flow in the band. */
 async function solveGrindKeys(name) {
+  if (!(await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 1200 }).then(() => true, () => false))) { await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 8000 }).catch(() => {}); return; } // one press now (D68)
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(350);
   await shot(`grind_${name}`);
@@ -206,6 +207,7 @@ async function solveGrindKeys(name) {
 }
 /** Call with the keyboard: follow the wandering note by holding and tapping the arrows, never lurching. */
 async function solveCallKeys(name) {
+  if (!(await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 1200 }).then(() => true, () => false))) { await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 8000 }).catch(() => {}); return; } // one press now (D68)
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(400);
   await shot(`call_${name}`);
@@ -235,6 +237,7 @@ async function solveCallKeys(name) {
 
 /** Brew at the remedy bench with keys only: crush to a paste, scrape, pour to the marks, low heat, off at gold. */
 async function solveBrewKeys(name) {
+  if (!(await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 1200 }).then(() => true, () => false))) { await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 8000 }).catch(() => {}); return; } // one press now (D68)
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(300);
   const pr = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);

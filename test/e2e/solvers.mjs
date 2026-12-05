@@ -65,9 +65,16 @@ export function makeSolvers(h) {
     }
   }
 
+  /** In normal play there is no screen any more (D68): the work is one press. Returns true if a practice screen opened. */
+  async function screenOpened() {
+    const opened = await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 1200 }).then(() => true, () => false);
+    if (!opened) await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 8000 }).catch(() => {});
+    return opened;
+  }
+
   /** Repair it carefully at the bench, step by step, the way a player would: ease off a caught screw, rub steadily, strike at orange. */
   async function solveMend(mode) {
-    await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+    if (!(await screenOpened())) return;
     await sleep(400);
     for (let guard = 0; guard < 400; guard++) {
       const s = await benchState();
@@ -162,7 +169,7 @@ export function makeSolvers(h) {
 
   /** Listen, then sing the song back: tap each true note, hold the cracked one. slipFirst: sing a wrong string first and check it falls apart. */
   async function solveTune(mode, { slipFirst = false } = {}) {
-    await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
+    if (!(await screenOpened())) return;
     let slipped = !slipFirst;
     for (let guard = 0; guard < 12; guard++) {
       const ok = await page.waitForFunction(() => { const v = window.__toy.overlay.view; return !window.__toy.overlay.active || v?.st?.stage === "sing" || v?.st?.stage === "done"; }, null, { timeout: 20000 }).then(() => true, () => false);

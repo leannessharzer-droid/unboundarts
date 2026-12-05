@@ -913,5 +913,7 @@
   "ui.mend.result.fine": "A fine mend. It works better than it ever did.",
   "ui.mend.result.sound": "A sound mend. It works.",
   "ui.mend.result.rough": "A rough mend. It works, but it shows.",
-  "ui.mend.result.patched": "A patched mend. It works, in its own way."
+  "ui.mend.result.patched": "A patched mend. It works, in its own way.",
+  "ui.arts.level": "Level {level}",
+  "ui.level.up": "{art} rose to level {level}"
 }

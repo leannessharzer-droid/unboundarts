@@ -93,6 +93,7 @@ async function answer(index) {
 const work = () => page.evaluate(() => window.__toy.overlay.view?.progress ?? null);
 /** Grind by thumb: press and hold anywhere to open the chute, lift to ease it. */
 async function solveGrindTouch(name) {
+  if (!(await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 1200 }).then(() => true, () => false))) { await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 8000 }).catch(() => {}); return; } // one press now (D68)
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(350);
   await shot(`grind_${name}`);
@@ -113,6 +114,7 @@ async function solveGrindTouch(name) {
 }
 /** Brew by fingertip: tap the mortar, tap the pot to scrape, hold the jug, tap low heat, tap the pot at gold. */
 async function solveBrewTouch(name) {
+  if (!(await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 1200 }).then(() => true, () => false))) { await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 8000 }).catch(() => {}); return; } // one press now (D68)
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(350);
   await assertOnScreen(".chrome button");
@@ -138,6 +140,7 @@ async function solveBrewTouch(name) {
 }
 /** Call by fingertip: put a finger on the slider and follow the wandering note, slowly enough not to startle it. */
 async function solveCallTouch(name) {
+  if (!(await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 1200 }).then(() => true, () => false))) { await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 8000 }).catch(() => {}); return; } // one press now (D68)
   await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
   await sleep(400);
   await shot(`call_${name}`);

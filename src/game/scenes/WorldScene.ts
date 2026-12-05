@@ -287,6 +287,26 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   }
 
   /** The friend goes to a thing, vanishes into it for a moment and comes back. Resolves when it is out again. */
+  /**
+   * Using an Art on something is one press (D68): a burst of the Art's light on the thing, a sound, and it is done.
+   * The colour follows the Art: amber for Artifice, teal for Resonance, moss for growing things, violet for the rest.
+   */
+  workEffect(colour = 0xe7a93e): Promise<void> {
+    const s = this.session.state;
+    const at = this.target ? anchorOf(this.target.obj) : { x: s.x, y: s.y - 10 };
+    return new Promise((resolve) => {
+      for (let i = 0; i < 3; i++) {
+        const ring = this.add.circle(at.x, at.y, 5, colour, 0).setStrokeStyle(2, colour, 0.95).setDepth(9000);
+        this.tweens.add({ targets: ring, scale: 5 + i * 1.5, alpha: 0, duration: 520 + i * 120, delay: i * 90, ease: "Cubic.easeOut", onComplete: () => ring.destroy() });
+      }
+      for (let i = 0; i < 10; i++) {
+        const a = (i / 10) * Math.PI * 2, spark = this.add.circle(at.x, at.y, 1.6, 0xfff3c8, 1).setDepth(9001);
+        this.tweens.add({ targets: spark, x: at.x + Math.cos(a) * 22, y: at.y + Math.sin(a) * 16 - 6, alpha: 0, duration: 480, ease: "Quad.easeOut", onComplete: () => spark.destroy() });
+      }
+      this.time.delayedCall(560, resolve);
+    });
+  }
+
   companionVisit(objId: string): Promise<void> {
     const obj = this.objects.find((o) => o.id === objId);
     if (!obj || !this.comp.placed || this.visit) return Promise.resolve();

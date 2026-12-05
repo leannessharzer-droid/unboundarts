@@ -235,3 +235,8 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
   /* the status of a hands on screen moves to the corner, off the work itself */
   .chrome-status { top: 0.7rem; left: 0.7rem; }
 }
+
+/* skill levels (D68) */
+.art h3 .lvl { float: right; font-size: 0.8em; color: var(--amber, #e7a93e); font-weight: normal; }
+.art .xpbar { height: 5px; background: rgba(255, 255, 255, 0.08); border-radius: 3px; margin: 2px 0 6px; overflow: hidden; }
+.art .xpbar i { display: block; height: 100%; background: #e7a93e; }

@@ -86,9 +86,6 @@ function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string
 function doAction(s: GameState, pack: Pack, a: Action, done: Set<string>, rnd: () => number): void {
   const out = beginAction(s, pack, a);
   if (out.kind === "puzzle") {
-    // a brew comes out fine or plain depending on care, so a curious player gets either
-    const pz = pack.puzzles.get(out.puzzleId);
-    if (pz?.type === "brew" && rnd() < 0.5) s.flags.add(pz.fineFlag);
     follow(s, pack, finishAction(s, pack, a).events);
   }
   else if (out.kind === "dialogue") {

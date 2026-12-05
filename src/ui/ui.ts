@@ -40,6 +40,8 @@ export interface BagEntry {
 export interface ArtEntry {
   name: string;
   blurb: string;
+  level: number;
+  progress: number; // 0 to 1 through this level
   sense?: { name: string; desc: string; colour: string };
   nodes: { name: string; desc: string; kind: "action" | "perk" | "knowledge"; status: "learned" | "open" | "shape"; ways: { text: string; done: boolean }[] }[];
 }
@@ -453,7 +455,8 @@ export class UI {
           n.status === "open" && n.ways.length ? h("ul", { class: "ways" }, ...n.ways.map((w) => h("li", { class: w.done ? "done" : "" }, w.text))) : null));
     const art = (a: ArtEntry) =>
       h("div", { class: `art ${a.sense?.colour ?? ""}` },
-        h("h3", {}, a.name),
+        h("h3", {}, a.name, h("span", { class: "lvl" }, t("ui.arts.level", { level: String(a.level) }))),
+        h("div", { class: "xpbar" }, h("i", { style: `width:${Math.round(a.progress * 100)}%` })),
         h("p", { class: "muted" }, a.blurb),
         a.sense ? h("p", { class: "sense" }, h("b", {}, `${t("ui.arts.sense")}: ${a.sense.name}. `), a.sense.desc) : null,
         h("div", { class: "nodes" }, ...a.nodes.map(node)));
@@ -510,10 +513,7 @@ export class UI {
     } }, t("ui.menu.hint"));
     const volume = h("input", { type: "range", min: "0", max: "100", step: "5", "data-nav": true, input: () => this.model.setVolume(Number(volume.value) / 100) }) as HTMLInputElement;
     volume.value = String(Math.round(s.volume * 100));
-    const assist = h("input", { type: "checkbox", change: () => this.model.setAssist(assist.checked) }) as HTMLInputElement;
-    assist.checked = s.assist;
-    const assistRow = h("label", { class: "check", "data-nav": true, click: (e) => { if (e.target !== assist) { e.preventDefault(); assist.checked = !assist.checked; this.model.setAssist(assist.checked); } } },
-      assist, h("span", {}, h("b", {}, t("ui.menu.assist")), h("small", {}, t("ui.menu.assist.note"))));
+    // the easier hands on setting went with the hands on screens (D68)
     const importBox = h("textarea", { rows: "3", placeholder: t("ui.menu.import.prompt") }) as HTMLTextAreaElement;
     const loadBtn: HTMLElement = h("button", { class: "btn primary", click: () => {
       const err = this.model.importSave(importBox.value);
@@ -529,7 +529,6 @@ export class UI {
       out,
       h("h3", {}, t("ui.menu.settings")),
       h("label", { class: "slider" }, h("span", {}, t("ui.menu.volume")), volume),
-      assistRow,
       h("button", { class: "btn", "data-nav": true, click: () => this.fullscreen(!((document as any).fullscreenElement ?? (document as any).webkitFullscreenElement)) }, t("ui.menu.fullscreen")),
       h("h3", {}, t("ui.menu.save")),
       h("p", { class: "muted small" }, t("ui.menu.autosave")),

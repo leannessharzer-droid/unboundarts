@@ -20,7 +20,17 @@ session.ui = ui;
 const world = new WorldScene(session);
 const overlay = new OverlayScene(session);
 session.world = world;
-session.puzzles = overlay;
+// No more hands on screens (D68): using an Art is one press with a burst of its light. The screens stay reachable
+// from the practice links only, for testing.
+const ART_COLOUR: Record<string, number> = { mend: 0xe7a93e, tune: 0x6fd6c8, grind: 0xe9e1d0, call: 0x6fd6c8, brew: 0xa9d46f };
+session.puzzles = {
+  run: async (id: string) => {
+    const def = session.pack.puzzles.get(id);
+    session.sound.play("mended");
+    await world.workEffect(ART_COLOUR[def?.type ?? "mend"]);
+    return true;
+  },
+};
 
 input.onFirstGesture = () => sound.unlock();
 input.onDevice = (d) => ui.setDevice(d);
@@ -143,7 +153,7 @@ async function workshop(which: string[] | "all"): Promise<void> {
     const tier = "tier" in def ? def.tier : 1;
     const count = list.length > 1 ? ` ${i + 1} of ${list.length}` : "";
     await ui.sayAll([`${names[def.type]}${count}: ${session.t(def.titleKey)}. Level ${tier} of 5.`], "Practice");
-    await overlay.run(def.id);
+    await overlay.run(def.id); // practice only: the old hands on screens
   }
   await ui.sayAll([list.length > 1 ? "That is every one. Reload the page to go again." : "Done. Reload the page to try it again."], "Practice");
 }

@@ -3,6 +3,7 @@
 import { z } from "zod";
 import type { Pack } from "./content";
 import { exitAt, solidBoxes, tileWalkable } from "./grid";
+import { artOfVerb, XP } from "./skills";
 import { newGame, noteUse, settle, TILE, type GameState } from "./state";
 
 export const SAVE_VERSION = 1;
@@ -24,6 +25,7 @@ const SaveV1 = z.object({
     caps: z.array(z.string()),
     nodes: z.array(z.string()).optional(), // added in 0.7.0, missing from older saves
     uses: z.record(z.string(), z.array(z.string())).optional(),
+    skills: z.record(z.string(), z.number()).optional(),
     discovered: z.array(z.string()),
     seen: z.array(z.string()),
     hintsUsed: z.number(),
@@ -50,6 +52,7 @@ export function serialize(s: GameState, build: string, now: Date = new Date()): 
       arts: [...s.arts].sort(),
       caps: [...s.caps].sort(),
       nodes: [...s.nodes].sort(),
+      skills: Object.fromEntries([...s.skills.entries()].sort(([a], [b]) => a.localeCompare(b))),
       uses: Object.fromEntries([...s.uses.entries()].sort(([a], [b]) => a.localeCompare(b)).map(([k, v]) => [k, [...v].sort()])),
       discovered: [...s.discovered],
       seen: [...s.seen].sort(),
@@ -99,6 +102,7 @@ export function deserialize(text: string, pack: Pack): GameState {
     caps: new Set(f.caps.filter((id) => pack.caps.has(id))),
     nodes: new Set((f.nodes ?? []).filter((id) => [...pack.arts.values()].some((a) => a.nodes.some((n) => n.id === id)))),
     uses: new Map(Object.entries(f.uses ?? {}).map(([k, v]) => [k, new Set(v)])),
+    skills: new Map(Object.entries(f.skills ?? {})),
     discovered: f.discovered.filter((id) => pack.discoveries.some((d) => d.id === id)),
     seen: new Set(f.seen.filter((id) => pack.objects.has(id))),
     hintsUsed: f.hintsUsed,
@@ -121,6 +125,8 @@ export function deserialize(text: string, pack: Pack): GameState {
   for (const artId of s.arts) for (const c of pack.arts.get(artId)?.caps ?? []) s.caps.add(c);
   // An older save never counted uses. Rebuild what the play log still remembers.
   if (!f.uses) for (const l of s.log) if (l.e === "verb" && l.d) { const [verb, obj] = l.d.split(" "); if (verb && obj) noteUse(s, verb, obj); }
+  // An older save had no skill levels: credit what it had already done with each Art.
+  if (!f.skills) for (const [verb, objs] of s.uses) { const art = artOfVerb(pack, verb); if (art) s.skills.set(art, (s.skills.get(art) ?? 0) + objs.size * XP.act * XP.firstTimeBonus); }
   // Nodes and discoveries are worked out from facts. This grants any the save should already have, once, without fanfare.
   settle(s, pack);
   return s;

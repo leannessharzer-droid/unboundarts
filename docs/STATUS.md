@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-05. **Build:** 0.13.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-05. **Build:** 0.14.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -13,7 +13,9 @@
 - **Feel check 4:** passed. Discoveries usually pull you on and the Thornback was the best moment by far.
 - **0.12.0:** Tune became **Cracked Song** (D64). Echo Mend was tried and rejected the same day: it read as a puzzle.
 - **0.13.0 (new):** Mend is now **Mend at the bench** (D67), a hands on craft with tools like brewing: unscrew, clean, heat and strike, fit, seal. Care sets rough, sound or fine.
-- **Next:** Feel check 5 on the bench. If it lands, Tune gets the same hands on treatment, then M1 closes.
+- **Feel check 5:** the bench was too easy then unclear. Leanne: the minigames are not fun; she wants lots of skills, levelling up and fun stuff.
+- **0.14.0 (new):** **no more minigames** (D68). Every Art is one press with a burst of light. **Every Art levels up with use**, with notices and a bar in the Arts panel.
+- **Next:** new powers at level milestones (about 4 hours), then more creatures to fight (about 6 hours).
 
 **Practice links:** `?try=mend`, `?try=mend1`, `?try=song`, `?try=screens`, `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
 
@@ -60,13 +62,14 @@
 
 ## Waiting on Leanne
 
-**Feel check 5:** about 5 minutes at https://unbound-arts-play.netlify.app/?try=mend1 and https://unbound-arts-play.netlify.app/?try=mend, four questions (`docs/PLAYTESTS.md`).
+Nothing. The next ask will be to play, not to test a screen.
 
 ## Next, in order
 
 | | Stage | What it is | Starts when |
 |---|---|---|---|
-| 🙋 | Feel check 5 | Does Mend at the bench feel like hands on crafting? | Now |
+| ⭐ | Milestone powers | New abilities at Art levels | Now |
+| ⚔️ | More fights | Creatures beaten different ways with your Arts | Next |
 | 🗺️ | M2 | Decided after Feel check 4 | Later |
 
 ## What Playtest 2 changed in the plan
