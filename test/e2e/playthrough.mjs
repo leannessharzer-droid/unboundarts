@@ -757,9 +757,9 @@ await page.click("text=Keep wandering");
 await sleep(300);
 s = await st();
 assert.equal(s.discovered.length, 30, "all thirty discoveries found: " + s.discovered.join(","));
-// the Arts' trees grew from what was done: four things mended, a creature hummed out, a lens fitted, a fine salve
+// the Arts' trees grew from what was done: Artifice and Resonance levelled up to their first powers, a creature hummed out, a lens fitted, a salve
 const nodes = await page.evaluate(() => [...window.__toy.session.state.nodes].sort());
-for (const n of ["node.artifice.quick", "node.artifice.fit", "node.resonance.answer", "node.apothecary.remedy"]) assert.ok(nodes.includes(n), `${n} learned: ${nodes.join(",")}`);
+for (const n of ["node.artifice.tinker", "node.resonance.listen", "node.artifice.fit", "node.resonance.answer", "node.apothecary.remedy"]) assert.ok(nodes.includes(n), `${n} learned: ${nodes.join(",")}`);
 await page.keyboard.press("k");
 await sleep(300);
 await shot("arts_trees");
