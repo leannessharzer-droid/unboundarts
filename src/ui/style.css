@@ -239,9 +239,13 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
 .stick-ring { position: fixed; transition: opacity 0.2s; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(231, 169, 62, 0.55); background: rgba(20, 17, 15, 0.28); pointer-events: none; }
 .stick-knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(231, 169, 62, 0.75); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
 /* at rest the stick sits faintly in the bottom left, out of the way of the round button */
-.stick-ring.rest { left: calc(max(1rem, env(safe-area-inset-left)) + 60px); top: calc(100% - max(1rem, env(safe-area-inset-bottom)) - 66px); opacity: 0.3; }
-.segs { display: flex; gap: 0.35rem; }
-.segs .seg { flex: 1; padding-left: 0.4rem; padding-right: 0.4rem; text-align: center; }
+.stick-ring.rest { left: calc(max(1rem, env(safe-area-inset-left)) + 76px); top: calc(100% - max(1rem, env(safe-area-inset-bottom)) - 120px); opacity: 0.3; }
+/* the fixed pad (D72) is a little easier to see, since it is the thing you aim at */
+.stick-ring.rest.pad { opacity: 0.42; }
+/* held upright the thumb sits higher on the glass, so the stick rests higher too (D71, Leanne: "too low on the screen") */
+@media (orientation: portrait) { .stick-ring.rest { top: calc(100% - max(1rem, env(safe-area-inset-bottom)) - 220px); } }
+.segs { display: flex; flex-wrap: wrap; gap: 0.35rem; }
+.segs .seg { flex: 1 1 45%; padding-left: 0.4rem; padding-right: 0.4rem; text-align: center; }
 .segs .seg.on { background: var(--moss); color: #10140c; border-color: var(--moss); }
 .tap-mark { position: fixed; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid rgba(231, 169, 62, 0.9); pointer-events: none; opacity: 0; }
 .tap-mark.pop { animation: tapmark 0.45s ease-out; }

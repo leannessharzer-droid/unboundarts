@@ -499,6 +499,35 @@ console.log("11. a new game held upright from the start: walk, talk and open pan
   await sleep(200);
   assert.equal(await slide(40, 0, 200), false, "tap only: no stick");
   assert.ok(await pp.evaluate(() => document.querySelector(".stick-ring").hidden), "tap only: no resting stick either");
+  // tap and pad (D72): the pad stays in its corner; pressing its top half walks up; a tap elsewhere still walks
+  await ptapEl('.tab[data-tab="menu"]');
+  await sleep(250);
+  await ptapEl('.seg[data-walk="pad"]');
+  await ptapEl(".card.panel .panel-head button");
+  await sleep(200);
+  {
+    const r = await pp.evaluate(() => { const b = document.querySelector(".stick-ring").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2, shown: !document.querySelector(".stick-ring").hidden }; });
+    assert.ok(r.shown, "the pad shows");
+    const p0 = await pst();
+    await ptouch("touchStart", [[r.x, r.y - 40]]);
+    await sleep(600);
+    await pp.screenshot({ path: `${out}u06_pad_held.png` });
+    await ptouch("touchEnd", []);
+    await sleep(150);
+    const p1 = await pst();
+    assert.ok(p0.y - p1.y > 25, `pressing the top of the pad walks up (moved ${Math.round(p0.y - p1.y)})`);
+    const r2 = await pp.evaluate(() => { const b = document.querySelector(".stick-ring").getBoundingClientRect(); return { x: b.left + b.width / 2, y: b.top + b.height / 2 }; });
+    assert.ok(Math.abs(r2.x - r.x) < 2 && Math.abs(r2.y - r.y) < 2, "the pad stays where it is");
+    const [gx, gy] = await pScreen(p1.x, p1.y + 70);
+    await ptap(gx, gy);
+    await pWait();
+    assert.ok((await pst()).y - p1.y > 30, "a tap away from the pad still walks there");
+  }
+  await ptapEl('.tab[data-tab="menu"]');
+  await sleep(250);
+  await ptapEl('.seg[data-walk="tap"]');
+  await ptapEl(".card.panel .panel-head button");
+  await sleep(200);
   // the choice is kept for next time
   assert.equal(await pp.evaluate(() => JSON.parse(localStorage.getItem("unboundarts.toy.settings")).walk), "tap");
   await pp.evaluate(() => window.__toy.session.setWalk("both"));

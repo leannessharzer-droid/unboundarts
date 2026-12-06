@@ -73,7 +73,7 @@ export interface EndData {
   copy: (answers: Record<string, string>) => string;
 }
 
-const WALK_KEYS = { both: "ui.walk.both", tap: "ui.walk.tap", stick: "ui.walk.stick" } as const;
+const WALK_KEYS = { both: "ui.walk.both", pad: "ui.walk.pad", tap: "ui.walk.tap", stick: "ui.walk.stick" } as const;
 
 export interface UiModel {
   t(key: string, vars?: Record<string, string | number>): string;
@@ -81,9 +81,9 @@ export interface UiModel {
   arts(): ArtEntry[];
   tracker(): TrackerData;
   hint(level: 0 | 1 | 2): string | undefined;
-  settings(): { volume: number; assist: boolean; walk: "both" | "tap" | "stick" };
+  settings(): { volume: number; assist: boolean; walk: "both" | "tap" | "stick" | "pad" };
   setVolume(v: number): void;
-  setWalk(w: "both" | "tap" | "stick"): void;
+  setWalk(w: "both" | "tap" | "stick" | "pad"): void;
   setAssist(on: boolean): void;
   exportSave(): string;
   importSave(text: string): string | null; // returns an error message or null
@@ -519,7 +519,7 @@ export class UI {
     volume.value = String(Math.round(s.volume * 100));
     // the easier hands on setting went with the hands on screens (D68)
     // how a finger walks (D70): one choice of three, the current one lit
-    const walkBtns = (["both", "tap", "stick"] as const).map((w) =>
+    const walkBtns = (["both", "pad", "tap", "stick"] as const).map((w) =>
       h("button", { class: "btn seg" + (s.walk === w ? " on" : ""), "data-nav": true, "data-walk": w, click: () => {
         this.model.setWalk(w);
         this.restStick();
@@ -625,6 +625,7 @@ export class UI {
     };
     const rest = () => {
       ring.classList.add("rest");
+      ring.classList.toggle("pad", this.model.settings().walk === "pad");
       ring.style.left = ring.style.top = "";
       knob.style.transform = "";
       ring.hidden = this.model.settings().walk === "tap";
@@ -648,6 +649,17 @@ export class UI {
       this.input.noteTouch();
       const mode = this.model.settings().walk;
       if (mode === "stick") return stickOn();
+      if (mode === "pad") {
+        // the pad stays put (D72): a press on it steers from its middle; a press anywhere else is a tap
+        const r = ring.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+        if (Math.hypot(e.clientX - cx, e.clientY - cy) <= r.width / 2 + 18) {
+          stick = true;
+          start = { x: cx, y: cy };
+          this.input.tap(cx, cy, "cancel");
+          lean(e.clientX, e.clientY);
+          return;
+        }
+      }
       // tap only and both: walk the moment the finger lands; in both, a slide then turns it into the stick
       show(e.clientX, e.clientY);
       this.input.tap(e.clientX, e.clientY, "down");
@@ -656,7 +668,7 @@ export class UI {
       if (e.pointerId !== id) return;
       const mode = this.model.settings().walk;
       if (mode === "tap") return this.input.tap(e.clientX, e.clientY, "move");
-      if (!stick && Math.hypot(e.clientX - start.x, e.clientY - start.y) > STICK_AT) stickOn();
+      if (!stick && mode !== "pad" && Math.hypot(e.clientX - start.x, e.clientY - start.y) > STICK_AT) stickOn();
       if (stick) lean(e.clientX, e.clientY);
     });
     const end = (e: PointerEvent) => {

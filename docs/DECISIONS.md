@@ -90,6 +90,8 @@ Every choice here would be costly to undo later. Each row says what was decided,
 
 | D71 | 2026-12-06 | **The stick always shows, and a tap walks at once.** The thumb stick rests faintly in the bottom left the whole time (hidden only on Tap only). A tap starts the walk the moment the finger lands instead of when it lifts; if the finger then slides, the walk stops and the stick takes over. Both stays the default. | Feel check 6: "The trackpad circle should be visible the whole time, just very lightly transparent. There's also a tiny delay between the tap to move." Liked both ways ("Both, depending"). | Cheap. | ✅ |
 
+| D72 | 2026-12-06 | **A third way to walk: a fixed pad.** Menu choices are now Tap and stick (default), Tap and pad, Tap only and Stick only. The pad stays in its corner, a little easier to see than the resting stick; press it toward a direction to walk that way; a tap anywhere else still walks you there. The resting stick and pad sit higher on the glass, more so when upright. | Leanne: "the trackpad is too low on the screen", then: she likes the stick under the thumb better, but also wants "a lightly transparent trackpad that you tap to move". | Cheap. | ✅ |
+
 ## Still open
 
 | # | Question | When it must be settled |

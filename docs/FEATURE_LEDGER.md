@@ -103,6 +103,7 @@ Every feature in the game has a row here. A feature with no row is not finished.
 | 📈 | Skill levels (D68) | Uses any Art. Doing counts more than looking; something new counts double. | "Artifice rose to level 3", a level and a bar per Art in the Arts panel, fine work at higher levels. | Experience per Art; older saves get credit for what they did. | Unit (6 tests). Extras browser run checks the notice and the bar. |
 | 📱 | Tap to walk and upright play (D69) | Any touch screen. | A ring where you tapped, the walk there, "Talk Hesper" above your thumb when upright, the view turning with the phone. | Nothing saved: it is how you move. | Phone browser run: walks by tapping, taps a person twice to talk, turns upright mid game, plays a new game upright with panels on screen, turns back. |
 | 🕹️ | Thumb stick and walking setting (D70) | Any touch screen. | A ring and knob under the thumb while sliding; Both, Tap only and Stick only in the Menu. | The choice, on the device. | Phone browser run: the stick walks and goes on lift, stick only ignores taps, tap only shows no stick, the choice is kept. |
+| 🎯 | Fixed pad (D72) | Menu: Tap and pad. | A faint pad in the corner, the knob leaning where you press. | The choice, on the device. | Phone browser run: pressing the pad walks, the pad never moves, a tap elsewhere still walks. |
 
 | | Feature | What the player does | The reward | What gets saved | How it was tested |
 |---|---|---|---|---|---|

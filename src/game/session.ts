@@ -22,7 +22,7 @@ const SAVE_KEY = "unboundarts.toy1b.save";
 const SETTINGS_KEY = "unboundarts.toy.settings";
 
 /** How a finger walks on a touch screen (D70): tap where to go, a thumb stick that appears under the thumb, or both. */
-export type WalkMode = "both" | "tap" | "stick";
+export type WalkMode = "both" | "tap" | "stick" | "pad";
 export interface Settings {
   volume: number;
   assist: boolean;
@@ -91,7 +91,7 @@ export class Session implements UiModel {
         const parsed = JSON.parse(s);
         if (typeof parsed.volume === "number") this.prefs.volume = Math.min(1, Math.max(0, parsed.volume));
         if (typeof parsed.assist === "boolean") this.prefs.assist = parsed.assist;
-        if (["both", "tap", "stick"].includes(parsed.walk)) this.prefs.walk = parsed.walk;
+        if (["both", "tap", "stick", "pad"].includes(parsed.walk)) this.prefs.walk = parsed.walk;
       } catch {
         /* keep the defaults */
       }
