@@ -1,3902 +1,4098 @@
 {
- "zones": [
-  {
-   "id": "alderreach.mill_road",
-   "nameKey": "zone.mill_road",
-   "rows": [
-    "tttttttttttttttttttttttt",
-    "t~~~~~~~~~~~~~~~~~~~~~~t",
-    "t~~~~~~~~~~~~~~~~~~~~~~t",
-    "tgggggggggggcgtttgttttgt",
-    "tgggggggggggcggtttttgttt",
-    "tgtggg######cgtttgtttttt",
-    "tggggg######cggttttgtttt",
-    "tggggg######cgtttttttgtt",
-    "tgtggg######cggtttgttttt",
-    "tggggg##D###cgttttttgttt",
-    "tgggggggpgggcggtttgttttt",
-    "tggppppppppgcccccccccccc",
-    "tggggggpppgggggggtgggggt",
-    "tgtgggggppggggtggggggtgg",
-    "tgggggggppgggggggggggggt",
-    "tggggtggppggggggggtggggt",
-    "tgggggggppggggg#####gggt",
-    "tgtgggggppggggg#####gggt",
-    "tgggggggppggggg#####gggt",
-    "tggggggsssssggg#####gggt",
-    "tggssssssssssssssssgggtt",
-    "tggssssssssssssssssggggt",
-    "tggssssssssssssssssgtggt",
-    "tggssssssssssssssssggggt",
-    "tggssssssssssssssssggggt",
-    "tggssssssssssssssssgtggt",
-    "thhhhhhhhhhhhhhhhhhhhttt",
-    "tttttttttttttttttttttttt"
-   ],
-   "spawns": {
-    "start": [
-     8,
-     23
-    ],
-    "mill_door": [
-     8,
-     10
-    ],
-    "waylodge_door": [
-     17.5,
-     20
-    ],
-    "wood_edge": [
-     22,
-     13
-    ]
-   },
-   "raceFlag": "mill.sluice.mended",
-   "areas": [
+  "zones": [
     {
-     "id": "area.yard",
-     "rect": [
-      2,
-      19,
-      17,
-      7
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.yard"
-      }
-     ]
+      "id": "alderreach.mill_road",
+      "nameKey": "zone.mill_road",
+      "rows": [
+        "tttttttttttttttttttttttt",
+        "t~~~~~~~~~~~~~~~~~~~~~~t",
+        "t~~~~~~~~~~~~~~~~~~~~~~t",
+        "tgggggggggggcgtttgttttgt",
+        "tgggggggggggcggtttttgttt",
+        "tgtggg######cgtttgtttttt",
+        "tggggg######cggttttgtttt",
+        "tggggg######cgtttttttgtt",
+        "tgtggg######cggtttgttttt",
+        "tggggg##D###cgttttttgttt",
+        "tgggggggpgggcggtttgttttt",
+        "tggppppppppgcccccccccccc",
+        "tggggggpppgggggggtgggggt",
+        "tgtgggggppggggtggggggtgg",
+        "tgggggggppgggggggggggggt",
+        "tggggtggppggggggggtggggt",
+        "tgggggggppggggg#####gggt",
+        "tgtgggggppggggg#####gggt",
+        "tgggggggppggggg#####gggt",
+        "tggggggsssssggg#####gggt",
+        "tggssssssssssssssssgggtt",
+        "tggssssssssssssssssggggt",
+        "tggssssssssssssssssgtggt",
+        "tggssssssssssssssssggggt",
+        "tggssssssssssssssssggggt",
+        "tggssssssssssssssssgtggt",
+        "thhhhhhhhhhhhhhhhhhhhttt",
+        "tttttttttttttttttttttttt"
+      ],
+      "spawns": {
+        "start": [
+          8,
+          23
+        ],
+        "mill_door": [
+          8,
+          10
+        ],
+        "waylodge_door": [
+          17.5,
+          20
+        ],
+        "wood_edge": [
+          22,
+          13
+        ]
+      },
+      "raceFlag": "mill.sluice.mended",
+      "areas": [
+        {
+          "id": "area.yard",
+          "rect": [
+            2,
+            19,
+            17,
+            7
+          ],
+          "onEnter": [
+            {
+              "setFlag": "seen.yard"
+            }
+          ]
+        },
+        {
+          "id": "area.mill_front",
+          "rect": [
+            1,
+            3,
+            11,
+            11
+          ],
+          "onEnter": [
+            {
+              "setFlag": "seen.mill"
+            }
+          ]
+        }
+      ],
+      "cameos": [
+        {
+          "onFlag": "mill.lantern.taken",
+          "sprite": "thrum",
+          "from": [
+            7.5,
+            11.6
+          ],
+          "to": [
+            7.35,
+            10.2
+          ],
+          "ms": 1100
+        }
+      ],
+      "exits": [
+        {
+          "id": "exit.mill_door",
+          "at": [
+            8,
+            9
+          ],
+          "to": {
+            "zone": "alderreach.mill_inside",
+            "spawn": "door"
+          },
+          "face": 2,
+          "when": [
+            {
+              "flag": "mill.sluice.mended"
+            }
+          ]
+        },
+        {
+          "id": "exit.waylodge_door",
+          "at": [
+            17,
+            19
+          ],
+          "size": [
+            2,
+            1
+          ],
+          "to": {
+            "zone": "alderreach.waylodge",
+            "spawn": "door"
+          },
+          "face": 2,
+          "when": [
+            {
+              "flag": "waylodge.open"
+            }
+          ]
+        },
+        {
+          "id": "exit.wood",
+          "at": [
+            23,
+            13
+          ],
+          "to": {
+            "zone": "alderreach.wood",
+            "spawn": "from_road"
+          },
+          "face": 3,
+          "when": [
+            {
+              "flag": "thrum.paw.healed"
+            }
+          ]
+        }
+      ],
+      "scenery": [
+        {
+          "art": "mill",
+          "at": [
+            8.5,
+            10
+          ]
+        },
+        {
+          "art": "lodge",
+          "at": [
+            18,
+            20
+          ]
+        },
+        {
+          "art": "bramble",
+          "at": [
+            23.5,
+            14
+          ],
+          "when": [
+            {
+              "notFlag": "thrum.paw.healed"
+            }
+          ]
+        }
+      ]
     },
     {
-     "id": "area.mill_front",
-     "rect": [
-      1,
-      3,
-      11,
-      11
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.mill"
-      }
-     ]
-    }
-   ],
-   "cameos": [
+      "id": "alderreach.mill_inside",
+      "nameKey": "zone.mill_inside",
+      "rows": [
+        "##########",
+        "##########",
+        "#ffffffff#",
+        "#ffffffff#",
+        "#ffffffff#",
+        "#ffffffff#",
+        "#FffffffF#",
+        "####ff####"
+      ],
+      "spawns": {
+        "door": [
+          4.5,
+          6
+        ],
+        "from_cellar": [
+          6,
+          5
+        ]
+      },
+      "inside": true,
+      "dark": 0.3,
+      "areas": [
+        {
+          "id": "area.mill_inside",
+          "rect": [
+            1,
+            2,
+            8,
+            5
+          ],
+          "onEnter": [
+            {
+              "setFlag": "seen.mill_inside"
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "exit.out",
+          "at": [
+            4,
+            7
+          ],
+          "size": [
+            2,
+            1
+          ],
+          "to": {
+            "zone": "alderreach.mill_road",
+            "spawn": "mill_door"
+          },
+          "face": 0
+        }
+      ],
+      "scenery": [
+        {
+          "art": "room_mill",
+          "at": [
+            1,
+            2
+          ],
+          "flat": true
+        },
+        {
+          "art": "barrels",
+          "at": [
+            1.5,
+            7
+          ]
+        },
+        {
+          "art": "crate",
+          "at": [
+            8.5,
+            7
+          ]
+        }
+      ]
+    },
     {
-     "onFlag": "mill.lantern.taken",
-     "sprite": "thrum",
-     "from": [
-      7.5,
-      11.6
-     ],
-     "to": [
-      7.35,
-      10.2
-     ],
-     "ms": 1100
-    }
-   ],
-   "exits": [
+      "id": "alderreach.waylodge",
+      "nameKey": "zone.waylodge",
+      "rows": [
+        "########",
+        "########",
+        "#ffffff#",
+        "#ffffff#",
+        "#ffffff#",
+        "#ffffff#",
+        "###ff###"
+      ],
+      "spawns": {
+        "door": [
+          3.5,
+          5
+        ]
+      },
+      "inside": true,
+      "dark": 0.15,
+      "areas": [
+        {
+          "id": "area.waylodge",
+          "rect": [
+            1,
+            2,
+            6,
+            4
+          ],
+          "onEnter": [
+            {
+              "setFlag": "seen.waylodge"
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "exit.out",
+          "at": [
+            3,
+            6
+          ],
+          "size": [
+            2,
+            1
+          ],
+          "to": {
+            "zone": "alderreach.mill_road",
+            "spawn": "waylodge_door"
+          },
+          "face": 0
+        }
+      ],
+      "scenery": [
+        {
+          "art": "room_lodge",
+          "at": [
+            1,
+            2
+          ],
+          "flat": true
+        },
+        {
+          "art": "shelf",
+          "at": [
+            1.6,
+            2.95
+          ]
+        }
+      ]
+    },
     {
-     "id": "exit.mill_door",
-     "at": [
-      8,
-      9
-     ],
-     "to": {
+      "id": "alderreach.mill_cellar",
+      "nameKey": "zone.mill_cellar",
+      "dark": 0.9,
+      "rows": [
+        "xxxxxxxxxxxx",
+        "x##########x",
+        "x#eeeeeeee#x",
+        "x#eeeeeeee#x",
+        "x#eeeeeeee#x",
+        "x#eeeeeeee#x",
+        "x#eeeeeeee#x",
+        "x##########x",
+        "xxxxxxxxxxxx"
+      ],
+      "spawns": {
+        "ladder": [
+          3,
+          3
+        ]
+      },
+      "areas": [
+        {
+          "id": "area.cellar",
+          "rect": [
+            2,
+            2,
+            8,
+            5
+          ],
+          "onEnter": [
+            {
+              "setFlag": "seen.cellar"
+            }
+          ]
+        }
+      ],
+      "inside": true,
+      "scenery": [
+        {
+          "art": "room_cellar",
+          "at": [
+            2,
+            2
+          ],
+          "flat": true
+        }
+      ]
+    },
+    {
+      "id": "alderreach.wood",
+      "nameKey": "zone.wood",
+      "rows": [
+        "tttttttttttttttttttttttttt",
+        "ttggggttgggggttggggggggttt",
+        "tgggggggggtggggggggtgggggt",
+        "tgggpppggggggggggggggtgggt",
+        "tggpppppggggtgggggggggggtt",
+        "tggpppppgggggggggg~~~gggtt",
+        "tgggpppgggggtggggg~~~~gggt",
+        "tggggpgggggggggggggg~~gggt",
+        "pppppppppppggggtgggggggggt",
+        "tgggggggggpppggggggggggtgt",
+        "tggtggggggggppppppgggggggt",
+        "tgggggggtgggggggppgggtgggt",
+        "tggggggggggggggggppggggggg",
+        "tgggtgggggggggggggppgggggt",
+        "tggggggggggtgggggggppggtgt",
+        "tgggggggggggggggggggppgggt",
+        "ttggggtgggggggggtggggggttt",
+        "tttttttttttttttttttttttttt"
+      ],
+      "spawns": {
+        "from_road": [
+          1,
+          8
+        ],
+        "hollow_edge": [
+          24,
+          12
+        ]
+      },
+      "areas": [
+        {
+          "id": "area.wood",
+          "rect": [
+            1,
+            1,
+            24,
+            16
+          ],
+          "onEnter": [
+            {
+              "setFlag": "seen.wood"
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "exit.road",
+          "at": [
+            0,
+            8
+          ],
+          "to": {
+            "zone": "alderreach.mill_road",
+            "spawn": "wood_edge"
+          },
+          "face": 1
+        },
+        {
+          "id": "exit.hollow",
+          "at": [
+            25,
+            12
+          ],
+          "to": {
+            "zone": "alderreach.hollow",
+            "spawn": "from_wood"
+          },
+          "face": 3,
+          "when": [
+            {
+              "flag": "moths.gift"
+            }
+          ]
+        }
+      ],
+      "scenery": [
+        {
+          "art": "bramble",
+          "at": [
+            25.5,
+            13
+          ],
+          "when": [
+            {
+              "notFlag": "moths.gift"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "alderreach.hollow",
+      "nameKey": "zone.hollow",
+      "rows": [
+        "tttttttttttttttttt",
+        "ttttttrrrrrrtttttt",
+        "tttgggggggggggggtt",
+        "ttgggggggggggggggt",
+        "tgggggggggggggtggt",
+        "tggtgggggggggggggt",
+        "ggggggggggggggggtt",
+        "tgggggggggggggggtt",
+        "tggggggggggggtgggt",
+        "ttgggggggggggggggt",
+        "tttgggggtggggggttt",
+        "tttttttttttttttttt"
+      ],
+      "spawns": {
+        "from_wood": [
+          1,
+          6
+        ],
+        "burrow": [
+          7.5,
+          3.5
+        ]
+      },
+      "areas": [
+        {
+          "id": "area.hollow",
+          "rect": [
+            1,
+            2,
+            16,
+            8
+          ],
+          "onEnter": [
+            {
+              "setFlag": "seen.hollow"
+            }
+          ]
+        }
+      ],
+      "exits": [
+        {
+          "id": "exit.wood",
+          "at": [
+            0,
+            6
+          ],
+          "to": {
+            "zone": "alderreach.wood",
+            "spawn": "hollow_edge"
+          },
+          "face": 1
+        }
+      ],
+      "creature": {
+        "id": "beast.thornback",
+        "nameKey": "name.thornback",
+        "sprite": "thornback",
+        "at": [
+          9,
+          4
+        ],
+        "thornHost": "obj.hollow.stump",
+        "when": [
+          {
+            "notFlag": "beast.fled"
+          },
+          {
+            "notFlag": "beast.calm"
+          }
+        ],
+        "fledEffects": [
+          {
+            "setFlag": "beast.fled"
+          },
+          {
+            "setFlag": "hollow.clear"
+          }
+        ],
+        "calmEffects": [
+          {
+            "setFlag": "beast.calm"
+          },
+          {
+            "setFlag": "hollow.clear"
+          }
+        ],
+        "treatItem": "item.salve",
+        "thornFlag": "beast.thorn.seen",
+        "noteFlag": "beast.note.known"
+      },
+      "scenery": [
+        {
+          "art": "burrow",
+          "at": [
+            9,
+            2.6
+          ],
+          "flat": true
+        }
+      ]
+    },
+    {
+      "id": "alderreach.seedvault",
+      "nameKey": "zone.seedvault",
+      "dark": 0.85,
+      "inside": true,
+      "rows": [
+        "xxxxxxxxxxxx",
+        "x##########x",
+        "x#eeeeeeee#x",
+        "x#eeeeeeee#x",
+        "x#eeeeeeee#x",
+        "x#eeeeeeee#x",
+        "x#eeeeeeee#x",
+        "x##########x",
+        "xxxxxxxxxxxx"
+      ],
+      "spawns": {
+        "ladder": [
+          3,
+          3
+        ]
+      },
+      "areas": [
+        {
+          "id": "area.seedvault",
+          "rect": [
+            2,
+            2,
+            8,
+            5
+          ],
+          "onEnter": [
+            {
+              "setFlag": "seen.seedvault"
+            }
+          ]
+        }
+      ],
+      "scenery": [
+        {
+          "art": "room_cellar",
+          "at": [
+            2,
+            2
+          ],
+          "flat": true
+        }
+      ]
+    }
+  ],
+  "locations": [
+    {
+      "id": "loc.yard",
+      "nameKey": "loc.yard",
+      "seenFlag": "seen.yard"
+    },
+    {
+      "id": "loc.mill",
+      "nameKey": "loc.mill",
+      "seenFlag": "seen.mill",
+      "key": true
+    },
+    {
+      "id": "loc.wood",
+      "nameKey": "loc.wood",
+      "seenFlag": "seen.wood"
+    },
+    {
+      "id": "loc.hollow",
+      "nameKey": "loc.hollow",
+      "seenFlag": "seen.hollow"
+    },
+    {
+      "id": "loc.seedvault",
+      "nameKey": "loc.seedvault",
+      "seenFlag": "seen.seedvault",
+      "key": true
+    }
+  ],
+  "objects": [
+    {
+      "id": "obj.yard.hesper",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        12,
+        21
+      ],
+      "look": {
+        "shape": "npc",
+        "labelKey": "name.hesper",
+        "sprite": "hesper"
+      },
+      "affords": [
+        {
+          "tag": "aff.talkable",
+          "dialogue": "dlg.hesper"
+        }
+      ]
+    },
+    {
+      "id": "obj.yard.tam",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        15,
+        23
+      ],
+      "visibleWhen": [
+        {
+          "flag": "mill.sluice.mended"
+        }
+      ],
+      "look": {
+        "shape": "npc",
+        "labelKey": "name.tam",
+        "sprite": "tam"
+      },
+      "affords": [
+        {
+          "tag": "aff.talkable",
+          "dialogue": "dlg.tam"
+        }
+      ]
+    },
+    {
+      "id": "obj.yard.bench",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        10,
+        21
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "special": "bench",
+        "labelKey": "label.bench",
+        "art": "bench"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "bench.mark.read"
+            }
+          ],
+          "state": "read"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "notFlag": "bench.mark.read"
+            }
+          ],
+          "text": [
+            {
+              "key": "look.bench"
+            }
+          ]
+        },
+        {
+          "tag": "aff.hidden_marking",
+          "when": [
+            {
+              "notFlag": "bench.mark.read"
+            }
+          ],
+          "text": [
+            {
+              "key": "reveal.bench"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "bench.mark.read"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "bench.mark.read"
+            }
+          ],
+          "text": [
+            {
+              "key": "reveal.bench"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.yard.pump",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        5,
+        22
+      ],
+      "look": {
+        "shape": "stand",
+        "special": "pump",
+        "labelKey": "label.pump",
+        "art": "pump"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "yard.pump.mended"
+            }
+          ],
+          "state": "mended"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.tinkerable",
+          "when": [
+            {
+              "flag": "yard.pump.mended"
+            },
+            {
+              "notFlag": "pump.tinkered"
+            }
+          ],
+          "text": [
+            {
+              "key": "tinker.pump"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "pump.tinkered"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "yard.pump.mended"
+                }
+              ],
+              "key": "look.pump.mended"
+            },
+            {
+              "key": "look.pump.seized"
+            }
+          ]
+        },
+        {
+          "tag": "aff.broken_workings",
+          "when": [
+            {
+              "notFlag": "yard.pump.mended"
+            }
+          ],
+          "puzzle": "pz.mend.pump",
+          "effects": [
+            {
+              "setFlag": "yard.pump.mended"
+            }
+          ],
+          "doneKey": "done.pump"
+        }
+      ]
+    },
+    {
+      "id": "obj.yard.oven",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        13,
+        20
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "special": "oven",
+        "labelKey": "label.oven",
+        "art": "oven"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "bread.baked"
+            }
+          ],
+          "state": "lit"
+        },
+        {
+          "when": [
+            {
+              "flag": "yard.oven.mended"
+            }
+          ],
+          "state": "mended"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "bread.baked"
+                }
+              ],
+              "key": "look.oven.lit"
+            },
+            {
+              "when": [
+                {
+                  "flag": "yard.oven.mended"
+                }
+              ],
+              "key": "look.oven.mended"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.mend"
+                }
+              ],
+              "key": "look.oven.seen"
+            },
+            {
+              "key": "look.oven.broken"
+            }
+          ]
+        },
+        {
+          "tag": "aff.broken_workings",
+          "when": [
+            {
+              "notFlag": "yard.oven.mended"
+            }
+          ],
+          "puzzle": "pz.mend.oven",
+          "effects": [
+            {
+              "take": "item.hingepin"
+            },
+            {
+              "setFlag": "yard.oven.mended"
+            }
+          ],
+          "doneKey": "done.oven",
+          "requires": {
+            "when": [
+              {
+                "has": "item.hingepin"
+              }
+            ],
+            "missingKey": "need.oven"
+          }
+        }
+      ]
+    },
+    {
+      "id": "obj.yard.drain",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        4,
+        24
+      ],
+      "solid": false,
+      "look": {
+        "shape": "flat",
+        "special": "drain",
+        "labelKey": "label.drain",
+        "art": "drain"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "ring.fetched"
+            }
+          ],
+          "state": "empty"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "ring.fetched"
+                }
+              ],
+              "key": "look.drain.empty"
+            },
+            {
+              "when": [
+                {
+                  "flag": "thrum.friend"
+                }
+              ],
+              "key": "look.drain.friend"
+            },
+            {
+              "key": "look.drain"
+            }
+          ]
+        },
+        {
+          "tag": "aff.gap",
+          "when": [
+            {
+              "notFlag": "ring.fetched"
+            }
+          ],
+          "text": [
+            {
+              "key": "fetch.drain"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.ring"
+            },
+            {
+              "setFlag": "ring.fetched"
+            }
+          ],
+          "requires": {
+            "when": [
+              {
+                "flag": "thrum.paw.healed"
+              }
+            ],
+            "missingKey": "need.paw"
+          }
+        }
+      ]
+    },
+    {
+      "id": "obj.yard.chime",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        16.5,
+        19
+      ],
+      "solid": false,
+      "anchor": [
+        17,
+        19.9
+      ],
+      "note": 523.25,
+      "look": {
+        "shape": "wall",
+        "special": "chime",
+        "labelKey": "label.chime",
+        "art": "chime",
+        "artAt": [
+          17,
+          18.9
+        ]
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "yard.chime.tuned"
+            }
+          ],
+          "state": "tuned"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "yard.chime.tuned"
+                }
+              ],
+              "key": "look.chime.tuned"
+            },
+            {
+              "key": "look.chime.dull"
+            }
+          ]
+        },
+        {
+          "tag": "aff.resonant",
+          "when": [
+            {
+              "notFlag": "yard.chime.tuned"
+            }
+          ],
+          "puzzle": "pz.tune.chime",
+          "effects": [
+            {
+              "setFlag": "yard.chime.tuned"
+            }
+          ],
+          "doneKey": "done.chime"
+        }
+      ]
+    },
+    {
+      "id": "obj.yard.lodge_door",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        17.5,
+        19
+      ],
+      "solid": false,
+      "anchor": [
+        18,
+        19.9
+      ],
+      "look": {
+        "shape": "wall",
+        "special": "door",
+        "labelKey": "label.lodge",
+        "art": "lodge_door",
+        "artAt": [
+          18,
+          20
+        ]
+      },
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "waylodge.open"
+                }
+              ],
+              "key": "look.lodge.open"
+            },
+            {
+              "key": "look.lodge"
+            }
+          ]
+        }
+      ],
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "waylodge.open"
+            }
+          ],
+          "state": "open"
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.crate",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        7,
+        11
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.crate",
+        "art": "crate"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "notFlag": "mill.lantern.taken"
+            }
+          ],
+          "state": "lantern",
+          "labelKey": "label.lantern"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.takeable",
+          "when": [
+            {
+              "notFlag": "mill.lantern.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "take.lantern"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.lantern_damaged"
+            },
+            {
+              "setFlag": "mill.lantern.taken"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "mill.lantern.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "look.crate.empty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.crack",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        7,
+        9
+      ],
+      "solid": false,
+      "anchor": [
+        7.3,
+        9.9
+      ],
+      "look": {
+        "shape": "wall",
+        "special": "gap",
+        "labelKey": "label.crack",
+        "art": "gap"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "moth.fetched"
+            }
+          ],
+          "state": "empty"
+        },
+        {
+          "when": [
+            {
+              "flag": "thrum.friend"
+            }
+          ],
+          "state": "quiet"
+        },
+        {
+          "when": [
+            {
+              "flag": "mill.lantern.taken"
+            }
+          ],
+          "state": "eyes"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "moth.fetched"
+                }
+              ],
+              "key": "look.crack.done"
+            },
+            {
+              "when": [
+                {
+                  "flag": "thrum.friend"
+                }
+              ],
+              "key": "look.crack.friend"
+            },
+            {
+              "when": [
+                {
+                  "flag": "mill.lantern.taken"
+                }
+              ],
+              "key": "look.crack.after"
+            },
+            {
+              "key": "look.crack"
+            }
+          ]
+        },
+        {
+          "tag": "aff.gap",
+          "when": [
+            {
+              "notFlag": "moth.fetched"
+            }
+          ],
+          "text": [
+            {
+              "key": "fetch.crack"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "moth.fetched"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.mark",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        6,
+        9
+      ],
+      "solid": false,
+      "anchor": [
+        6.5,
+        9.9
+      ],
+      "look": {
+        "shape": "wall",
+        "labelKey": "label.mark",
+        "art": "mark",
+        "artAt": [
+          6.5,
+          9.5
+        ]
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.mark.read"
+            }
+          ],
+          "state": "read",
+          "labelKey": "label.mark.read"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "notFlag": "mill.mark.read"
+            }
+          ],
+          "text": [
+            {
+              "when": [
+                {
+                  "knows": "cap.tune"
+                }
+              ],
+              "key": "look.mark.tone"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.mend"
+                }
+              ],
+              "key": "look.mark.workings"
+            },
+            {
+              "key": "look.mark.plain"
+            }
+          ]
+        },
+        {
+          "tag": "aff.hidden_marking",
+          "when": [
+            {
+              "notFlag": "mill.mark.read"
+            }
+          ],
+          "text": [
+            {
+              "key": "reveal.mark"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "mill.mark.read"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "mill.mark.read"
+            }
+          ],
+          "text": [
+            {
+              "key": "reveal.mark"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.door",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        8,
+        9
+      ],
+      "solid": false,
+      "anchor": [
+        8.5,
+        9.9
+      ],
+      "look": {
+        "shape": "wall",
+        "special": "door",
+        "labelKey": "label.mill_door",
+        "art": "mill_door",
+        "artAt": [
+          8.5,
+          10
+        ]
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.sluice.mended"
+            }
+          ],
+          "state": "open"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "notFlag": "mill.sluice.mended"
+            }
+          ],
+          "text": [
+            {
+              "key": "look.door.barred"
+            }
+          ]
+        },
+        {
+          "tag": "aff.echoing",
+          "when": [
+            {
+              "notFlag": "mill.stone.tuned"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.sign",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        8,
+        7
+      ],
+      "solid": false,
+      "anchor": [
+        8.5,
+        9.9
+      ],
+      "visibleWhen": [
+        {
+          "flag": "mill.yours"
+        }
+      ],
+      "look": {
+        "shape": "wall",
+        "special": "sign",
+        "labelKey": "label.sign",
+        "art": "sign",
+        "artAt": [
+          8.5,
+          7.72
+        ]
+      },
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "key": "look.sign"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.lever",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        10,
+        9
+      ],
+      "solid": false,
+      "anchor": [
+        10.5,
+        9.9
+      ],
+      "look": {
+        "shape": "wall",
+        "special": "lever",
+        "labelKey": "label.lever",
+        "art": "lever",
+        "artAt": [
+          10.5,
+          9.6
+        ]
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.sluice.mended"
+            }
+          ],
+          "state": "mended"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.tinkerable",
+          "when": [
+            {
+              "flag": "mill.sluice.mended"
+            },
+            {
+              "notFlag": "lever.tinkered"
+            }
+          ],
+          "text": [
+            {
+              "key": "tinker.lever"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "lever.tinkered"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "mill.sluice.mended"
+                }
+              ],
+              "key": "look.lever.mended"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.mend"
+                }
+              ],
+              "key": "look.lever.seen"
+            },
+            {
+              "key": "look.lever.seized"
+            }
+          ]
+        },
+        {
+          "tag": "aff.broken_workings",
+          "when": [
+            {
+              "notFlag": "mill.sluice.mended"
+            }
+          ],
+          "requires": {
+            "when": [
+              {
+                "has": "item.cog"
+              },
+              {
+                "has": "item.pin"
+              }
+            ],
+            "missingKey": "need.lever"
+          },
+          "puzzle": "pz.mend.lever",
+          "effects": [
+            {
+              "take": "item.cog"
+            },
+            {
+              "take": "item.pin"
+            },
+            {
+              "setFlag": "mill.sluice.mended"
+            }
+          ],
+          "doneKey": "done.lever"
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.wheel",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        11,
+        7
+      ],
+      "size": [
+        2,
+        2
+      ],
+      "solid": false,
+      "anchor": [
+        11.6,
+        9.9
+      ],
+      "reach": 44,
+      "look": {
+        "shape": "stand",
+        "special": "wheel",
+        "labelKey": "label.wheel",
+        "artAt": [
+          11.4375,
+          7.8125
+        ],
+        "art": "wheel"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.sluice.mended"
+            }
+          ],
+          "state": "turning"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.resonant",
+          "when": [
+            {
+              "flag": "lever.tinkered"
+            },
+            {
+              "notFlag": "wheel.sung"
+            }
+          ],
+          "puzzle": "pz.tune.wheel",
+          "effects": [
+            {
+              "setFlag": "wheel.sung"
+            }
+          ],
+          "doneKey": "done.wheel"
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "mill.sluice.mended"
+                }
+              ],
+              "key": "look.wheel.turning"
+            },
+            {
+              "key": "look.wheel.still"
+            }
+          ]
+        }
+      ],
+      "note": 147
+    },
+    {
+      "id": "obj.mill.scrap",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        2,
+        10
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.scrap",
+        "art": "scrap"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.scrap.taken"
+            }
+          ],
+          "state": "taken",
+          "labelKey": "label.scrap.taken"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.takeable",
+          "when": [
+            {
+              "notFlag": "mill.scrap.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "take.scrap"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.cog"
+            },
+            {
+              "give": "item.pin"
+            },
+            {
+              "setFlag": "mill.scrap.taken"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "mill.scrap.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "look.scrap.empty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.stone",
       "zone": "alderreach.mill_inside",
-      "spawn": "door"
-     },
-     "face": 2,
-     "when": [
-      {
-       "flag": "mill.sluice.mended"
-      }
-     ]
+      "loc": "loc.mill",
+      "at": [
+        4,
+        3
+      ],
+      "size": [
+        2,
+        2
+      ],
+      "reach": 58,
+      "note": 261.63,
+      "look": {
+        "shape": "stand",
+        "special": "millstone",
+        "labelKey": "label.stone",
+        "art": "millstone"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.stone.tuned"
+            }
+          ],
+          "state": "tuned"
+        },
+        {
+          "when": [
+            {
+              "flag": "mill.sluice.mended"
+            }
+          ],
+          "state": "turning"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "mill.stone.tuned"
+                }
+              ],
+              "key": "look.stone.tuned"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.tune"
+                }
+              ],
+              "key": "look.stone.hum"
+            },
+            {
+              "when": [
+                {
+                  "flag": "mill.flour.made"
+                }
+              ],
+              "key": "look.stone.ground"
+            },
+            {
+              "key": "look.stone.plain"
+            }
+          ]
+        },
+        {
+          "tag": "aff.grindable",
+          "when": [
+            {
+              "flag": "mill.sluice.mended"
+            },
+            {
+              "notFlag": "mill.flour.made"
+            }
+          ],
+          "requires": {
+            "when": [
+              {
+                "has": "item.grain"
+              }
+            ],
+            "missingKey": "need.grain"
+          },
+          "puzzle": "pz.grind.flour",
+          "effects": [
+            {
+              "take": "item.grain"
+            },
+            {
+              "give": "item.flour"
+            },
+            {
+              "setFlag": "mill.flour.made"
+            }
+          ],
+          "doneKey": "done.flour"
+        },
+        {
+          "tag": "aff.resonant",
+          "when": [
+            {
+              "flag": "mill.sluice.mended"
+            },
+            {
+              "notFlag": "mill.stone.tuned"
+            }
+          ],
+          "puzzle": "pz.tune.stone",
+          "effects": [
+            {
+              "setFlag": "mill.stone.tuned"
+            }
+          ],
+          "doneKey": "done.stone"
+        }
+      ]
     },
     {
-     "id": "exit.waylodge_door",
-     "at": [
-      17,
-      19
-     ],
-     "size": [
-      2,
-      1
-     ],
-     "to": {
+      "id": "obj.mill.hatch",
+      "zone": "alderreach.mill_inside",
+      "loc": "loc.mill",
+      "at": [
+        7,
+        5
+      ],
+      "solid": false,
+      "note": 196,
+      "look": {
+        "shape": "flat",
+        "special": "hatch",
+        "labelKey": "label.hatch",
+        "art": "hatch"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.stone.tuned"
+            }
+          ],
+          "state": "open"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "notFlag": "mill.stone.tuned"
+            }
+          ],
+          "text": [
+            {
+              "when": [
+                {
+                  "knows": "cap.tune"
+                }
+              ],
+              "key": "look.hatch.hum"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.mend"
+                }
+              ],
+              "key": "look.hatch.sound"
+            },
+            {
+              "key": "look.hatch.shut"
+            }
+          ]
+        },
+        {
+          "tag": "aff.echoing",
+          "when": [
+            {
+              "notFlag": "mill.stone.tuned"
+            }
+          ]
+        },
+        {
+          "tag": "aff.passage",
+          "when": [
+            {
+              "flag": "mill.stone.tuned"
+            }
+          ],
+          "labelKey": "verb.go_down",
+          "effects": [
+            {
+              "goto": {
+                "zone": "alderreach.mill_cellar",
+                "spawn": "ladder"
+              }
+            }
+          ]
+        },
+        {
+          "tag": "aff.marked_below",
+          "when": [
+            {
+              "notFlag": "cellar.deed.read"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.sack",
+      "zone": "alderreach.mill_inside",
+      "loc": "loc.mill",
+      "at": [
+        1,
+        2
+      ],
+      "look": {
+        "shape": "stand",
+        "special": "sack",
+        "labelKey": "label.sack",
+        "art": "sack"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.grain.taken"
+            }
+          ],
+          "state": "taken"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.takeable",
+          "when": [
+            {
+              "notFlag": "mill.grain.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "take.grain"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.grain"
+            },
+            {
+              "setFlag": "mill.grain.taken"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "mill.grain.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "look.sack.empty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.bench",
+      "zone": "alderreach.mill_inside",
+      "loc": "loc.mill",
+      "at": [
+        7,
+        2
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "special": "bench",
+        "labelKey": "label.mybench",
+        "art": "mybench"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "knows": "cap.reveal"
+            }
+          ],
+          "state": "used"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "knows": "cap.reveal"
+                }
+              ],
+              "key": "look.mybench.used"
+            },
+            {
+              "when": [
+                {
+                  "flag": "mill.sluice.mended"
+                }
+              ],
+              "key": "look.mybench.yours"
+            },
+            {
+              "key": "look.mybench.dust"
+            }
+          ]
+        },
+        {
+          "tag": "aff.broken_workings",
+          "when": [
+            {
+              "has": "item.lens"
+            },
+            {
+              "has": "item.lantern"
+            }
+          ],
+          "labelKey": "verb.fit_lens",
+          "puzzle": "pz.mend.lens",
+          "effects": [
+            {
+              "take": "item.lens"
+            },
+            {
+              "take": "item.lantern"
+            },
+            {
+              "give": "item.lantern_lensed"
+            },
+            {
+              "learnCap": "cap.reveal"
+            }
+          ],
+          "doneKey": "done.lens"
+        }
+      ]
+    },
+    {
+      "id": "obj.cellar.ladder",
+      "zone": "alderreach.mill_cellar",
+      "loc": "loc.mill",
+      "at": [
+        2,
+        2
+      ],
+      "solid": false,
+      "look": {
+        "shape": "stand",
+        "special": "ladder",
+        "labelKey": "label.ladder",
+        "art": "ladder"
+      },
+      "affords": [
+        {
+          "tag": "aff.passage",
+          "labelKey": "verb.go_up",
+          "effects": [
+            {
+              "goto": {
+                "zone": "alderreach.mill_inside",
+                "spawn": "from_cellar"
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.cellar.gap",
+      "zone": "alderreach.mill_cellar",
+      "loc": "loc.mill",
+      "at": [
+        8,
+        1
+      ],
+      "solid": false,
+      "anchor": [
+        8.5,
+        2.1
+      ],
+      "note": 392,
+      "look": {
+        "shape": "wall",
+        "special": "gap",
+        "labelKey": "label.gap",
+        "art": "gap"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "lens.fetched"
+            }
+          ],
+          "state": "empty"
+        },
+        {
+          "when": [
+            {
+              "flag": "thrum.friend"
+            }
+          ],
+          "state": "quiet"
+        },
+        {
+          "when": [
+            {
+              "flag": "cellar.bread.left"
+            }
+          ],
+          "state": "bread"
+        },
+        {
+          "when": [],
+          "state": "eyes"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "lens.fetched"
+                }
+              ],
+              "key": "look.gap.done"
+            },
+            {
+              "when": [
+                {
+                  "flag": "thrum.friend"
+                }
+              ],
+              "key": "look.gap.friend"
+            },
+            {
+              "when": [
+                {
+                  "flag": "cellar.bread.left"
+                }
+              ],
+              "key": "look.gap.bread"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.tune"
+                }
+              ],
+              "key": "look.gap.hum"
+            },
+            {
+              "key": "look.gap.eyes"
+            }
+          ]
+        },
+        {
+          "tag": "aff.echoing",
+          "when": [
+            {
+              "notFlag": "thrum.friend"
+            },
+            {
+              "notFlag": "cellar.bread.left"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lure_spot",
+          "when": [
+            {
+              "notFlag": "cellar.bread.left"
+            },
+            {
+              "notFlag": "thrum.friend"
+            }
+          ],
+          "requires": {
+            "when": [
+              {
+                "has": "item.bread"
+              }
+            ],
+            "missingKey": "need.bread"
+          },
+          "text": [
+            {
+              "key": "leave.bread"
+            }
+          ],
+          "effects": [
+            {
+              "take": "item.bread"
+            },
+            {
+              "setFlag": "cellar.bread.left"
+            }
+          ]
+        },
+        {
+          "tag": "aff.callable",
+          "when": [
+            {
+              "flag": "cellar.bread.left"
+            },
+            {
+              "notFlag": "thrum.friend"
+            }
+          ],
+          "puzzle": "pz.call.thrum",
+          "effects": [
+            {
+              "setFlag": "thrum.friend"
+            },
+            {
+              "learnCap": "cap.fetch"
+            }
+          ],
+          "doneKey": "done.call"
+        },
+        {
+          "tag": "aff.gap",
+          "when": [
+            {
+              "flag": "thrum.friend"
+            },
+            {
+              "notFlag": "lens.fetched"
+            }
+          ],
+          "text": [
+            {
+              "key": "fetch.lens"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.lens"
+            },
+            {
+              "setFlag": "lens.fetched"
+            }
+          ]
+        }
+      ],
+      "reach": 104
+    },
+    {
+      "id": "obj.cellar.wall",
+      "zone": "alderreach.mill_cellar",
+      "loc": "loc.mill",
+      "at": [
+        5,
+        1
+      ],
+      "solid": false,
+      "anchor": [
+        5.5,
+        2.1
+      ],
+      "look": {
+        "shape": "wall",
+        "labelKey": "label.cellar_wall",
+        "art": "bare"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "cellar.deed.read"
+            }
+          ],
+          "state": "read",
+          "labelKey": "label.cellar_wall.read"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "notFlag": "cellar.deed.read"
+            }
+          ],
+          "text": [
+            {
+              "key": "look.cellar_wall"
+            }
+          ]
+        },
+        {
+          "tag": "aff.hidden_marking",
+          "when": [
+            {
+              "notFlag": "cellar.deed.read"
+            }
+          ],
+          "text": [
+            {
+              "key": "reveal.deed"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "cellar.deed.read"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "cellar.deed.read"
+            }
+          ],
+          "text": [
+            {
+              "key": "reveal.deed"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.cellar.barrels",
+      "zone": "alderreach.mill_cellar",
+      "loc": "loc.mill",
+      "at": [
+        9,
+        6
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.barrels",
+        "art": "barrels"
+      },
+      "affords": [
+        {
+          "tag": "aff.listenable",
+          "when": [
+            {
+              "notFlag": "barrels.heard"
+            }
+          ],
+          "text": [
+            {
+              "key": "listen.barrels"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "barrels.heard"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "key": "look.barrels"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.yard.greywort",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        14,
+        12
+      ],
+      "solid": false,
+      "look": {
+        "shape": "stand",
+        "special": "herb",
+        "art": "greywort",
+        "labelKey": "label.greywort"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "greywort.taken"
+            }
+          ],
+          "state": "taken"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.coaxable",
+          "when": [
+            {
+              "flag": "greywort.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "coax.greywort"
+            }
+          ],
+          "effects": [
+            {
+              "clearFlag": "greywort.taken"
+            }
+          ]
+        },
+        {
+          "tag": "aff.takeable",
+          "when": [
+            {
+              "notFlag": "greywort.taken"
+            }
+          ],
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "waylodge.open"
+                }
+              ],
+              "key": "take.greywort.known"
+            },
+            {
+              "key": "take.greywort"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.greywort"
+            },
+            {
+              "setFlag": "greywort.taken"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "greywort.taken"
+                }
+              ],
+              "key": "look.greywort.taken"
+            },
+            {
+              "when": [
+                {
+                  "flag": "waylodge.open"
+                }
+              ],
+              "key": "look.greywort.known"
+            },
+            {
+              "key": "look.greywort"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.lodge.bench",
       "zone": "alderreach.waylodge",
-      "spawn": "door"
-     },
-     "face": 2,
-     "when": [
-      {
-       "flag": "waylodge.open"
-      }
-     ]
+      "loc": "loc.yard",
+      "at": [
+        3,
+        2
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "special": "stillbench",
+        "art": "stillbench",
+        "labelKey": "label.stillbench"
+      },
+      "affords": [
+        {
+          "tag": "aff.brewable",
+          "when": [
+            {
+              "notFlag": "salve.made"
+            }
+          ],
+          "requires": {
+            "when": [
+              {
+                "has": "item.greywort"
+              }
+            ],
+            "missingKey": "need.greywort"
+          },
+          "puzzle": "pz.brew.salve",
+          "effects": [
+            {
+              "take": "item.greywort"
+            },
+            {
+              "give": "item.salve"
+            },
+            {
+              "setFlag": "salve.made"
+            }
+          ],
+          "doneKey": "done.salve"
+        },
+        {
+          "tag": "aff.brewable",
+          "when": [
+            {
+              "flag": "salve.made"
+            },
+            {
+              "lacks": "item.salve"
+            }
+          ],
+          "requires": {
+            "when": [
+              {
+                "has": "item.greywort"
+              }
+            ],
+            "missingKey": "need.greywort"
+          },
+          "puzzle": "pz.brew.salve",
+          "effects": [
+            {
+              "take": "item.greywort"
+            },
+            {
+              "give": "item.salve"
+            }
+          ],
+          "doneKey": "done.salve.again"
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "salve.made"
+                }
+              ],
+              "key": "look.stillbench.used"
+            },
+            {
+              "key": "look.stillbench"
+            }
+          ]
+        }
+      ]
     },
     {
-     "id": "exit.wood",
-     "at": [
-      23,
-      13
-     ],
-     "to": {
+      "id": "obj.lodge.card",
+      "zone": "alderreach.waylodge",
+      "loc": "loc.yard",
+      "at": [
+        5,
+        1
+      ],
+      "solid": false,
+      "anchor": [
+        5.5,
+        2.1
+      ],
+      "look": {
+        "shape": "wall",
+        "art": "card",
+        "labelKey": "label.card"
+      },
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "key": "look.card"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.mill.tin",
+      "zone": "alderreach.mill_inside",
+      "loc": "loc.mill",
+      "at": [
+        3,
+        1
+      ],
+      "solid": false,
+      "anchor": [
+        3.5,
+        2.1
+      ],
+      "visibleWhen": [
+        {
+          "flag": "oven.tin.told"
+        }
+      ],
+      "look": {
+        "shape": "wall",
+        "labelKey": "label.tin",
+        "art": "tin",
+        "artAt": [
+          3.5,
+          1.45
+        ]
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "mill.tin.taken"
+            }
+          ],
+          "state": "taken",
+          "labelKey": "label.tin.taken"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.takeable",
+          "when": [
+            {
+              "notFlag": "mill.tin.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "take.tin"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.hingepin"
+            },
+            {
+              "setFlag": "mill.tin.taken"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "mill.tin.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "look.tin.empty"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "obj.wood.wren",
       "zone": "alderreach.wood",
-      "spawn": "from_road"
-     },
-     "face": 3,
-     "when": [
-      {
-       "flag": "thrum.paw.healed"
-      }
-     ]
-    }
-   ],
-   "scenery": [
-    {
-     "art": "mill",
-     "at": [
-      8.5,
-      10
-     ]
+      "loc": "loc.wood",
+      "at": [
+        5,
+        5
+      ],
+      "look": {
+        "shape": "npc",
+        "labelKey": "name.wren",
+        "sprite": "wren"
+      },
+      "affords": [
+        {
+          "tag": "aff.talkable",
+          "dialogue": "dlg.wren"
+        }
+      ]
     },
     {
-     "art": "lodge",
-     "at": [
-      18,
-      20
-     ]
+      "id": "obj.wood.glowcap",
+      "zone": "alderreach.wood",
+      "loc": "loc.wood",
+      "at": [
+        19,
+        3
+      ],
+      "solid": false,
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.glowcap",
+        "art": "glowcap"
+      },
+      "affords": [
+        {
+          "tag": "aff.trait",
+          "when": [
+            {
+              "lacks": "item.cut.glow"
+            }
+          ],
+          "labelKey": "verb.cutting.glow",
+          "text": [
+            {
+              "key": "take.cut.glow"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.cut.glow"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "knows": "cap.graft"
+                }
+              ],
+              "key": "look.glowcap.known"
+            },
+            {
+              "key": "look.glowcap"
+            }
+          ]
+        }
+      ]
     },
     {
-     "art": "bramble",
-     "at": [
-      23.5,
-      14
-     ],
-     "when": [
-      {
-       "notFlag": "thrum.paw.healed"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "alderreach.mill_inside",
-   "nameKey": "zone.mill_inside",
-   "rows": [
-    "##########",
-    "##########",
-    "#ffffffff#",
-    "#ffffffff#",
-    "#ffffffff#",
-    "#ffffffff#",
-    "#FffffffF#",
-    "####ff####"
-   ],
-   "spawns": {
-    "door": [
-     4.5,
-     6
-    ],
-    "from_cellar": [
-     6,
-     5
-    ]
-   },
-   "inside": true,
-   "dark": 0.3,
-   "areas": [
+      "id": "obj.wood.bramble",
+      "zone": "alderreach.wood",
+      "loc": "loc.wood",
+      "at": [
+        9,
+        12
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.bramble",
+        "art": "bramble"
+      },
+      "affords": [
+        {
+          "tag": "aff.coaxable",
+          "when": [
+            {
+              "notFlag": "bramble.coaxed"
+            }
+          ],
+          "text": [
+            {
+              "key": "coax.bramble"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "bramble.coaxed"
+            }
+          ]
+        },
+        {
+          "tag": "aff.trait",
+          "when": [
+            {
+              "lacks": "item.cut.thorn"
+            }
+          ],
+          "labelKey": "verb.cutting.thorn",
+          "text": [
+            {
+              "key": "take.cut.thorn"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.cut.thorn"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "knows": "cap.graft"
+                }
+              ],
+              "key": "look.bramble.known"
+            },
+            {
+              "key": "look.bramble"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "id": "area.mill_inside",
-     "rect": [
-      1,
-      2,
-      8,
-      5
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.mill_inside"
-      }
-     ]
-    }
-   ],
-   "exits": [
+      "id": "obj.wood.stump",
+      "zone": "alderreach.wood",
+      "loc": "loc.wood",
+      "at": [
+        13,
+        6
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.stump",
+        "art": "hedgestump"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "stump.glow"
+            },
+            {
+              "flag": "stump.thorn"
+            }
+          ],
+          "state": "both",
+          "labelKey": "label.stump.both"
+        },
+        {
+          "when": [
+            {
+              "flag": "stump.glow"
+            }
+          ],
+          "state": "glow",
+          "labelKey": "label.stump.glow"
+        },
+        {
+          "when": [
+            {
+              "flag": "stump.thorn"
+            }
+          ],
+          "state": "thorn",
+          "labelKey": "label.stump.thorn"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "stump.glow"
+            },
+            {
+              "notFlag": "moths.gift"
+            }
+          ],
+          "text": [
+            {
+              "key": "moths.gift"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.mothmap"
+            },
+            {
+              "setFlag": "moths.gift"
+            }
+          ]
+        },
+        {
+          "tag": "aff.graftable",
+          "dialogue": "dlg.graft.stump",
+          "when": [
+            {
+              "notFlag": "stump.both"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "stump.glow"
+                },
+                {
+                  "flag": "stump.thorn"
+                }
+              ],
+              "key": "look.host.both"
+            },
+            {
+              "when": [
+                {
+                  "flag": "stump.glow"
+                }
+              ],
+              "key": "look.host.glow"
+            },
+            {
+              "when": [
+                {
+                  "flag": "stump.thorn"
+                }
+              ],
+              "key": "look.host.thorn"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.graft"
+                }
+              ],
+              "key": "look.stump.known"
+            },
+            {
+              "key": "look.stump"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "id": "exit.out",
-     "at": [
-      4,
-      7
-     ],
-     "size": [
-      2,
-      1
-     ],
-     "to": {
+      "id": "obj.yard.hedge",
       "zone": "alderreach.mill_road",
-      "spawn": "mill_door"
-     },
-     "face": 0
-    }
-   ],
-   "scenery": [
-    {
-     "art": "room_mill",
-     "at": [
-      1,
-      2
-     ],
-     "flat": true
+      "loc": "loc.yard",
+      "at": [
+        2,
+        14
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.hedge",
+        "art": "hedgestump"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "hedge.glow"
+            },
+            {
+              "flag": "hedge.thorn"
+            }
+          ],
+          "state": "both",
+          "labelKey": "label.hedge.both"
+        },
+        {
+          "when": [
+            {
+              "flag": "hedge.glow"
+            }
+          ],
+          "state": "glow",
+          "labelKey": "label.hedge.glow"
+        },
+        {
+          "when": [
+            {
+              "flag": "hedge.thorn"
+            }
+          ],
+          "state": "thorn",
+          "labelKey": "label.hedge.thorn"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.coaxable",
+          "when": [
+            {
+              "flag": "hedge.glow"
+            },
+            {
+              "notFlag": "hedge.flowered"
+            }
+          ],
+          "text": [
+            {
+              "key": "coax.hedge"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "hedge.flowered"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "when": [
+            {
+              "flag": "hedge.glow"
+            },
+            {
+              "notFlag": "moths.gift"
+            }
+          ],
+          "text": [
+            {
+              "key": "moths.gift"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.mothmap"
+            },
+            {
+              "setFlag": "moths.gift"
+            }
+          ]
+        },
+        {
+          "tag": "aff.graftable",
+          "dialogue": "dlg.graft.hedge",
+          "when": [
+            {
+              "notFlag": "hedge.both"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "hedge.glow"
+                },
+                {
+                  "flag": "hedge.thorn"
+                }
+              ],
+              "key": "look.host.both"
+            },
+            {
+              "when": [
+                {
+                  "flag": "hedge.glow"
+                }
+              ],
+              "key": "look.host.glow"
+            },
+            {
+              "when": [
+                {
+                  "flag": "hedge.thorn"
+                }
+              ],
+              "key": "look.host.thorn"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.graft"
+                }
+              ],
+              "key": "look.hedge.known"
+            },
+            {
+              "key": "look.hedge"
+            }
+          ]
+        }
+      ]
     },
     {
-     "art": "barrels",
-     "at": [
-      1.5,
-      7
-     ]
+      "id": "obj.lodge.hearth",
+      "zone": "alderreach.waylodge",
+      "loc": "loc.yard",
+      "at": [
+        6,
+        4
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.hearth",
+        "art": "hearth"
+      },
+      "affords": [
+        {
+          "tag": "aff.waking",
+          "when": [
+            {
+              "has": "item.lantern_lensed"
+            },
+            {
+              "notFlag": "lantern.awake"
+            }
+          ],
+          "requires": {
+            "when": [
+              {
+                "has": "item.cut.glow"
+              }
+            ],
+            "missingKey": "need.waking"
+          },
+          "puzzle": "pz.tune.waking",
+          "effects": [
+            {
+              "take": "item.cut.glow"
+            },
+            {
+              "take": "item.lantern_lensed"
+            },
+            {
+              "give": "item.lantern_awake"
+            },
+            {
+              "setFlag": "lantern.awake"
+            },
+            {
+              "learnCap": "cap.lantern"
+            }
+          ],
+          "doneKey": "done.waking"
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "lantern.awake"
+                }
+              ],
+              "key": "look.hearth.after"
+            },
+            {
+              "when": [
+                {
+                  "flag": "chat.hesper.waking"
+                }
+              ],
+              "key": "look.hearth.known"
+            },
+            {
+              "key": "look.hearth"
+            }
+          ]
+        },
+        {
+          "tag": "aff.listenable",
+          "when": [
+            {
+              "notFlag": "hearth.heard"
+            }
+          ],
+          "text": [
+            {
+              "key": "listen.hearth"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "hearth.heard"
+            }
+          ]
+        }
+      ]
     },
     {
-     "art": "crate",
-     "at": [
-      8.5,
-      7
-     ]
-    }
-   ]
-  },
-  {
-   "id": "alderreach.waylodge",
-   "nameKey": "zone.waylodge",
-   "rows": [
-    "########",
-    "########",
-    "#ffffff#",
-    "#ffffff#",
-    "#ffffff#",
-    "#ffffff#",
-    "###ff###"
-   ],
-   "spawns": {
-    "door": [
-     3.5,
-     5
-    ]
-   },
-   "inside": true,
-   "dark": 0.15,
-   "areas": [
-    {
-     "id": "area.waylodge",
-     "rect": [
-      1,
-      2,
-      6,
-      4
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.waylodge"
-      }
-     ]
-    }
-   ],
-   "exits": [
-    {
-     "id": "exit.out",
-     "at": [
-      3,
-      6
-     ],
-     "size": [
-      2,
-      1
-     ],
-     "to": {
-      "zone": "alderreach.mill_road",
-      "spawn": "waylodge_door"
-     },
-     "face": 0
-    }
-   ],
-   "scenery": [
-    {
-     "art": "room_lodge",
-     "at": [
-      1,
-      2
-     ],
-     "flat": true
-    },
-    {
-     "art": "shelf",
-     "at": [
-      1.6,
-      2.95
-     ]
-    }
-   ]
-  },
-  {
-   "id": "alderreach.mill_cellar",
-   "nameKey": "zone.mill_cellar",
-   "dark": 0.9,
-   "rows": [
-    "xxxxxxxxxxxx",
-    "x##########x",
-    "x#eeeeeeee#x",
-    "x#eeeeeeee#x",
-    "x#eeeeeeee#x",
-    "x#eeeeeeee#x",
-    "x#eeeeeeee#x",
-    "x##########x",
-    "xxxxxxxxxxxx"
-   ],
-   "spawns": {
-    "ladder": [
-     3,
-     3
-    ]
-   },
-   "areas": [
-    {
-     "id": "area.cellar",
-     "rect": [
-      2,
-      2,
-      8,
-      5
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.cellar"
-      }
-     ]
-    }
-   ],
-   "inside": true,
-   "scenery": [
-    {
-     "art": "room_cellar",
-     "at": [
-      2,
-      2
-     ],
-     "flat": true
-    }
-   ]
-  },
-  {
-   "id": "alderreach.wood",
-   "nameKey": "zone.wood",
-   "rows": [
-    "tttttttttttttttttttttttttt",
-    "ttggggttgggggttggggggggttt",
-    "tgggggggggtggggggggtgggggt",
-    "tgggpppggggggggggggggtgggt",
-    "tggpppppggggtgggggggggggtt",
-    "tggpppppgggggggggg~~~gggtt",
-    "tgggpppgggggtggggg~~~~gggt",
-    "tggggpgggggggggggggg~~gggt",
-    "pppppppppppggggtgggggggggt",
-    "tgggggggggpppggggggggggtgt",
-    "tggtggggggggppppppgggggggt",
-    "tgggggggtgggggggppgggtgggt",
-    "tggggggggggggggggppggggggg",
-    "tgggtgggggggggggggppgggggt",
-    "tggggggggggtgggggggppggtgt",
-    "tgggggggggggggggggggppgggt",
-    "ttggggtgggggggggtggggggttt",
-    "tttttttttttttttttttttttttt"
-   ],
-   "spawns": {
-    "from_road": [
-     1,
-     8
-    ],
-    "hollow_edge": [
-     24,
-     12
-    ]
-   },
-   "areas": [
-    {
-     "id": "area.wood",
-     "rect": [
-      1,
-      1,
-      24,
-      16
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.wood"
-      }
-     ]
-    }
-   ],
-   "exits": [
-    {
-     "id": "exit.road",
-     "at": [
-      0,
-      8
-     ],
-     "to": {
-      "zone": "alderreach.mill_road",
-      "spawn": "wood_edge"
-     },
-     "face": 1
-    },
-    {
-     "id": "exit.hollow",
-     "at": [
-      25,
-      12
-     ],
-     "to": {
+      "id": "obj.hollow.stump",
       "zone": "alderreach.hollow",
-      "spawn": "from_wood"
-     },
-     "face": 3,
-     "when": [
-      {
-       "flag": "moths.gift"
-      }
-     ]
-    }
-   ],
-   "scenery": [
+      "loc": "loc.hollow",
+      "at": [
+        8,
+        7
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.hollow",
+        "art": "hedgestump"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "hollow.glow"
+            },
+            {
+              "flag": "hollow.thorn"
+            }
+          ],
+          "state": "both",
+          "labelKey": "label.hollow.both"
+        },
+        {
+          "when": [
+            {
+              "flag": "hollow.glow"
+            }
+          ],
+          "state": "glow",
+          "labelKey": "label.hollow.glow"
+        },
+        {
+          "when": [
+            {
+              "flag": "hollow.thorn"
+            }
+          ],
+          "state": "thorn",
+          "labelKey": "label.hollow.thorn"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.graftable",
+          "dialogue": "dlg.graft.hollow",
+          "when": [
+            {
+              "notFlag": "hollow.both"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "hollow.glow"
+                },
+                {
+                  "flag": "hollow.thorn"
+                }
+              ],
+              "key": "look.host.both"
+            },
+            {
+              "when": [
+                {
+                  "flag": "hollow.glow"
+                }
+              ],
+              "key": "look.host.glow"
+            },
+            {
+              "when": [
+                {
+                  "flag": "hollow.thorn"
+                }
+              ],
+              "key": "look.host.thorn"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.graft"
+                }
+              ],
+              "key": "look.hollow.known"
+            },
+            {
+              "key": "look.hollow"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "art": "bramble",
-     "at": [
-      25.5,
-      13
-     ],
-     "when": [
-      {
-       "notFlag": "moths.gift"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "alderreach.hollow",
-   "nameKey": "zone.hollow",
-   "rows": [
-    "tttttttttttttttttt",
-    "ttttttrrrrrrtttttt",
-    "tttgggggggggggggtt",
-    "ttgggggggggggggggt",
-    "tgggggggggggggtggt",
-    "tggtgggggggggggggt",
-    "ggggggggggggggggtt",
-    "tgggggggggggggggtt",
-    "tggggggggggggtgggt",
-    "ttgggggggggggggggt",
-    "tttgggggtggggggttt",
-    "tttttttttttttttttt"
-   ],
-   "spawns": {
-    "from_wood": [
-     1,
-     6
-    ],
-    "burrow": [
-     7.5,
-     3.5
-    ]
-   },
-   "areas": [
-    {
-     "id": "area.hollow",
-     "rect": [
-      1,
-      2,
-      16,
-      8
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.hollow"
-      }
-     ]
-    }
-   ],
-   "exits": [
-    {
-     "id": "exit.wood",
-     "at": [
-      0,
-      6
-     ],
-     "to": {
+      "id": "obj.wood.greywort",
       "zone": "alderreach.wood",
-      "spawn": "hollow_edge"
-     },
-     "face": 1
-    }
-   ],
-   "creature": {
-    "id": "beast.thornback",
-    "nameKey": "name.thornback",
-    "sprite": "thornback",
-    "at": [
-     9,
-     4
-    ],
-    "thornHost": "obj.hollow.stump",
-    "when": [
-     {
-      "notFlag": "beast.fled"
-     },
-     {
-      "notFlag": "beast.calm"
-     }
-    ],
-    "fledEffects": [
-     {
-      "setFlag": "beast.fled"
-     },
-     {
-      "setFlag": "hollow.clear"
-     }
-    ],
-    "calmEffects": [
-     {
-      "setFlag": "beast.calm"
-     },
-     {
-      "setFlag": "hollow.clear"
-     }
-    ],
-    "treatItem": "item.salve",
-    "thornFlag": "beast.thorn.seen",
-    "noteFlag": "beast.note.known"
-   },
-   "scenery": [
-    {
-     "art": "burrow",
-     "at": [
-      9,
-      2.6
-     ],
-     "flat": true
-    }
-   ]
-  },
-  {
-   "id": "alderreach.seedvault",
-   "nameKey": "zone.seedvault",
-   "dark": 0.85,
-   "inside": true,
-   "rows": [
-    "xxxxxxxxxxxx",
-    "x##########x",
-    "x#eeeeeeee#x",
-    "x#eeeeeeee#x",
-    "x#eeeeeeee#x",
-    "x#eeeeeeee#x",
-    "x#eeeeeeee#x",
-    "x##########x",
-    "xxxxxxxxxxxx"
-   ],
-   "spawns": {
-    "ladder": [
-     3,
-     3
-    ]
-   },
-   "areas": [
-    {
-     "id": "area.seedvault",
-     "rect": [
-      2,
-      2,
-      8,
-      5
-     ],
-     "onEnter": [
-      {
-       "setFlag": "seen.seedvault"
-      }
-     ]
-    }
-   ],
-   "scenery": [
-    {
-     "art": "room_cellar",
-     "at": [
-      2,
-      2
-     ],
-     "flat": true
-    }
-   ]
-  }
- ],
- "locations": [
-  {
-   "id": "loc.yard",
-   "nameKey": "loc.yard",
-   "seenFlag": "seen.yard"
-  },
-  {
-   "id": "loc.mill",
-   "nameKey": "loc.mill",
-   "seenFlag": "seen.mill",
-   "key": true
-  },
-  {
-   "id": "loc.wood",
-   "nameKey": "loc.wood",
-   "seenFlag": "seen.wood"
-  },
-  {
-   "id": "loc.hollow",
-   "nameKey": "loc.hollow",
-   "seenFlag": "seen.hollow"
-  },
-  {
-   "id": "loc.seedvault",
-   "nameKey": "loc.seedvault",
-   "seenFlag": "seen.seedvault",
-   "key": true
-  }
- ],
- "objects": [
-  {
-   "id": "obj.yard.hesper",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    12,
-    21
-   ],
-   "look": {
-    "shape": "npc",
-    "labelKey": "name.hesper",
-    "sprite": "hesper"
-   },
-   "affords": [
-    {
-     "tag": "aff.talkable",
-     "dialogue": "dlg.hesper"
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.tam",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    15,
-    23
-   ],
-   "visibleWhen": [
-    {
-     "flag": "mill.sluice.mended"
-    }
-   ],
-   "look": {
-    "shape": "npc",
-    "labelKey": "name.tam",
-    "sprite": "tam"
-   },
-   "affords": [
-    {
-     "tag": "aff.talkable",
-     "dialogue": "dlg.tam"
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.bench",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    10,
-    21
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "special": "bench",
-    "labelKey": "label.bench",
-    "art": "bench"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "bench.mark.read"
-      }
-     ],
-     "state": "read"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "notFlag": "bench.mark.read"
-      }
-     ],
-     "text": [
-      {
-       "key": "look.bench"
-      }
-     ]
-    },
-    {
-     "tag": "aff.hidden_marking",
-     "when": [
-      {
-       "notFlag": "bench.mark.read"
-      }
-     ],
-     "text": [
-      {
-       "key": "reveal.bench"
-      }
-     ],
-     "effects": [
-      {
-       "setFlag": "bench.mark.read"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "bench.mark.read"
-      }
-     ],
-     "text": [
-      {
-       "key": "reveal.bench"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.pump",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    5,
-    22
-   ],
-   "look": {
-    "shape": "stand",
-    "special": "pump",
-    "labelKey": "label.pump",
-    "art": "pump"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "yard.pump.mended"
-      }
-     ],
-     "state": "mended"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "yard.pump.mended"
-        }
-       ],
-       "key": "look.pump.mended"
-      },
-      {
-       "key": "look.pump.seized"
-      }
-     ]
-    },
-    {
-     "tag": "aff.broken_workings",
-     "when": [
-      {
-       "notFlag": "yard.pump.mended"
-      }
-     ],
-     "puzzle": "pz.mend.pump",
-     "effects": [
-      {
-       "setFlag": "yard.pump.mended"
-      }
-     ],
-     "doneKey": "done.pump"
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.oven",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    13,
-    20
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "special": "oven",
-    "labelKey": "label.oven",
-    "art": "oven"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "bread.baked"
-      }
-     ],
-     "state": "lit"
-    },
-    {
-     "when": [
-      {
-       "flag": "yard.oven.mended"
-      }
-     ],
-     "state": "mended"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "bread.baked"
-        }
-       ],
-       "key": "look.oven.lit"
-      },
-      {
-       "when": [
-        {
-         "flag": "yard.oven.mended"
-        }
-       ],
-       "key": "look.oven.mended"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.mend"
-        }
-       ],
-       "key": "look.oven.seen"
-      },
-      {
-       "key": "look.oven.broken"
-      }
-     ]
-    },
-    {
-     "tag": "aff.broken_workings",
-     "when": [
-      {
-       "notFlag": "yard.oven.mended"
-      }
-     ],
-     "puzzle": "pz.mend.oven",
-     "effects": [
-      {
-       "take": "item.hingepin"
-      },
-      {
-       "setFlag": "yard.oven.mended"
-      }
-     ],
-     "doneKey": "done.oven",
-     "requires": {
-      "when": [
-       {
-        "has": "item.hingepin"
-       }
+      "loc": "loc.wood",
+      "at": [
+        21,
+        9
       ],
-      "missingKey": "need.oven"
-     }
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.drain",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    4,
-    24
-   ],
-   "solid": false,
-   "look": {
-    "shape": "flat",
-    "special": "drain",
-    "labelKey": "label.drain",
-    "art": "drain"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "ring.fetched"
-      }
-     ],
-     "state": "empty"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
+      "solid": false,
+      "look": {
+        "shape": "stand",
+        "special": "herb",
+        "art": "greywort",
+        "labelKey": "label.greywort"
+      },
+      "affords": [
         {
-         "flag": "ring.fetched"
-        }
-       ],
-       "key": "look.drain.empty"
-      },
-      {
-       "when": [
-        {
-         "flag": "thrum.friend"
-        }
-       ],
-       "key": "look.drain.friend"
-      },
-      {
-       "key": "look.drain"
-      }
-     ]
-    },
-    {
-     "tag": "aff.gap",
-     "when": [
-      {
-       "notFlag": "ring.fetched"
-      }
-     ],
-     "text": [
-      {
-       "key": "fetch.drain"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.ring"
-      },
-      {
-       "setFlag": "ring.fetched"
-      }
-     ],
-     "requires": {
-      "when": [
-       {
-        "flag": "thrum.paw.healed"
-       }
-      ],
-      "missingKey": "need.paw"
-     }
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.chime",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    16.5,
-    19
-   ],
-   "solid": false,
-   "anchor": [
-    17,
-    19.9
-   ],
-   "note": 523.25,
-   "look": {
-    "shape": "wall",
-    "special": "chime",
-    "labelKey": "label.chime",
-    "art": "chime",
-    "artAt": [
-     17,
-     18.9
-    ]
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "yard.chime.tuned"
-      }
-     ],
-     "state": "tuned"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "yard.chime.tuned"
-        }
-       ],
-       "key": "look.chime.tuned"
-      },
-      {
-       "key": "look.chime.dull"
-      }
-     ]
-    },
-    {
-     "tag": "aff.resonant",
-     "when": [
-      {
-       "notFlag": "yard.chime.tuned"
-      }
-     ],
-     "puzzle": "pz.tune.chime",
-     "effects": [
-      {
-       "setFlag": "yard.chime.tuned"
-      }
-     ],
-     "doneKey": "done.chime"
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.lodge_door",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    17.5,
-    19
-   ],
-   "solid": false,
-   "anchor": [
-    18,
-    19.9
-   ],
-   "look": {
-    "shape": "wall",
-    "special": "door",
-    "labelKey": "label.lodge",
-    "art": "lodge_door",
-    "artAt": [
-     18,
-     20
-    ]
-   },
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "waylodge.open"
-        }
-       ],
-       "key": "look.lodge.open"
-      },
-      {
-       "key": "look.lodge"
-      }
-     ]
-    }
-   ],
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "waylodge.open"
-      }
-     ],
-     "state": "open"
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.crate",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    7,
-    11
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.crate",
-    "art": "crate"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "notFlag": "mill.lantern.taken"
-      }
-     ],
-     "state": "lantern",
-     "labelKey": "label.lantern"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.takeable",
-     "when": [
-      {
-       "notFlag": "mill.lantern.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "take.lantern"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.lantern_damaged"
-      },
-      {
-       "setFlag": "mill.lantern.taken"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "mill.lantern.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "look.crate.empty"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.crack",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    7,
-    9
-   ],
-   "solid": false,
-   "anchor": [
-    7.3,
-    9.9
-   ],
-   "look": {
-    "shape": "wall",
-    "special": "gap",
-    "labelKey": "label.crack",
-    "art": "gap"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "moth.fetched"
-      }
-     ],
-     "state": "empty"
-    },
-    {
-     "when": [
-      {
-       "flag": "thrum.friend"
-      }
-     ],
-     "state": "quiet"
-    },
-    {
-     "when": [
-      {
-       "flag": "mill.lantern.taken"
-      }
-     ],
-     "state": "eyes"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "moth.fetched"
-        }
-       ],
-       "key": "look.crack.done"
-      },
-      {
-       "when": [
-        {
-         "flag": "thrum.friend"
-        }
-       ],
-       "key": "look.crack.friend"
-      },
-      {
-       "when": [
-        {
-         "flag": "mill.lantern.taken"
-        }
-       ],
-       "key": "look.crack.after"
-      },
-      {
-       "key": "look.crack"
-      }
-     ]
-    },
-    {
-     "tag": "aff.gap",
-     "when": [
-      {
-       "notFlag": "moth.fetched"
-      }
-     ],
-     "text": [
-      {
-       "key": "fetch.crack"
-      }
-     ],
-     "effects": [
-      {
-       "setFlag": "moth.fetched"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.mark",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    6,
-    9
-   ],
-   "solid": false,
-   "anchor": [
-    6.5,
-    9.9
-   ],
-   "look": {
-    "shape": "wall",
-    "labelKey": "label.mark",
-    "art": "mark",
-    "artAt": [
-     6.5,
-     9.5
-    ]
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.mark.read"
-      }
-     ],
-     "state": "read",
-     "labelKey": "label.mark.read"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "notFlag": "mill.mark.read"
-      }
-     ],
-     "text": [
-      {
-       "when": [
-        {
-         "knows": "cap.tune"
-        }
-       ],
-       "key": "look.mark.tone"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.mend"
-        }
-       ],
-       "key": "look.mark.workings"
-      },
-      {
-       "key": "look.mark.plain"
-      }
-     ]
-    },
-    {
-     "tag": "aff.hidden_marking",
-     "when": [
-      {
-       "notFlag": "mill.mark.read"
-      }
-     ],
-     "text": [
-      {
-       "key": "reveal.mark"
-      }
-     ],
-     "effects": [
-      {
-       "setFlag": "mill.mark.read"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "mill.mark.read"
-      }
-     ],
-     "text": [
-      {
-       "key": "reveal.mark"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.door",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    8,
-    9
-   ],
-   "solid": false,
-   "anchor": [
-    8.5,
-    9.9
-   ],
-   "look": {
-    "shape": "wall",
-    "special": "door",
-    "labelKey": "label.mill_door",
-    "art": "mill_door",
-    "artAt": [
-     8.5,
-     10
-    ]
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.sluice.mended"
-      }
-     ],
-     "state": "open"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "notFlag": "mill.sluice.mended"
-      }
-     ],
-     "text": [
-      {
-       "key": "look.door.barred"
-      }
-     ]
-    },
-    {
-     "tag": "aff.echoing",
-     "when": [
-      {
-       "notFlag": "mill.stone.tuned"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.sign",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    8,
-    7
-   ],
-   "solid": false,
-   "anchor": [
-    8.5,
-    9.9
-   ],
-   "visibleWhen": [
-    {
-     "flag": "mill.yours"
-    }
-   ],
-   "look": {
-    "shape": "wall",
-    "special": "sign",
-    "labelKey": "label.sign",
-    "art": "sign",
-    "artAt": [
-     8.5,
-     7.72
-    ]
-   },
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "key": "look.sign"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.lever",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    10,
-    9
-   ],
-   "solid": false,
-   "anchor": [
-    10.5,
-    9.9
-   ],
-   "look": {
-    "shape": "wall",
-    "special": "lever",
-    "labelKey": "label.lever",
-    "art": "lever",
-    "artAt": [
-     10.5,
-     9.6
-    ]
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.sluice.mended"
-      }
-     ],
-     "state": "mended"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "mill.sluice.mended"
-        }
-       ],
-       "key": "look.lever.mended"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.mend"
-        }
-       ],
-       "key": "look.lever.seen"
-      },
-      {
-       "key": "look.lever.seized"
-      }
-     ]
-    },
-    {
-     "tag": "aff.broken_workings",
-     "when": [
-      {
-       "notFlag": "mill.sluice.mended"
-      }
-     ],
-     "requires": {
-      "when": [
-       {
-        "has": "item.cog"
-       },
-       {
-        "has": "item.pin"
-       }
-      ],
-      "missingKey": "need.lever"
-     },
-     "puzzle": "pz.mend.lever",
-     "effects": [
-      {
-       "take": "item.cog"
-      },
-      {
-       "take": "item.pin"
-      },
-      {
-       "setFlag": "mill.sluice.mended"
-      }
-     ],
-     "doneKey": "done.lever"
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.wheel",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    11,
-    7
-   ],
-   "size": [
-    2,
-    2
-   ],
-   "solid": false,
-   "anchor": [
-    11.6,
-    9.9
-   ],
-   "reach": 44,
-   "look": {
-    "shape": "stand",
-    "special": "wheel",
-    "labelKey": "label.wheel",
-    "artAt": [
-     11.4375,
-     7.8125
-    ],
-    "art": "wheel"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.sluice.mended"
-      }
-     ],
-     "state": "turning"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "mill.sluice.mended"
-        }
-       ],
-       "key": "look.wheel.turning"
-      },
-      {
-       "key": "look.wheel.still"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.scrap",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    2,
-    10
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.scrap",
-    "art": "scrap"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.scrap.taken"
-      }
-     ],
-     "state": "taken",
-     "labelKey": "label.scrap.taken"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.takeable",
-     "when": [
-      {
-       "notFlag": "mill.scrap.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "take.scrap"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.cog"
-      },
-      {
-       "give": "item.pin"
-      },
-      {
-       "setFlag": "mill.scrap.taken"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "mill.scrap.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "look.scrap.empty"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.stone",
-   "zone": "alderreach.mill_inside",
-   "loc": "loc.mill",
-   "at": [
-    4,
-    3
-   ],
-   "size": [
-    2,
-    2
-   ],
-   "reach": 58,
-   "note": 261.63,
-   "look": {
-    "shape": "stand",
-    "special": "millstone",
-    "labelKey": "label.stone",
-    "art": "millstone"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.stone.tuned"
-      }
-     ],
-     "state": "tuned"
-    },
-    {
-     "when": [
-      {
-       "flag": "mill.sluice.mended"
-      }
-     ],
-     "state": "turning"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "mill.stone.tuned"
-        }
-       ],
-       "key": "look.stone.tuned"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.tune"
-        }
-       ],
-       "key": "look.stone.hum"
-      },
-      {
-       "when": [
-        {
-         "flag": "mill.flour.made"
-        }
-       ],
-       "key": "look.stone.ground"
-      },
-      {
-       "key": "look.stone.plain"
-      }
-     ]
-    },
-    {
-     "tag": "aff.grindable",
-     "when": [
-      {
-       "flag": "mill.sluice.mended"
-      },
-      {
-       "notFlag": "mill.flour.made"
-      }
-     ],
-     "requires": {
-      "when": [
-       {
-        "has": "item.grain"
-       }
-      ],
-      "missingKey": "need.grain"
-     },
-     "puzzle": "pz.grind.flour",
-     "effects": [
-      {
-       "take": "item.grain"
-      },
-      {
-       "give": "item.flour"
-      },
-      {
-       "setFlag": "mill.flour.made"
-      }
-     ],
-     "doneKey": "done.flour"
-    },
-    {
-     "tag": "aff.resonant",
-     "when": [
-      {
-       "flag": "mill.sluice.mended"
-      },
-      {
-       "notFlag": "mill.stone.tuned"
-      }
-     ],
-     "puzzle": "pz.tune.stone",
-     "effects": [
-      {
-       "setFlag": "mill.stone.tuned"
-      }
-     ],
-     "doneKey": "done.stone"
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.hatch",
-   "zone": "alderreach.mill_inside",
-   "loc": "loc.mill",
-   "at": [
-    7,
-    5
-   ],
-   "solid": false,
-   "note": 196,
-   "look": {
-    "shape": "flat",
-    "special": "hatch",
-    "labelKey": "label.hatch",
-    "art": "hatch"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.stone.tuned"
-      }
-     ],
-     "state": "open"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "notFlag": "mill.stone.tuned"
-      }
-     ],
-     "text": [
-      {
-       "when": [
-        {
-         "knows": "cap.tune"
-        }
-       ],
-       "key": "look.hatch.hum"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.mend"
-        }
-       ],
-       "key": "look.hatch.sound"
-      },
-      {
-       "key": "look.hatch.shut"
-      }
-     ]
-    },
-    {
-     "tag": "aff.echoing",
-     "when": [
-      {
-       "notFlag": "mill.stone.tuned"
-      }
-     ]
-    },
-    {
-     "tag": "aff.passage",
-     "when": [
-      {
-       "flag": "mill.stone.tuned"
-      }
-     ],
-     "labelKey": "verb.go_down",
-     "effects": [
-      {
-       "goto": {
-        "zone": "alderreach.mill_cellar",
-        "spawn": "ladder"
-       }
-      }
-     ]
-    },
-    {
-     "tag": "aff.marked_below",
-     "when": [
-      {
-       "notFlag": "cellar.deed.read"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.sack",
-   "zone": "alderreach.mill_inside",
-   "loc": "loc.mill",
-   "at": [
-    1,
-    2
-   ],
-   "look": {
-    "shape": "stand",
-    "special": "sack",
-    "labelKey": "label.sack",
-    "art": "sack"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.grain.taken"
-      }
-     ],
-     "state": "taken"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.takeable",
-     "when": [
-      {
-       "notFlag": "mill.grain.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "take.grain"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.grain"
-      },
-      {
-       "setFlag": "mill.grain.taken"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "mill.grain.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "look.sack.empty"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.bench",
-   "zone": "alderreach.mill_inside",
-   "loc": "loc.mill",
-   "at": [
-    7,
-    2
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "special": "bench",
-    "labelKey": "label.mybench",
-    "art": "mybench"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "knows": "cap.reveal"
-      }
-     ],
-     "state": "used"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "knows": "cap.reveal"
-        }
-       ],
-       "key": "look.mybench.used"
-      },
-      {
-       "when": [
-        {
-         "flag": "mill.sluice.mended"
-        }
-       ],
-       "key": "look.mybench.yours"
-      },
-      {
-       "key": "look.mybench.dust"
-      }
-     ]
-    },
-    {
-     "tag": "aff.broken_workings",
-     "when": [
-      {
-       "has": "item.lens"
-      },
-      {
-       "has": "item.lantern"
-      }
-     ],
-     "labelKey": "verb.fit_lens",
-     "puzzle": "pz.mend.lens",
-     "effects": [
-      {
-       "take": "item.lens"
-      },
-      {
-       "take": "item.lantern"
-      },
-      {
-       "give": "item.lantern_lensed"
-      },
-      {
-       "learnCap": "cap.reveal"
-      }
-     ],
-     "doneKey": "done.lens"
-    }
-   ]
-  },
-  {
-   "id": "obj.cellar.ladder",
-   "zone": "alderreach.mill_cellar",
-   "loc": "loc.mill",
-   "at": [
-    2,
-    2
-   ],
-   "solid": false,
-   "look": {
-    "shape": "stand",
-    "special": "ladder",
-    "labelKey": "label.ladder",
-    "art": "ladder"
-   },
-   "affords": [
-    {
-     "tag": "aff.passage",
-     "labelKey": "verb.go_up",
-     "effects": [
-      {
-       "goto": {
-        "zone": "alderreach.mill_inside",
-        "spawn": "from_cellar"
-       }
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.cellar.gap",
-   "zone": "alderreach.mill_cellar",
-   "loc": "loc.mill",
-   "at": [
-    8,
-    1
-   ],
-   "solid": false,
-   "anchor": [
-    8.5,
-    2.1
-   ],
-   "note": 392,
-   "look": {
-    "shape": "wall",
-    "special": "gap",
-    "labelKey": "label.gap",
-    "art": "gap"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "lens.fetched"
-      }
-     ],
-     "state": "empty"
-    },
-    {
-     "when": [
-      {
-       "flag": "thrum.friend"
-      }
-     ],
-     "state": "quiet"
-    },
-    {
-     "when": [
-      {
-       "flag": "cellar.bread.left"
-      }
-     ],
-     "state": "bread"
-    },
-    {
-     "when": [],
-     "state": "eyes"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "lens.fetched"
-        }
-       ],
-       "key": "look.gap.done"
-      },
-      {
-       "when": [
-        {
-         "flag": "thrum.friend"
-        }
-       ],
-       "key": "look.gap.friend"
-      },
-      {
-       "when": [
-        {
-         "flag": "cellar.bread.left"
-        }
-       ],
-       "key": "look.gap.bread"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.tune"
-        }
-       ],
-       "key": "look.gap.hum"
-      },
-      {
-       "key": "look.gap.eyes"
-      }
-     ]
-    },
-    {
-     "tag": "aff.echoing",
-     "when": [
-      {
-       "notFlag": "thrum.friend"
-      },
-      {
-       "notFlag": "cellar.bread.left"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lure_spot",
-     "when": [
-      {
-       "notFlag": "cellar.bread.left"
-      },
-      {
-       "notFlag": "thrum.friend"
-      }
-     ],
-     "requires": {
-      "when": [
-       {
-        "has": "item.bread"
-       }
-      ],
-      "missingKey": "need.bread"
-     },
-     "text": [
-      {
-       "key": "leave.bread"
-      }
-     ],
-     "effects": [
-      {
-       "take": "item.bread"
-      },
-      {
-       "setFlag": "cellar.bread.left"
-      }
-     ]
-    },
-    {
-     "tag": "aff.callable",
-     "when": [
-      {
-       "flag": "cellar.bread.left"
-      },
-      {
-       "notFlag": "thrum.friend"
-      }
-     ],
-     "puzzle": "pz.call.thrum",
-     "effects": [
-      {
-       "setFlag": "thrum.friend"
-      },
-      {
-       "learnCap": "cap.fetch"
-      }
-     ],
-     "doneKey": "done.call"
-    },
-    {
-     "tag": "aff.gap",
-     "when": [
-      {
-       "flag": "thrum.friend"
-      },
-      {
-       "notFlag": "lens.fetched"
-      }
-     ],
-     "text": [
-      {
-       "key": "fetch.lens"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.lens"
-      },
-      {
-       "setFlag": "lens.fetched"
-      }
-     ]
-    }
-   ],
-   "reach": 104
-  },
-  {
-   "id": "obj.cellar.wall",
-   "zone": "alderreach.mill_cellar",
-   "loc": "loc.mill",
-   "at": [
-    5,
-    1
-   ],
-   "solid": false,
-   "anchor": [
-    5.5,
-    2.1
-   ],
-   "look": {
-    "shape": "wall",
-    "labelKey": "label.cellar_wall",
-    "art": "bare"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "cellar.deed.read"
-      }
-     ],
-     "state": "read",
-     "labelKey": "label.cellar_wall.read"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "notFlag": "cellar.deed.read"
-      }
-     ],
-     "text": [
-      {
-       "key": "look.cellar_wall"
-      }
-     ]
-    },
-    {
-     "tag": "aff.hidden_marking",
-     "when": [
-      {
-       "notFlag": "cellar.deed.read"
-      }
-     ],
-     "text": [
-      {
-       "key": "reveal.deed"
-      }
-     ],
-     "effects": [
-      {
-       "setFlag": "cellar.deed.read"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "cellar.deed.read"
-      }
-     ],
-     "text": [
-      {
-       "key": "reveal.deed"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.cellar.barrels",
-   "zone": "alderreach.mill_cellar",
-   "loc": "loc.mill",
-   "at": [
-    9,
-    6
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.barrels",
-    "art": "barrels"
-   },
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "key": "look.barrels"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.greywort",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    14,
-    12
-   ],
-   "solid": false,
-   "look": {
-    "shape": "stand",
-    "special": "herb",
-    "art": "greywort",
-    "labelKey": "label.greywort"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "greywort.taken"
-      }
-     ],
-     "state": "taken"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.takeable",
-     "when": [
-      {
-       "notFlag": "greywort.taken"
-      }
-     ],
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "waylodge.open"
-        }
-       ],
-       "key": "take.greywort.known"
-      },
-      {
-       "key": "take.greywort"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.greywort"
-      },
-      {
-       "setFlag": "greywort.taken"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "greywort.taken"
-        }
-       ],
-       "key": "look.greywort.taken"
-      },
-      {
-       "when": [
-        {
-         "flag": "waylodge.open"
-        }
-       ],
-       "key": "look.greywort.known"
-      },
-      {
-       "key": "look.greywort"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.lodge.bench",
-   "zone": "alderreach.waylodge",
-   "loc": "loc.yard",
-   "at": [
-    3,
-    2
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "special": "stillbench",
-    "art": "stillbench",
-    "labelKey": "label.stillbench"
-   },
-   "affords": [
-    {
-     "tag": "aff.brewable",
-     "when": [
-      {
-       "notFlag": "salve.made"
-      }
-     ],
-     "requires": {
-      "when": [
-       {
-        "has": "item.greywort"
-       }
-      ],
-      "missingKey": "need.greywort"
-     },
-     "puzzle": "pz.brew.salve",
-     "effects": [
-      {
-       "take": "item.greywort"
-      },
-      {
-       "give": "item.salve"
-      },
-      {
-       "setFlag": "salve.made"
-      }
-     ],
-     "doneKey": "done.salve"
-    },
-    {
-     "tag": "aff.brewable",
-     "when": [
-      {
-       "flag": "salve.made"
-      },
-      {
-       "lacks": "item.salve"
-      }
-     ],
-     "requires": {
-      "when": [
-       {
-        "has": "item.greywort"
-       }
-      ],
-      "missingKey": "need.greywort"
-     },
-     "puzzle": "pz.brew.salve",
-     "effects": [
-      {
-       "take": "item.greywort"
-      },
-      {
-       "give": "item.salve"
-      }
-     ],
-     "doneKey": "done.salve.again"
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "salve.made"
-        }
-       ],
-       "key": "look.stillbench.used"
-      },
-      {
-       "key": "look.stillbench"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.lodge.card",
-   "zone": "alderreach.waylodge",
-   "loc": "loc.yard",
-   "at": [
-    5,
-    1
-   ],
-   "solid": false,
-   "anchor": [
-    5.5,
-    2.1
-   ],
-   "look": {
-    "shape": "wall",
-    "art": "card",
-    "labelKey": "label.card"
-   },
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "key": "look.card"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.tin",
-   "zone": "alderreach.mill_inside",
-   "loc": "loc.mill",
-   "at": [
-    3,
-    1
-   ],
-   "solid": false,
-   "anchor": [
-    3.5,
-    2.1
-   ],
-   "visibleWhen": [
-    {
-     "flag": "oven.tin.told"
-    }
-   ],
-   "look": {
-    "shape": "wall",
-    "labelKey": "label.tin",
-    "art": "tin",
-    "artAt": [
-     3.5,
-     1.45
-    ]
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "mill.tin.taken"
-      }
-     ],
-     "state": "taken",
-     "labelKey": "label.tin.taken"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.takeable",
-     "when": [
-      {
-       "notFlag": "mill.tin.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "take.tin"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.hingepin"
-      },
-      {
-       "setFlag": "mill.tin.taken"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "mill.tin.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "look.tin.empty"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.wood.wren",
-   "zone": "alderreach.wood",
-   "loc": "loc.wood",
-   "at": [
-    5,
-    5
-   ],
-   "look": {
-    "shape": "npc",
-    "labelKey": "name.wren",
-    "sprite": "wren"
-   },
-   "affords": [
-    {
-     "tag": "aff.talkable",
-     "dialogue": "dlg.wren"
-    }
-   ]
-  },
-  {
-   "id": "obj.wood.glowcap",
-   "zone": "alderreach.wood",
-   "loc": "loc.wood",
-   "at": [
-    19,
-    3
-   ],
-   "solid": false,
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.glowcap",
-    "art": "glowcap"
-   },
-   "affords": [
-    {
-     "tag": "aff.trait",
-     "when": [
-      {
-       "lacks": "item.cut.glow"
-      }
-     ],
-     "labelKey": "verb.cutting.glow",
-     "text": [
-      {
-       "key": "take.cut.glow"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.cut.glow"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "knows": "cap.graft"
-        }
-       ],
-       "key": "look.glowcap.known"
-      },
-      {
-       "key": "look.glowcap"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.wood.bramble",
-   "zone": "alderreach.wood",
-   "loc": "loc.wood",
-   "at": [
-    9,
-    12
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.bramble",
-    "art": "bramble"
-   },
-   "affords": [
-    {
-     "tag": "aff.trait",
-     "when": [
-      {
-       "lacks": "item.cut.thorn"
-      }
-     ],
-     "labelKey": "verb.cutting.thorn",
-     "text": [
-      {
-       "key": "take.cut.thorn"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.cut.thorn"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "knows": "cap.graft"
-        }
-       ],
-       "key": "look.bramble.known"
-      },
-      {
-       "key": "look.bramble"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.wood.stump",
-   "zone": "alderreach.wood",
-   "loc": "loc.wood",
-   "at": [
-    13,
-    6
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.stump",
-    "art": "hedgestump"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "stump.glow"
-      },
-      {
-       "flag": "stump.thorn"
-      }
-     ],
-     "state": "both",
-     "labelKey": "label.stump.both"
-    },
-    {
-     "when": [
-      {
-       "flag": "stump.glow"
-      }
-     ],
-     "state": "glow",
-     "labelKey": "label.stump.glow"
-    },
-    {
-     "when": [
-      {
-       "flag": "stump.thorn"
-      }
-     ],
-     "state": "thorn",
-     "labelKey": "label.stump.thorn"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "stump.glow"
-      },
-      {
-       "notFlag": "moths.gift"
-      }
-     ],
-     "text": [
-      {
-       "key": "moths.gift"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.mothmap"
-      },
-      {
-       "setFlag": "moths.gift"
-      }
-     ]
-    },
-    {
-     "tag": "aff.graftable",
-     "dialogue": "dlg.graft.stump",
-     "when": [
-      {
-       "notFlag": "stump.both"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "stump.glow"
+          "tag": "aff.takeable",
+          "when": [
+            {
+              "lacks": "item.greywort"
+            }
+          ],
+          "text": [
+            {
+              "key": "take.greywort.wood"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.greywort"
+            }
+          ]
         },
         {
-         "flag": "stump.thorn"
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "key": "look.greywort.wood"
+            }
+          ]
         }
-       ],
-       "key": "look.host.both"
-      },
-      {
-       "when": [
-        {
-         "flag": "stump.glow"
-        }
-       ],
-       "key": "look.host.glow"
-      },
-      {
-       "when": [
-        {
-         "flag": "stump.thorn"
-        }
-       ],
-       "key": "look.host.thorn"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.graft"
-        }
-       ],
-       "key": "look.stump.known"
-      },
-      {
-       "key": "look.stump"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.hedge",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    2,
-    14
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.hedge",
-    "art": "hedgestump"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "hedge.glow"
-      },
-      {
-       "flag": "hedge.thorn"
-      }
-     ],
-     "state": "both",
-     "labelKey": "label.hedge.both"
+      ]
     },
     {
-     "when": [
-      {
-       "flag": "hedge.glow"
-      }
-     ],
-     "state": "glow",
-     "labelKey": "label.hedge.glow"
-    },
-    {
-     "when": [
-      {
-       "flag": "hedge.thorn"
-      }
-     ],
-     "state": "thorn",
-     "labelKey": "label.hedge.thorn"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "when": [
-      {
-       "flag": "hedge.glow"
-      },
-      {
-       "notFlag": "moths.gift"
-      }
-     ],
-     "text": [
-      {
-       "key": "moths.gift"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.mothmap"
-      },
-      {
-       "setFlag": "moths.gift"
-      }
-     ]
-    },
-    {
-     "tag": "aff.graftable",
-     "dialogue": "dlg.graft.hedge",
-     "when": [
-      {
-       "notFlag": "hedge.both"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "hedge.glow"
-        },
-        {
-         "flag": "hedge.thorn"
-        }
-       ],
-       "key": "look.host.both"
-      },
-      {
-       "when": [
-        {
-         "flag": "hedge.glow"
-        }
-       ],
-       "key": "look.host.glow"
-      },
-      {
-       "when": [
-        {
-         "flag": "hedge.thorn"
-        }
-       ],
-       "key": "look.host.thorn"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.graft"
-        }
-       ],
-       "key": "look.hedge.known"
-      },
-      {
-       "key": "look.hedge"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.lodge.hearth",
-   "zone": "alderreach.waylodge",
-   "loc": "loc.yard",
-   "at": [
-    6,
-    4
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.hearth",
-    "art": "hearth"
-   },
-   "affords": [
-    {
-     "tag": "aff.waking",
-     "when": [
-      {
-       "has": "item.lantern_lensed"
-      },
-      {
-       "notFlag": "lantern.awake"
-      }
-     ],
-     "requires": {
-      "when": [
-       {
-        "has": "item.cut.glow"
-       }
+      "id": "obj.hollow.boar",
+      "zone": "alderreach.hollow",
+      "loc": "loc.hollow",
+      "at": [
+        9,
+        3
       ],
-      "missingKey": "need.waking"
-     },
-     "puzzle": "pz.tune.waking",
-     "effects": [
-      {
-       "take": "item.cut.glow"
-      },
-      {
-       "take": "item.lantern_lensed"
-      },
-      {
-       "give": "item.lantern_awake"
-      },
-      {
-       "setFlag": "lantern.awake"
-      },
-      {
-       "learnCap": "cap.lantern"
-      }
-     ],
-     "doneKey": "done.waking"
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
+      "visibleWhen": [
         {
-         "flag": "lantern.awake"
+          "flag": "beast.calm"
         }
-       ],
-       "key": "look.hearth.after"
-      },
-      {
-       "when": [
-        {
-         "flag": "chat.hesper.waking"
-        }
-       ],
-       "key": "look.hearth.known"
-      },
-      {
-       "key": "look.hearth"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.hollow.stump",
-   "zone": "alderreach.hollow",
-   "loc": "loc.hollow",
-   "at": [
-    8,
-    7
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.hollow",
-    "art": "hedgestump"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "hollow.glow"
-      },
-      {
-       "flag": "hollow.thorn"
-      }
-     ],
-     "state": "both",
-     "labelKey": "label.hollow.both"
-    },
-    {
-     "when": [
-      {
-       "flag": "hollow.glow"
-      }
-     ],
-     "state": "glow",
-     "labelKey": "label.hollow.glow"
-    },
-    {
-     "when": [
-      {
-       "flag": "hollow.thorn"
-      }
-     ],
-     "state": "thorn",
-     "labelKey": "label.hollow.thorn"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.graftable",
-     "dialogue": "dlg.graft.hollow",
-     "when": [
-      {
-       "notFlag": "hollow.both"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "hollow.glow"
-        },
-        {
-         "flag": "hollow.thorn"
-        }
-       ],
-       "key": "look.host.both"
-      },
-      {
-       "when": [
-        {
-         "flag": "hollow.glow"
-        }
-       ],
-       "key": "look.host.glow"
-      },
-      {
-       "when": [
-        {
-         "flag": "hollow.thorn"
-        }
-       ],
-       "key": "look.host.thorn"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.graft"
-        }
-       ],
-       "key": "look.hollow.known"
-      },
-      {
-       "key": "look.hollow"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.wood.greywort",
-   "zone": "alderreach.wood",
-   "loc": "loc.wood",
-   "at": [
-    21,
-    9
-   ],
-   "solid": false,
-   "look": {
-    "shape": "stand",
-    "special": "herb",
-    "art": "greywort",
-    "labelKey": "label.greywort"
-   },
-   "affords": [
-    {
-     "tag": "aff.takeable",
-     "when": [
-      {
-       "lacks": "item.greywort"
-      }
-     ],
-     "text": [
-      {
-       "key": "take.greywort.wood"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.greywort"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "key": "look.greywort.wood"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.hollow.boar",
-   "zone": "alderreach.hollow",
-   "loc": "loc.hollow",
-   "at": [
-    9,
-    3
-   ],
-   "visibleWhen": [
-    {
-     "flag": "beast.calm"
-    }
-   ],
-   "look": {
-    "shape": "npc",
-    "labelKey": "name.thornback",
-    "sprite": "thornback"
-   },
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "key": "look.boar.calm"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.hollow.burrow",
-   "zone": "alderreach.hollow",
-   "loc": "loc.hollow",
-   "at": [
-    8,
-    2
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "solid": false,
-   "look": {
-    "shape": "flat",
-    "labelKey": "label.burrow",
-    "art": "burrow",
-    "artAt": [
-     9,
-     2.6
-    ]
-   },
-   "affords": [
-    {
-     "tag": "aff.passage",
-     "when": [
-      {
-       "flag": "hollow.clear"
-      }
-     ],
-     "labelKey": "verb.go_down",
-     "effects": [
-      {
-       "goto": {
-        "zone": "alderreach.seedvault",
-        "spawn": "ladder"
-       }
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "hollow.clear"
-        }
-       ],
-       "key": "look.burrow.open"
-      },
-      {
-       "key": "look.burrow.guarded"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.vault.ladder",
-   "zone": "alderreach.seedvault",
-   "loc": "loc.seedvault",
-   "at": [
-    2,
-    2
-   ],
-   "solid": false,
-   "look": {
-    "shape": "stand",
-    "special": "ladder",
-    "labelKey": "label.ladder",
-    "art": "ladder"
-   },
-   "affords": [
-    {
-     "tag": "aff.passage",
-     "labelKey": "verb.go_up",
-     "effects": [
-      {
-       "goto": {
-        "zone": "alderreach.hollow",
-        "spawn": "burrow"
-       }
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.vault.winch",
-   "zone": "alderreach.seedvault",
-   "loc": "loc.seedvault",
-   "at": [
-    4,
-    5
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.winch",
-    "art": "seedpress"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "vault.winch.mended"
-      }
-     ],
-     "state": "mended"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.broken_workings",
-     "when": [
-      {
-       "notFlag": "vault.winch.mended"
-      }
-     ],
-     "puzzle": "pz.mend.winch",
-     "effects": [
-      {
-       "setFlag": "vault.winch.mended"
-      }
-     ],
-     "doneKey": "done.winch"
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "vault.winch.mended"
-        }
-       ],
-       "key": "look.winch.mended"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.mend"
-        }
-       ],
-       "key": "look.winch.seen"
-      },
-      {
-       "key": "look.winch"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.vault.bell",
-   "zone": "alderreach.seedvault",
-   "loc": "loc.seedvault",
-   "at": [
-    8,
-    1
-   ],
-   "solid": false,
-   "anchor": [
-    8.5,
-    2.1
-   ],
-   "note": 392,
-   "look": {
-    "shape": "wall",
-    "special": "chime",
-    "labelKey": "label.vaultbell",
-    "art": "chime",
-    "artAt": [
-     8.5,
-     1.9
-    ]
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "vault.bell.tuned"
-      }
-     ],
-     "state": "tuned"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.resonant",
-     "when": [
-      {
-       "notFlag": "vault.bell.tuned"
-      }
-     ],
-     "puzzle": "pz.tune.vaultbell",
-     "effects": [
-      {
-       "setFlag": "vault.bell.tuned"
-      }
-     ],
-     "doneKey": "done.vaultbell"
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "vault.bell.tuned"
-        }
-       ],
-       "key": "look.vaultbell.tuned"
-      },
-      {
-       "key": "look.vaultbell"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.vault.cabinet",
-   "zone": "alderreach.seedvault",
-   "loc": "loc.seedvault",
-   "at": [
-    8,
-    4
-   ],
-   "visibleWhen": [
-    {
-     "flag": "vault.winch.mended"
-    }
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.seedcabinet",
-    "art": "seedcabinet"
-   },
-   "affords": [
-    {
-     "tag": "aff.hidden_marking",
-     "when": [
-      {
-       "notFlag": "vault.drawer.found"
-      }
-     ],
-     "text": [
-      {
-       "key": "reveal.drawer"
-      }
-     ],
-     "effects": [
-      {
-       "setFlag": "vault.drawer.found"
-      }
-     ]
-    },
-    {
-     "tag": "aff.takeable",
-     "when": [
-      {
-       "flag": "vault.drawer.found"
-      },
-      {
-       "notFlag": "vault.seed.taken"
-      }
-     ],
-     "text": [
-      {
-       "key": "take.sunbarley"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.seed.sunbarley"
-      },
-      {
-       "setFlag": "vault.seed.taken"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "vault.seed.taken"
-        }
-       ],
-       "key": "look.cabinet.taken"
-      },
-      {
-       "when": [
-        {
-         "knows": "cap.reveal"
-        }
-       ],
-       "key": "look.cabinet.glint"
-      },
-      {
-       "key": "look.cabinet"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.vault.plaque",
-   "zone": "alderreach.seedvault",
-   "loc": "loc.seedvault",
-   "at": [
-    5,
-    1
-   ],
-   "solid": false,
-   "anchor": [
-    5.5,
-    2.1
-   ],
-   "look": {
-    "shape": "wall",
-    "labelKey": "label.plaque",
-    "art": "sign",
-    "artAt": [
-     5.5,
-     1.7
-    ]
-   },
-   "affords": [
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
-        {
-         "flag": "vault.bell.tuned"
-        }
-       ],
-       "key": "look.plaque.heard"
-      },
-      {
-       "key": "look.plaque"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.plot",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    4,
-    15
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.plot",
-    "art": "plot"
-   },
-   "states": [
-    {
-     "when": [
-      {
-       "flag": "field.reaped"
-      }
-     ],
-     "state": "reaped",
-     "labelKey": "label.plot.field"
-    },
-    {
-     "when": [
-      {
-       "flag": "field.grown"
-      }
-     ],
-     "state": "grown",
-     "labelKey": "label.plot.field"
-    },
-    {
-     "when": [
-      {
-       "flag": "field.sown"
-      }
-     ],
-     "state": "sown",
-     "labelKey": "label.plot.sown"
-    }
-   ],
-   "affords": [
-    {
-     "tag": "aff.plantable",
-     "when": [
-      {
-       "notFlag": "field.sown"
-      }
-     ],
-     "requires": {
-      "when": [
-       {
-        "has": "item.seed.sunbarley"
-       }
       ],
-      "missingKey": "need.seed"
-     },
-     "text": [
-      {
-       "key": "plant.sunbarley"
-      }
-     ],
-     "effects": [
-      {
-       "take": "item.seed.sunbarley"
+      "look": {
+        "shape": "npc",
+        "labelKey": "name.thornback",
+        "sprite": "thornback"
       },
-      {
-       "setFlag": "field.sown"
-      }
-     ]
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "key": "look.boar.calm"
+            }
+          ]
+        }
+      ]
     },
     {
-     "tag": "aff.reapable",
-     "when": [
-      {
-       "flag": "field.grown"
+      "id": "obj.hollow.burrow",
+      "zone": "alderreach.hollow",
+      "loc": "loc.hollow",
+      "at": [
+        8,
+        2
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "solid": false,
+      "look": {
+        "shape": "flat",
+        "labelKey": "label.burrow",
+        "art": "burrow",
+        "artAt": [
+          9,
+          2.6
+        ]
       },
-      {
-       "notFlag": "field.reaped"
-      }
-     ],
-     "text": [
-      {
-       "key": "reap.sunbarley"
-      }
-     ],
-     "effects": [
-      {
-       "give": "item.sheaf"
-      },
-      {
-       "setFlag": "field.reaped"
-      }
-     ]
-    },
-    {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "when": [
+      "affords": [
         {
-         "flag": "field.reaped"
-        }
-       ],
-       "key": "look.plot.reaped"
-      },
-      {
-       "when": [
-        {
-         "flag": "field.grown"
-        }
-       ],
-       "key": "look.plot.grown"
-      },
-      {
-       "when": [
-        {
-         "flag": "field.sown"
+          "tag": "aff.passage",
+          "when": [
+            {
+              "flag": "hollow.clear"
+            }
+          ],
+          "labelKey": "verb.go_down",
+          "effects": [
+            {
+              "goto": {
+                "zone": "alderreach.seedvault",
+                "spawn": "ladder"
+              }
+            }
+          ]
         },
         {
-         "flag": "hedge.glow"
-        }
-       ],
-       "key": "look.plot.growing"
-      },
-      {
-       "when": [
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "hollow.clear"
+                }
+              ],
+              "key": "look.burrow.open"
+            },
+            {
+              "key": "look.burrow.guarded"
+            }
+          ]
+        },
         {
-         "flag": "field.sown"
+          "tag": "aff.listenable",
+          "when": [
+            {
+              "notFlag": "burrow.heard"
+            }
+          ],
+          "text": [
+            {
+              "key": "listen.burrow"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "burrow.heard"
+            }
+          ]
         }
-       ],
-       "key": "look.plot.cold"
+      ]
+    },
+    {
+      "id": "obj.vault.ladder",
+      "zone": "alderreach.seedvault",
+      "loc": "loc.seedvault",
+      "at": [
+        2,
+        2
+      ],
+      "solid": false,
+      "look": {
+        "shape": "stand",
+        "special": "ladder",
+        "labelKey": "label.ladder",
+        "art": "ladder"
       },
-      {
-       "key": "look.plot"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.mill.corin",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.mill",
-   "at": [
-    11,
-    10
-   ],
-   "visibleWhen": [
+      "affords": [
+        {
+          "tag": "aff.passage",
+          "labelKey": "verb.go_up",
+          "effects": [
+            {
+              "goto": {
+                "zone": "alderreach.hollow",
+                "spawn": "burrow"
+              }
+            }
+          ]
+        }
+      ]
+    },
     {
-     "flag": "field.grown"
-    }
-   ],
-   "look": {
-    "shape": "npc",
-    "labelKey": "name.corin",
-    "sprite": "corin"
-   },
-   "affords": [
+      "id": "obj.vault.winch",
+      "zone": "alderreach.seedvault",
+      "loc": "loc.seedvault",
+      "at": [
+        4,
+        5
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.winch",
+        "art": "seedpress"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "vault.winch.mended"
+            }
+          ],
+          "state": "mended"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.tinkerable",
+          "when": [
+            {
+              "flag": "vault.winch.mended"
+            },
+            {
+              "notFlag": "winch.tinkered"
+            }
+          ],
+          "text": [
+            {
+              "key": "tinker.winch"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "winch.tinkered"
+            },
+            {
+              "give": "item.cut.glow"
+            }
+          ]
+        },
+        {
+          "tag": "aff.broken_workings",
+          "when": [
+            {
+              "notFlag": "vault.winch.mended"
+            }
+          ],
+          "puzzle": "pz.mend.winch",
+          "effects": [
+            {
+              "setFlag": "vault.winch.mended"
+            }
+          ],
+          "doneKey": "done.winch"
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "vault.winch.mended"
+                }
+              ],
+              "key": "look.winch.mended"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.mend"
+                }
+              ],
+              "key": "look.winch.seen"
+            },
+            {
+              "key": "look.winch"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "tag": "aff.talkable",
-     "dialogue": "dlg.corin"
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.stall",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    4,
-    19
-   ],
-   "size": [
-    2,
-    1
-   ],
-   "visibleWhen": [
+      "id": "obj.vault.bell",
+      "zone": "alderreach.seedvault",
+      "loc": "loc.seedvault",
+      "at": [
+        8,
+        1
+      ],
+      "solid": false,
+      "anchor": [
+        8.5,
+        2.1
+      ],
+      "note": 392,
+      "look": {
+        "shape": "wall",
+        "special": "chime",
+        "labelKey": "label.vaultbell",
+        "art": "chime",
+        "artAt": [
+          8.5,
+          1.9
+        ]
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "vault.bell.tuned"
+            }
+          ],
+          "state": "tuned"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.resonant",
+          "when": [
+            {
+              "notFlag": "vault.bell.tuned"
+            }
+          ],
+          "puzzle": "pz.tune.vaultbell",
+          "effects": [
+            {
+              "setFlag": "vault.bell.tuned"
+            }
+          ],
+          "doneKey": "done.vaultbell"
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "vault.bell.tuned"
+                }
+              ],
+              "key": "look.vaultbell.tuned"
+            },
+            {
+              "key": "look.vaultbell"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "flag": "market.open"
-    }
-   ],
-   "look": {
-    "shape": "stand",
-    "labelKey": "label.stall",
-    "art": "stall"
-   },
-   "affords": [
+      "id": "obj.vault.cabinet",
+      "zone": "alderreach.seedvault",
+      "loc": "loc.seedvault",
+      "at": [
+        8,
+        4
+      ],
+      "visibleWhen": [
+        {
+          "flag": "vault.winch.mended"
+        }
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.seedcabinet",
+        "art": "seedcabinet"
+      },
+      "affords": [
+        {
+          "tag": "aff.hidden_marking",
+          "when": [
+            {
+              "notFlag": "vault.drawer.found"
+            }
+          ],
+          "text": [
+            {
+              "key": "reveal.drawer"
+            }
+          ],
+          "effects": [
+            {
+              "setFlag": "vault.drawer.found"
+            }
+          ]
+        },
+        {
+          "tag": "aff.takeable",
+          "when": [
+            {
+              "flag": "vault.drawer.found"
+            },
+            {
+              "notFlag": "vault.seed.taken"
+            }
+          ],
+          "text": [
+            {
+              "key": "take.sunbarley"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.seed.sunbarley"
+            },
+            {
+              "setFlag": "vault.seed.taken"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "vault.seed.taken"
+                }
+              ],
+              "key": "look.cabinet.taken"
+            },
+            {
+              "when": [
+                {
+                  "knows": "cap.reveal"
+                }
+              ],
+              "key": "look.cabinet.glint"
+            },
+            {
+              "key": "look.cabinet"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "tag": "aff.lookable",
-     "text": [
-      {
-       "key": "look.stall"
-      }
-     ]
-    }
-   ]
-  },
-  {
-   "id": "obj.yard.pell",
-   "zone": "alderreach.mill_road",
-   "loc": "loc.yard",
-   "at": [
-    6,
-    20
-   ],
-   "visibleWhen": [
+      "id": "obj.vault.plaque",
+      "zone": "alderreach.seedvault",
+      "loc": "loc.seedvault",
+      "at": [
+        5,
+        1
+      ],
+      "solid": false,
+      "anchor": [
+        5.5,
+        2.1
+      ],
+      "look": {
+        "shape": "wall",
+        "labelKey": "label.plaque",
+        "art": "sign",
+        "artAt": [
+          5.5,
+          1.7
+        ]
+      },
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "vault.bell.tuned"
+                }
+              ],
+              "key": "look.plaque.heard"
+            },
+            {
+              "key": "look.plaque"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "flag": "market.open"
-    }
-   ],
-   "look": {
-    "shape": "npc",
-    "labelKey": "name.pell",
-    "sprite": "pell"
-   },
-   "affords": [
+      "id": "obj.yard.plot",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        4,
+        15
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.plot",
+        "art": "plot"
+      },
+      "states": [
+        {
+          "when": [
+            {
+              "flag": "field.reaped"
+            }
+          ],
+          "state": "reaped",
+          "labelKey": "label.plot.field"
+        },
+        {
+          "when": [
+            {
+              "flag": "field.grown"
+            }
+          ],
+          "state": "grown",
+          "labelKey": "label.plot.field"
+        },
+        {
+          "when": [
+            {
+              "flag": "field.sown"
+            }
+          ],
+          "state": "sown",
+          "labelKey": "label.plot.sown"
+        }
+      ],
+      "affords": [
+        {
+          "tag": "aff.plantable",
+          "when": [
+            {
+              "notFlag": "field.sown"
+            }
+          ],
+          "requires": {
+            "when": [
+              {
+                "has": "item.seed.sunbarley"
+              }
+            ],
+            "missingKey": "need.seed"
+          },
+          "text": [
+            {
+              "key": "plant.sunbarley"
+            }
+          ],
+          "effects": [
+            {
+              "take": "item.seed.sunbarley"
+            },
+            {
+              "setFlag": "field.sown"
+            }
+          ]
+        },
+        {
+          "tag": "aff.reapable",
+          "when": [
+            {
+              "flag": "field.grown"
+            },
+            {
+              "notFlag": "field.reaped"
+            }
+          ],
+          "text": [
+            {
+              "key": "reap.sunbarley"
+            }
+          ],
+          "effects": [
+            {
+              "give": "item.sheaf"
+            },
+            {
+              "setFlag": "field.reaped"
+            }
+          ]
+        },
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "when": [
+                {
+                  "flag": "field.reaped"
+                }
+              ],
+              "key": "look.plot.reaped"
+            },
+            {
+              "when": [
+                {
+                  "flag": "field.grown"
+                }
+              ],
+              "key": "look.plot.grown"
+            },
+            {
+              "when": [
+                {
+                  "flag": "field.sown"
+                },
+                {
+                  "flag": "hedge.glow"
+                }
+              ],
+              "key": "look.plot.growing"
+            },
+            {
+              "when": [
+                {
+                  "flag": "field.sown"
+                }
+              ],
+              "key": "look.plot.cold"
+            },
+            {
+              "key": "look.plot"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "tag": "aff.talkable",
-     "dialogue": "dlg.pell"
-    }
-   ]
-  },
-  {
-   "id": "obj.wood.ivy",
-   "zone": "alderreach.wood",
-   "loc": "loc.wood",
-   "at": [
-    16,
-    9
-   ],
-   "visibleWhen": [
+      "id": "obj.mill.corin",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.mill",
+      "at": [
+        11,
+        10
+      ],
+      "visibleWhen": [
+        {
+          "flag": "field.grown"
+        }
+      ],
+      "look": {
+        "shape": "npc",
+        "labelKey": "name.corin",
+        "sprite": "corin"
+      },
+      "affords": [
+        {
+          "tag": "aff.talkable",
+          "dialogue": "dlg.corin"
+        }
+      ]
+    },
     {
-     "flag": "moths.gift"
-    }
-   ],
-   "look": {
-    "shape": "npc",
-    "labelKey": "name.ivy",
-    "sprite": "ivy"
-   },
-   "affords": [
+      "id": "obj.yard.stall",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        4,
+        19
+      ],
+      "size": [
+        2,
+        1
+      ],
+      "visibleWhen": [
+        {
+          "flag": "market.open"
+        }
+      ],
+      "look": {
+        "shape": "stand",
+        "labelKey": "label.stall",
+        "art": "stall"
+      },
+      "affords": [
+        {
+          "tag": "aff.lookable",
+          "text": [
+            {
+              "key": "look.stall"
+            }
+          ]
+        }
+      ]
+    },
     {
-     "tag": "aff.talkable",
-     "dialogue": "dlg.ivy"
+      "id": "obj.yard.pell",
+      "zone": "alderreach.mill_road",
+      "loc": "loc.yard",
+      "at": [
+        6,
+        20
+      ],
+      "visibleWhen": [
+        {
+          "flag": "market.open"
+        }
+      ],
+      "look": {
+        "shape": "npc",
+        "labelKey": "name.pell",
+        "sprite": "pell"
+      },
+      "affords": [
+        {
+          "tag": "aff.talkable",
+          "dialogue": "dlg.pell"
+        }
+      ]
+    },
+    {
+      "id": "obj.wood.ivy",
+      "zone": "alderreach.wood",
+      "loc": "loc.wood",
+      "at": [
+        16,
+        9
+      ],
+      "visibleWhen": [
+        {
+          "flag": "moths.gift"
+        }
+      ],
+      "look": {
+        "shape": "npc",
+        "labelKey": "name.ivy",
+        "sprite": "ivy"
+      },
+      "affords": [
+        {
+          "tag": "aff.talkable",
+          "dialogue": "dlg.ivy"
+        }
+      ]
     }
-   ]
-  }
- ]
+  ]
 }

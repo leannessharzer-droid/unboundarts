@@ -23,6 +23,7 @@ export type Cond = z.infer<typeof Cond>;
 // ---- effects ----
 export const Effect = z.union([
   z.strictObject({ setFlag: Id }),
+  z.strictObject({ clearFlag: Id }), // a thing that comes back: picked greywort regrowing (D73)
   z.strictObject({ give: Id, count: z.number().int().positive().optional() }),
   z.strictObject({ take: Id, count: z.number().int().positive().optional() }),
   z.strictObject({ learnArt: Id }),
@@ -41,6 +42,7 @@ export const ItemDef = z.strictObject({
   nameKey: Key,
   descKey: Key,
   light: z.number().optional(), // how far it lights a dark place, in pixels
+  renewable: z.boolean().optional(), // it grows back where it was picked, so a player can hold more than one (D73)
   uses: z
     .array(
       z.strictObject({

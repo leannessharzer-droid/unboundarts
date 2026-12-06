@@ -61,7 +61,7 @@ describe("bot players", () => {
       const s = newGame(pack);
       runBot(s, pack, `dupe-${i}`, 600);
       expect(new Set(s.discovered).size).toBe(s.discovered.length);
-      for (const [id, n] of s.items) expect(n, `${id} in dupe-${i}`).toBeLessThanOrEqual(id === "item.bread" ? 2 : 1);
+      for (const [id, n] of s.items) if (!pack.items.get(id)!.renewable) expect(n, `${id} in dupe-${i}`).toBeLessThanOrEqual(id === "item.bread" ? 2 : 1);
       expect(s.items.has("item.lantern_damaged") && s.items.has("item.lantern")).toBe(false);
     }
   });

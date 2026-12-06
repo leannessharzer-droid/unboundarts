@@ -61,7 +61,8 @@
     {
       "id": "item.greywort",
       "nameKey": "item.greywort.name",
-      "descKey": "item.greywort.desc"
+      "descKey": "item.greywort.desc",
+      "renewable": true
     },
     {
       "id": "item.salve",
@@ -177,6 +178,21 @@
       "id": "cap.lantern",
       "nameKey": "cap.lantern.name",
       "descKey": "cap.lantern.desc"
+    },
+    {
+      "id": "cap.tinker",
+      "nameKey": "cap.tinker.name",
+      "descKey": "cap.tinker.desc"
+    },
+    {
+      "id": "cap.listen",
+      "nameKey": "cap.listen.name",
+      "descKey": "cap.listen.desc"
+    },
+    {
+      "id": "cap.coax",
+      "nameKey": "cap.coax.name",
+      "descKey": "cap.coax.desc"
     }
   ],
   "senses": [
@@ -245,6 +261,36 @@
         "aff.plantable"
       ],
       "colour": "moss"
+    },
+    {
+      "id": "sense.tinker",
+      "nameKey": "sense.tinker.name",
+      "descKey": "sense.tinker.desc",
+      "grantedBy": "cap.tinker",
+      "tags": [
+        "aff.tinkerable"
+      ],
+      "colour": "amber"
+    },
+    {
+      "id": "sense.listen",
+      "nameKey": "sense.listen.name",
+      "descKey": "sense.listen.desc",
+      "grantedBy": "cap.listen",
+      "tags": [
+        "aff.listenable"
+      ],
+      "colour": "teal"
+    },
+    {
+      "id": "sense.coax",
+      "nameKey": "sense.coax.name",
+      "descKey": "sense.coax.desc",
+      "grantedBy": "cap.coax",
+      "tags": [
+        "aff.coaxable"
+      ],
+      "colour": "moss"
     }
   ],
   "arts": [
@@ -253,7 +299,8 @@
       "nameKey": "art.artifice.name",
       "blurbKey": "art.artifice.blurb",
       "caps": [
-        "cap.mend"
+        "cap.mend",
+        "cap.tinker"
       ],
       "nodes": [
         {
@@ -264,11 +311,10 @@
           "cap": "cap.mend"
         },
         {
-          "id": "node.artifice.quick",
-          "nameKey": "node.artifice.quick.name",
-          "descKey": "node.artifice.quick.desc",
-          "kind": "perk",
-          "perk": "mend_steady",
+          "id": "node.artifice.tinker",
+          "nameKey": "node.artifice.tinker.name",
+          "descKey": "node.artifice.tinker.desc",
+          "kind": "action",
           "after": [
             "node.artifice.mend"
           ],
@@ -276,11 +322,16 @@
             {
               "when": [
                 {
-                  "used": "cap.mend",
-                  "things": 4
+                  "skill": "art.artifice",
+                  "atLeast": 2
                 }
               ],
-              "howKey": "node.artifice.quick.how"
+              "howKey": "node.artifice.tinker.how"
+            }
+          ],
+          "grants": [
+            {
+              "learnCap": "cap.tinker"
             }
           ]
         },
@@ -310,7 +361,8 @@
       "nameKey": "art.resonance.name",
       "blurbKey": "art.resonance.blurb",
       "caps": [
-        "cap.tune"
+        "cap.tune",
+        "cap.listen"
       ],
       "nodes": [
         {
@@ -340,11 +392,10 @@
           ]
         },
         {
-          "id": "node.resonance.ear",
-          "nameKey": "node.resonance.ear.name",
-          "descKey": "node.resonance.ear.desc",
-          "kind": "perk",
-          "perk": "tune_ear",
+          "id": "node.resonance.listen",
+          "nameKey": "node.resonance.listen.name",
+          "descKey": "node.resonance.listen.desc",
+          "kind": "action",
           "after": [
             "node.resonance.tune"
           ],
@@ -352,11 +403,16 @@
             {
               "when": [
                 {
-                  "used": "cap.tune",
-                  "things": 3
+                  "skill": "art.resonance",
+                  "atLeast": 2
                 }
               ],
-              "howKey": "node.resonance.ear.how"
+              "howKey": "node.resonance.listen.how"
+            }
+          ],
+          "grants": [
+            {
+              "learnCap": "cap.listen"
             }
           ]
         },
@@ -423,7 +479,8 @@
       "nameKey": "art.botany.name",
       "blurbKey": "art.botany.blurb",
       "caps": [
-        "cap.graft"
+        "cap.graft",
+        "cap.coax"
       ],
       "nodes": [
         {
@@ -479,6 +536,31 @@
                 }
               ],
               "howKey": "node.botany.sow.how"
+            }
+          ]
+        },
+        {
+          "id": "node.botany.coax",
+          "nameKey": "node.botany.coax.name",
+          "descKey": "node.botany.coax.desc",
+          "kind": "action",
+          "after": [
+            "node.botany.graft"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "skill": "art.botany",
+                  "atLeast": 2
+                }
+              ],
+              "howKey": "node.botany.coax.how"
+            }
+          ],
+          "grants": [
+            {
+              "learnCap": "cap.coax"
             }
           ]
         }
@@ -547,6 +629,30 @@
       "nowKey": "unlock.lantern.now",
       "whereKey": "unlock.lantern.where",
       "nextKey": "unlock.lantern.next"
+    },
+    {
+      "id": "cap.tinker",
+      "kind": "tool",
+      "titleKey": "unlock.tinker.title",
+      "nowKey": "unlock.tinker.now",
+      "whereKey": "unlock.tinker.where",
+      "nextKey": "unlock.tinker.next"
+    },
+    {
+      "id": "cap.listen",
+      "kind": "tool",
+      "titleKey": "unlock.listen.title",
+      "nowKey": "unlock.listen.now",
+      "whereKey": "unlock.listen.where",
+      "nextKey": "unlock.listen.next"
+    },
+    {
+      "id": "cap.coax",
+      "kind": "tool",
+      "titleKey": "unlock.coax.title",
+      "nowKey": "unlock.coax.now",
+      "whereKey": "unlock.coax.where",
+      "nextKey": "unlock.coax.next"
     }
   ],
   "rules": [
@@ -691,6 +797,30 @@
       "kind": "take",
       "labelKey": "verb.reap",
       "priority": 78
+    },
+    {
+      "id": "rule.tinker",
+      "tag": "aff.tinkerable",
+      "verb": "cap.tinker",
+      "kind": "instant",
+      "labelKey": "verb.tinker",
+      "priority": 92
+    },
+    {
+      "id": "rule.listen",
+      "tag": "aff.listenable",
+      "verb": "cap.listen",
+      "kind": "instant",
+      "labelKey": "verb.listen",
+      "priority": 60
+    },
+    {
+      "id": "rule.coax",
+      "tag": "aff.coaxable",
+      "verb": "cap.coax",
+      "kind": "instant",
+      "labelKey": "verb.coax",
+      "priority": 92
     }
   ],
   "companions": [

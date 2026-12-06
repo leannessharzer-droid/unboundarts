@@ -113,6 +113,8 @@ export function applyEffects(s: GameState, pack: Pack, effects: Effect[] | undef
         out.push({ type: "flag", id: e.setFlag });
         logEvent(s, "flag", e.setFlag);
       }
+    } else if ("clearFlag" in e) {
+      if (s.flags.delete(e.clearFlag)) logEvent(s, "unflag", e.clearFlag);
     } else if ("give" in e) {
       const n = e.count ?? 1;
       s.items.set(e.give, count(s, e.give) + n);

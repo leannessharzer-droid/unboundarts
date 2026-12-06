@@ -101,8 +101,8 @@ describe("acceptance tests for the first slice", () => {
   });
 
   it("7. the village project changes the world for good: nothing can undo it and it needs no upkeep", () => {
-    // no effect can clear a flag, so a finished project stays finished
-    expect(json(rawPack)).not.toMatch(/"(clearFlag|unsetFlag)"/);
+    // the only flags that can be cleared are picked things growing back, so a finished project stays finished
+    for (const m of json(rawPack).matchAll(/"clearFlag":"([^"]+)"/g)) expect(m[1]).toMatch(/\.taken$/);
     for (let i = 0; i < 10; i++) {
       const s = newGame(pack);
       playAll(s, `keep-${i}`);
@@ -155,7 +155,7 @@ describe("acceptance tests for the first slice", () => {
       // carry on from the loaded game: nothing doubles
       playAll(b, `mid-${i}-after`);
       expect(new Set(b.discovered).size).toBe(b.discovered.length);
-      for (const [id, n] of b.items) expect(n, id).toBeLessThanOrEqual(id === "item.bread" ? 2 : 1);
+      for (const [id, n] of b.items) if (!pack.items.get(id)!.renewable) expect(n, id).toBeLessThanOrEqual(id === "item.bread" ? 2 : 1);
     }
   });
 

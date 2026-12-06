@@ -55,7 +55,10 @@ export function validatePack(pack: Pack): Problem[] {
   const effects = (where: string, list: Effect[] | undefined) => {
     for (const e of list ?? []) {
       if ("setFlag" in e) flagsSet.add(e.setFlag);
-      else if ("give" in e) {
+      // only a picked thing comes back: a finished project, a choice or a lesson is never undone
+      else if ("clearFlag" in e) {
+        if (!e.clearFlag.endsWith(".taken")) bad(where, `only a picked thing can come back, not ${e.clearFlag}`);
+      } else if ("give" in e) {
         if (!pack.items.has(e.give)) bad(where, `unknown item ${e.give}`);
         itemsGiven.add(e.give);
       } else if ("take" in e) {
@@ -342,8 +345,10 @@ export function validatePack(pack: Pack): Problem[] {
     conds(g.id, g.when);
     effects(g.id, g.effects);
     // it happens once: it must set a flag that its own condition waits on not being set
+    // or it puts back something that was picked, which waits on the picking again (a regrowth, D73)
     const once = g.effects.some((e) => "setFlag" in e && g.when.some((c) => "notFlag" in c && c.notFlag === e.setFlag));
-    if (!once) bad(g.id, "a growth must set a flag its condition waits on, so it happens only once");
+    const regrow = g.effects.some((e) => "clearFlag" in e && g.when.some((c) => "flag" in c && c.flag === e.clearFlag));
+    if (!once && !regrow) bad(g.id, "a growth must set a flag its condition waits on, so it happens only once");
     if (g.effects.some((e) => "goto" in e || "end" in e)) bad(g.id, "a growth cannot move the player or end the game");
   }
   for (const l of pack.leads) {
