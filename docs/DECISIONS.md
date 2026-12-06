@@ -86,6 +86,8 @@ Every choice here would be costly to undo later. Each row says what was decided,
 
 | D69 | 2026-12-05 | **Phones: tap to walk, and play held upright.** The touch stick is gone. Tap the ground and you walk there by the shortest open way; drag to steer. Tap a thing and you walk to it and turn to face it; tap it again to use it. The round button still works. Held upright the world shows tall, the shape of the phone; held sideways or on a laptop it shows wide. Turning the phone mid game turns the view. The practice screens stay wide. | Leanne: "The trackpad for using it on a phone is really awful. Also, there should be a way to play it holding your phone vertically too which is much easier for me." | Medium. The way finding is shared with the test robots, so both walk the same routes. | ✅ |
 
+| D70 | 2026-12-05 | **Tap and a thumb stick, both.** A quick tap walks you there (D69). Press and slide anywhere and a thumb stick appears right under your thumb and walks while you hold it. The Menu has "Walking on a touch screen": Both (the default), Tap only or Stick only. The choice is kept on the device. | Leanne: "I think a trackpad and walk by tapping should both be options." The old stick was fixed to one spot, which is what made it awful; this one goes wherever the thumb lands. | Cheap. | ✅ |
+
 ## Still open
 
 | # | Question | When it must be settled |

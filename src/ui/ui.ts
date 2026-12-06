@@ -73,14 +73,17 @@ export interface EndData {
   copy: (answers: Record<string, string>) => string;
 }
 
+const WALK_KEYS = { both: "ui.walk.both", tap: "ui.walk.tap", stick: "ui.walk.stick" } as const;
+
 export interface UiModel {
   t(key: string, vars?: Record<string, string | number>): string;
   bag(): BagEntry[];
   arts(): ArtEntry[];
   tracker(): TrackerData;
   hint(level: 0 | 1 | 2): string | undefined;
-  settings(): { volume: number; assist: boolean };
+  settings(): { volume: number; assist: boolean; walk: "both" | "tap" | "stick" };
   setVolume(v: number): void;
+  setWalk(w: "both" | "tap" | "stick"): void;
   setAssist(on: boolean): void;
   exportSave(): string;
   importSave(text: string): string | null; // returns an error message or null
@@ -515,6 +518,12 @@ export class UI {
     const volume = h("input", { type: "range", min: "0", max: "100", step: "5", "data-nav": true, input: () => this.model.setVolume(Number(volume.value) / 100) }) as HTMLInputElement;
     volume.value = String(Math.round(s.volume * 100));
     // the easier hands on setting went with the hands on screens (D68)
+    // how a finger walks (D70): one choice of three, the current one lit
+    const walkBtns = (["both", "tap", "stick"] as const).map((w) =>
+      h("button", { class: "btn seg" + (s.walk === w ? " on" : ""), "data-nav": true, "data-walk": w, click: () => {
+        this.model.setWalk(w);
+        for (const b of walkBtns) b.classList.toggle("on", b.dataset.walk === w);
+      } }, t(WALK_KEYS[w])));
     const importBox = h("textarea", { rows: "3", placeholder: t("ui.menu.import.prompt") }) as HTMLTextAreaElement;
     const loadBtn: HTMLElement = h("button", { class: "btn primary", click: () => {
       const err = this.model.importSave(importBox.value);
@@ -530,6 +539,8 @@ export class UI {
       out,
       h("h3", {}, t("ui.menu.settings")),
       h("label", { class: "slider" }, h("span", {}, t("ui.menu.volume")), volume),
+      h("p", { class: "small" }, t("ui.menu.walk")),
+      h("div", { class: "segs" }, ...walkBtns),
       h("button", { class: "btn", "data-nav": true, click: () => this.fullscreen(!((document as any).fullscreenElement ?? (document as any).webkitFullscreenElement)) }, t("ui.menu.fullscreen")),
       h("h3", {}, t("ui.menu.save")),
       h("p", { class: "muted small" }, t("ui.menu.autosave")),
@@ -591,27 +602,75 @@ export class UI {
       void mark.offsetWidth;
       mark.classList.add("pop");
     };
+    // The thumb stick (D70) appears where the thumb lands and follows no fixed spot on the glass.
+    const ring = h("div", { class: "stick-ring", hidden: true });
+    const knob = h("div", { class: "stick-knob" });
+    ring.append(knob);
+    const STICK_R = 46, STICK_AT = 14; // how far the knob can lean, and how far a finger must slide before a press becomes a stick
+    let start = { x: 0, y: 0 }, stick = false;
+    const lean = (x: number, y: number) => {
+      let dx = x - start.x, dy = y - start.y;
+      const d = Math.hypot(dx, dy);
+      if (d > STICK_R) {
+        dx = (dx / d) * STICK_R;
+        dy = (dy / d) * STICK_R;
+      }
+      knob.style.transform = `translate(${dx}px, ${dy}px)`;
+      const m = Math.min(1, d / STICK_R);
+      this.input.setStick(m < 0.18 ? 0 : (dx / STICK_R), m < 0.18 ? 0 : (dy / STICK_R));
+    };
+    const stickOn = () => {
+      stick = true;
+      ring.hidden = false;
+      ring.style.left = `${start.x}px`;
+      ring.style.top = `${start.y}px`;
+      this.input.tap(start.x, start.y, "cancel"); // a stick takes over from any tapped walk
+    };
     zone.addEventListener("pointerdown", (e) => {
       if (id !== null) return;
       id = e.pointerId;
       zone.setPointerCapture(e.pointerId);
-      show(e.clientX, e.clientY);
-      this.input.tap(e.clientX, e.clientY, "down");
+      start = { x: e.clientX, y: e.clientY };
+      stick = false;
+      this.input.noteTouch();
+      const mode = this.model.settings().walk;
+      if (mode === "stick") stickOn();
+      else if (mode === "tap") {
+        show(e.clientX, e.clientY);
+        this.input.tap(e.clientX, e.clientY, "down");
+      }
+      // both: wait to see whether this is a tap or a slide
     });
     zone.addEventListener("pointermove", (e) => {
       if (e.pointerId !== id) return;
-      this.input.tap(e.clientX, e.clientY, "move");
+      const mode = this.model.settings().walk;
+      if (mode === "tap") return this.input.tap(e.clientX, e.clientY, "move");
+      if (!stick && Math.hypot(e.clientX - start.x, e.clientY - start.y) > STICK_AT) stickOn();
+      if (stick) lean(e.clientX, e.clientY);
     });
     const end = (e: PointerEvent) => {
       if (e.pointerId !== id) return;
       id = null;
+      if (stick) {
+        stick = false;
+        ring.hidden = true;
+        knob.style.transform = "";
+        this.input.setStick(0, 0);
+        return;
+      }
+      const mode = this.model.settings().walk;
+      if (mode === "both" && e.type === "pointerup") {
+        // a press that never slid is a tap: walk there, or use the thing tapped
+        show(start.x, start.y);
+        this.input.tap(start.x, start.y, "down");
+      }
       this.input.tap(e.clientX, e.clientY, "up");
     };
     zone.addEventListener("pointerup", end);
     zone.addEventListener("pointercancel", end);
     this.useBtn = h("button", { class: "use", pointerdown: (e) => { e.preventDefault(); this.input.touchPress("use"); } }) as HTMLButtonElement;
     this.lookBtn = h("button", { class: "look", hidden: true, pointerdown: (e) => { e.preventDefault(); this.input.touchPress("look"); } }, this.model.t("verb.look")) as HTMLButtonElement;
-    return h("div", { class: "touch" }, zone, mark, this.lookBtn, this.useBtn);
+    return h("div", { class: "touch" }, zone, mark, ring, this.lookBtn, this.useBtn);
   }
 
   /**

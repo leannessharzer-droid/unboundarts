@@ -735,8 +735,12 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private dragAt = 0;
 
   /** A finger on the open screen. Tap a thing: walk to it, or use it if you are already there. Tap the ground: walk there. Drag: steer. */
-  tapAt(clientX: number, clientY: number, phase: "down" | "move" | "up"): void {
+  tapAt(clientX: number, clientY: number, phase: "down" | "move" | "up" | "cancel"): void {
     const { session } = this;
+    if (phase === "cancel") {
+      this.walk = null;
+      return;
+    }
     if (!session.started || session.busy) return;
     const r = this.game.canvas.getBoundingClientRect();
     const sx = ((clientX - r.left) / r.width) * this.scale.width, sy = ((clientY - r.top) / r.height) * this.scale.height;

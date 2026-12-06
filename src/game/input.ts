@@ -121,8 +121,8 @@ export class Input {
   }
 
   /** Tap to walk: the world listens here for a finger on the open screen (screen coordinates). */
-  onTap: ((x: number, y: number, phase: "down" | "move" | "up") => void) | null = null;
-  tap(x: number, y: number, phase: "down" | "move" | "up"): void {
+  onTap: ((x: number, y: number, phase: "down" | "move" | "up" | "cancel") => void) | null = null;
+  tap(x: number, y: number, phase: "down" | "move" | "up" | "cancel"): void {
     if (phase === "down") this.noteTouch();
     this.onTap?.(x, y, phase);
   }

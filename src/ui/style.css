@@ -236,6 +236,11 @@ textarea { pointer-events: auto; width: 100%; font: 0.8rem ui-monospace, monospa
 /* tap to walk (D69) */
 .tap-zone { pointer-events: auto; position: absolute; inset: 0; touch-action: none; }
 .touch.at-work .tap-zone { pointer-events: none; }
+.stick-ring { position: fixed; width: 112px; height: 112px; margin: -56px 0 0 -56px; border-radius: 50%; border: 2px solid rgba(231, 169, 62, 0.55); background: rgba(20, 17, 15, 0.28); pointer-events: none; }
+.stick-knob { position: absolute; left: 50%; top: 50%; width: 48px; height: 48px; margin: -24px 0 0 -24px; border-radius: 50%; background: rgba(231, 169, 62, 0.75); box-shadow: 0 2px 8px rgba(0, 0, 0, 0.4); }
+.segs { display: flex; gap: 0.35rem; }
+.segs .seg { flex: 1; padding-left: 0.4rem; padding-right: 0.4rem; text-align: center; }
+.segs .seg.on { background: var(--moss); color: #10140c; border-color: var(--moss); }
 .tap-mark { position: fixed; width: 34px; height: 34px; margin: -17px 0 0 -17px; border-radius: 50%; border: 2px solid rgba(231, 169, 62, 0.9); pointer-events: none; opacity: 0; }
 .tap-mark.pop { animation: tapmark 0.45s ease-out; }
 @keyframes tapmark { from { opacity: 1; transform: scale(0.4); } to { opacity: 0; transform: scale(1.4); } }

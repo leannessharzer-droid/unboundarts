@@ -21,9 +21,12 @@ import { PORTRAIT_URL, SHEET_URL, SHEETS } from "./sprites";
 const SAVE_KEY = "unboundarts.toy1b.save";
 const SETTINGS_KEY = "unboundarts.toy.settings";
 
+/** How a finger walks on a touch screen (D70): tap where to go, a thumb stick that appears under the thumb, or both. */
+export type WalkMode = "both" | "tap" | "stick";
 export interface Settings {
   volume: number;
   assist: boolean;
+  walk: WalkMode;
 }
 
 /** What the session needs from the world on screen. */
@@ -69,7 +72,7 @@ function write(key: string, value: string): void {
 export class Session implements UiModel {
   pack: Pack;
   state: GameState;
-  prefs: Settings = { volume: 0.6, assist: false };
+  prefs: Settings = { volume: 0.6, assist: false, walk: "both" };
   ui!: UI;
   world!: WorldView;
   puzzles!: PuzzleRunner;
@@ -88,6 +91,7 @@ export class Session implements UiModel {
         const parsed = JSON.parse(s);
         if (typeof parsed.volume === "number") this.prefs.volume = Math.min(1, Math.max(0, parsed.volume));
         if (typeof parsed.assist === "boolean") this.prefs.assist = parsed.assist;
+        if (["both", "tap", "stick"].includes(parsed.walk)) this.prefs.walk = parsed.walk;
       } catch {
         /* keep the defaults */
       }
@@ -468,6 +472,12 @@ export class Session implements UiModel {
     this.prefs.volume = v;
     this.sound.setVolume(v);
     this.sound.play("tick");
+    write(SETTINGS_KEY, JSON.stringify(this.prefs));
+  }
+
+  setWalk(w: WalkMode): void {
+    this.prefs.walk = w;
+    logEvent(this.state, "walk", w);
     write(SETTINGS_KEY, JSON.stringify(this.prefs));
   }
 

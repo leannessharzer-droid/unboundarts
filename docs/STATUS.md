@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-05. **Build:** 0.15.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-05. **Build:** 0.15.1. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -16,6 +16,7 @@
 - **Feel check 5:** the bench was too easy then unclear. Leanne: the minigames are not fun; she wants lots of skills, levelling up and fun stuff.
 - **0.14.0 (new):** **no more minigames** (D68). Every Art is one press with a burst of light. **Every Art levels up with use**, with notices and a bar in the Arts panel.
 - **0.15.0 (new):** **phone controls rebuilt** (D69). No more stick: tap where to go, tap a person or thing to walk over, tap it again to use it. **Play held upright** as well as sideways.
+- **0.15.1 (new):** tap to walk **and** a thumb stick that appears under your thumb, both on by default (D70). Menu: Both, Tap only or Stick only.
 - **Feel check 6:** waiting. Three quick questions on the phone controls.
 - **Next:** new powers at level milestones (about 4 hours), then more creatures to fight (about 6 hours).
 
@@ -64,7 +65,7 @@
 
 ## Waiting on Leanne
 
-Nothing. The next ask will be to play, not to test a screen.
+Feel check 6: the phone controls, held upright. About 5 minutes.
 
 ## Next, in order
 

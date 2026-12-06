@@ -442,6 +442,53 @@ console.log("11. a new game held upright from the start: walk, talk and open pan
     await ptapEl(".card.panel .panel-head button");
     await sleep(200);
   }
+  // press and slide: a thumb stick appears under the thumb and walks while held (D70)
+  const slide = async (dx, dy, ms) => {
+    const sx = pv.width * 0.3, sy = pv.height * 0.6;
+    await ptouch("touchStart", [[sx, sy]]);
+    for (let i = 1; i <= 5; i++) { await ptouch("touchMove", [[sx + (dx * i) / 5, sy + (dy * i) / 5]]); await sleep(16); }
+    await sleep(100);
+    const ringShown = await pp.evaluate(() => !document.querySelector(".stick-ring").hidden);
+    await pp.screenshot({ path: `${out}u04_stick_${dx}_${dy}.png` });
+    await sleep(ms);
+    await ptouch("touchEnd", []);
+    await sleep(150);
+    return ringShown;
+  };
+  let s0 = await pst();
+  assert.ok(await slide(0, -50, 600), "the stick shows under the thumb");
+  let s1 = await pst();
+  assert.ok(s0.y - s1.y > 30, `the stick walks up (moved ${Math.round(s0.y - s1.y)})`);
+  assert.ok(await pp.evaluate(() => document.querySelector(".stick-ring").hidden), "the stick goes when the thumb lifts");
+  // the Menu offers the three ways; stick only means a tap no longer walks
+  await ptapEl('.tab[data-tab="menu"]');
+  await sleep(250);
+  await pOn(".segs .seg");
+  await ptapEl('.seg[data-walk="stick"]');
+  await sleep(150);
+  await pp.screenshot({ path: `${out}u05_menu_walk.png` });
+  assert.ok(await pp.evaluate(() => document.querySelector('.seg[data-walk="stick"]').classList.contains("on")));
+  await ptapEl(".card.panel .panel-head button");
+  await sleep(200);
+  s0 = await pst();
+  const [qx, qy] = await pScreen(s0.x, s0.y - 90);
+  await ptap(qx, qy);
+  await sleep(700);
+  s1 = await pst();
+  assert.ok(Math.abs(s1.y - s0.y) < 4, "stick only: a tap does not walk");
+  assert.ok(await slide(0, 50, 500), "stick only: the stick still shows");
+  assert.ok((await pst()).y - s1.y > 25, "stick only: the stick walks");
+  // tap only: a slide steers a tapped walk instead of showing a stick
+  await ptapEl('.tab[data-tab="menu"]');
+  await sleep(250);
+  await ptapEl('.seg[data-walk="tap"]');
+  await ptapEl(".card.panel .panel-head button");
+  await sleep(200);
+  assert.equal(await slide(40, 0, 200), false, "tap only: no stick");
+  // the choice is kept for next time
+  assert.equal(await pp.evaluate(() => JSON.parse(localStorage.getItem("unboundarts.toy.settings")).walk), "tap");
+  await pp.evaluate(() => window.__toy.session.setWalk("both"));
+
   // and turning it sideways turns the view back
   await pp.evaluate(() => document.exitFullscreen?.().catch(() => {}));
   await sleep(300);

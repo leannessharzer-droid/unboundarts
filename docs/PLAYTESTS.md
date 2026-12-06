@@ -22,13 +22,13 @@ The same questions are built into the end card of the build, so the answers can 
 | ⏱️ **How long** | About 5 minutes (estimated) |
 | 🛑 **Where to stop** | After you have talked to Hesper and walked up the path to the mill door |
 | 📅 **Asked** | 2026-12-05 |
-| 📥 **Answers** | Waiting |
+| 📥 **Answers** | First ask (0.15.0), before trying it: "a trackpad and walk by tapping should both be options". Built as D70 (0.15.1). Asked again. |
 
 ### The exact questions
 
 | # | Question | Answers | What each answer decides |
 |---|---|---|---|
-| 1 | Is walking by tapping easier than the old stick? | Much easier / A bit easier / About the same / Worse | Easier: keep it and move on to milestone powers. Same or worse: try a stick that appears where your thumb lands. |
+| 1 | Which way of walking do you like best? | Tapping / The thumb stick / Both, depending | Sets the default in the Menu. |
 | 2 | Does holding the phone upright feel good to play? | Yes / Mostly, things are a bit small / No | Small: make the words and buttons bigger upright. No: look at what felt off. |
 | 3 | Did you ever walk somewhere you did not mean to? | Never / Once or twice / Often | Often: taps on words or buttons are leaking through to the ground. |
 
