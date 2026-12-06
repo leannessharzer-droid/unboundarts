@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-05. **Build:** 0.15.1. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-05. **Build:** 0.15.2. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -17,7 +17,7 @@
 - **0.14.0 (new):** **no more minigames** (D68). Every Art is one press with a burst of light. **Every Art levels up with use**, with notices and a bar in the Arts panel.
 - **0.15.0 (new):** **phone controls rebuilt** (D69). No more stick: tap where to go, tap a person or thing to walk over, tap it again to use it. **Play held upright** as well as sideways.
 - **0.15.1 (new):** tap to walk **and** a thumb stick that appears under your thumb, both on by default (D70). Menu: Both, Tap only or Stick only.
-- **Feel check 6:** waiting. Three quick questions on the phone controls.
+- **Feel check 6: passed.** Both ways of walking stay; upright feels good. 0.15.2 keeps the stick faintly in view and makes a tap walk instantly (D71).
 - **Next:** new powers at level milestones (about 4 hours), then more creatures to fight (about 6 hours).
 
 **Practice links:** `?try=mend`, `?try=mend1`, `?try=song`, `?try=screens`, `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
@@ -65,7 +65,7 @@
 
 ## Waiting on Leanne
 
-Feel check 6: the phone controls, held upright. About 5 minutes.
+Nothing. The next ask will be to play.
 
 ## Next, in order
 

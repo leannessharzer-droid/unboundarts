@@ -401,6 +401,8 @@ console.log("11. a new game held upright from the start: walk, talk and open pan
   await ptapEl(".card.title button");
   await sleep(900);
   await pp.screenshot({ path: `${out}u01_upright_start.png` });
+  assert.ok(await pp.evaluate(() => { const r = document.querySelector(".stick-ring"); return !r.hidden && r.classList.contains("rest"); }), "the stick rests faintly in view from the start");
+  await pOn(".stick-ring");
   await pOn(".tab, .use, .lead");
   // a tap on open ground walks there
   const a = await pst();
@@ -448,7 +450,7 @@ console.log("11. a new game held upright from the start: walk, talk and open pan
     await ptouch("touchStart", [[sx, sy]]);
     for (let i = 1; i <= 5; i++) { await ptouch("touchMove", [[sx + (dx * i) / 5, sy + (dy * i) / 5]]); await sleep(16); }
     await sleep(100);
-    const ringShown = await pp.evaluate(() => !document.querySelector(".stick-ring").hidden);
+    const ringShown = await pp.evaluate(() => { const r = document.querySelector(".stick-ring"); return !r.hidden && !r.classList.contains("rest"); });
     await pp.screenshot({ path: `${out}u04_stick_${dx}_${dy}.png` });
     await sleep(ms);
     await ptouch("touchEnd", []);
@@ -459,7 +461,18 @@ console.log("11. a new game held upright from the start: walk, talk and open pan
   assert.ok(await slide(0, -50, 600), "the stick shows under the thumb");
   let s1 = await pst();
   assert.ok(s0.y - s1.y > 30, `the stick walks up (moved ${Math.round(s0.y - s1.y)})`);
-  assert.ok(await pp.evaluate(() => document.querySelector(".stick-ring").hidden), "the stick goes when the thumb lifts");
+  assert.ok(await pp.evaluate(() => { const r = document.querySelector(".stick-ring"); return !r.hidden && r.classList.contains("rest"); }), "the stick goes back to rest, faintly showing, when the thumb lifts");
+  // a tap starts the walk the moment the finger lands, before it lifts (D71)
+  {
+    const p0 = await pst();
+    const [dx, dy] = await pScreen(p0.x, p0.y - 80);
+    await ptouch("touchStart", [[dx, dy]]);
+    await sleep(120);
+    const started = await pp.evaluate(() => !!window.__toy.world.walk);
+    await ptouch("touchEnd", []);
+    assert.ok(started, "walking began while the finger was still down");
+    await pWait();
+  }
   // the Menu offers the three ways; stick only means a tap no longer walks
   await ptapEl('.tab[data-tab="menu"]');
   await sleep(250);
@@ -485,6 +498,7 @@ console.log("11. a new game held upright from the start: walk, talk and open pan
   await ptapEl(".card.panel .panel-head button");
   await sleep(200);
   assert.equal(await slide(40, 0, 200), false, "tap only: no stick");
+  assert.ok(await pp.evaluate(() => document.querySelector(".stick-ring").hidden), "tap only: no resting stick either");
   // the choice is kept for next time
   assert.equal(await pp.evaluate(() => JSON.parse(localStorage.getItem("unboundarts.toy.settings")).walk), "tap");
   await pp.evaluate(() => window.__toy.session.setWalk("both"));

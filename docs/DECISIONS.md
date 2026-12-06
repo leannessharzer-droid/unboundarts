@@ -88,6 +88,8 @@ Every choice here would be costly to undo later. Each row says what was decided,
 
 | D70 | 2026-12-05 | **Tap and a thumb stick, both.** A quick tap walks you there (D69). Press and slide anywhere and a thumb stick appears right under your thumb and walks while you hold it. The Menu has "Walking on a touch screen": Both (the default), Tap only or Stick only. The choice is kept on the device. | Leanne: "I think a trackpad and walk by tapping should both be options." The old stick was fixed to one spot, which is what made it awful; this one goes wherever the thumb lands. | Cheap. | ✅ |
 
+| D71 | 2026-12-06 | **The stick always shows, and a tap walks at once.** The thumb stick rests faintly in the bottom left the whole time (hidden only on Tap only). A tap starts the walk the moment the finger lands instead of when it lifts; if the finger then slides, the walk stops and the stick takes over. Both stays the default. | Feel check 6: "The trackpad circle should be visible the whole time, just very lightly transparent. There's also a tiny delay between the tap to move." Liked both ways ("Both, depending"). | Cheap. | ✅ |
+
 ## Still open
 
 | # | Question | When it must be settled |

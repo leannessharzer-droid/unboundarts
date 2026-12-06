@@ -522,6 +522,7 @@ export class UI {
     const walkBtns = (["both", "tap", "stick"] as const).map((w) =>
       h("button", { class: "btn seg" + (s.walk === w ? " on" : ""), "data-nav": true, "data-walk": w, click: () => {
         this.model.setWalk(w);
+        this.restStick();
         for (const b of walkBtns) b.classList.toggle("on", b.dataset.walk === w);
       } }, t(WALK_KEYS[w])));
     const importBox = h("textarea", { rows: "3", placeholder: t("ui.menu.import.prompt") }) as HTMLTextAreaElement;
@@ -588,6 +589,8 @@ export class UI {
   }
 
   // ------------------------------------------------------------------ touch controls
+  private restStick: () => void = () => {};
+
   private buildTouch(): HTMLElement {
     // Tap to walk (D69): touch anywhere on the open world and you walk there; drag to steer; tap a thing to go to it,
     // tap it again to use it. No stick to find with your thumb.
@@ -602,8 +605,9 @@ export class UI {
       void mark.offsetWidth;
       mark.classList.add("pop");
     };
-    // The thumb stick (D70) appears where the thumb lands and follows no fixed spot on the glass.
-    const ring = h("div", { class: "stick-ring", hidden: true });
+    // The thumb stick (D70) rests faintly in the corner so it is always there to find (D71).
+    // Where the thumb lands it jumps under it, and on lift it goes back to rest.
+    const ring = h("div", { class: "stick-ring rest" });
     const knob = h("div", { class: "stick-knob" });
     ring.append(knob);
     const STICK_R = 46, STICK_AT = 14; // how far the knob can lean, and how far a finger must slide before a press becomes a stick
@@ -619,8 +623,17 @@ export class UI {
       const m = Math.min(1, d / STICK_R);
       this.input.setStick(m < 0.18 ? 0 : (dx / STICK_R), m < 0.18 ? 0 : (dy / STICK_R));
     };
+    const rest = () => {
+      ring.classList.add("rest");
+      ring.style.left = ring.style.top = "";
+      knob.style.transform = "";
+      ring.hidden = this.model.settings().walk === "tap";
+    };
+    rest();
+    this.restStick = rest;
     const stickOn = () => {
       stick = true;
+      ring.classList.remove("rest");
       ring.hidden = false;
       ring.style.left = `${start.x}px`;
       ring.style.top = `${start.y}px`;
@@ -634,12 +647,10 @@ export class UI {
       stick = false;
       this.input.noteTouch();
       const mode = this.model.settings().walk;
-      if (mode === "stick") stickOn();
-      else if (mode === "tap") {
-        show(e.clientX, e.clientY);
-        this.input.tap(e.clientX, e.clientY, "down");
-      }
-      // both: wait to see whether this is a tap or a slide
+      if (mode === "stick") return stickOn();
+      // tap only and both: walk the moment the finger lands; in both, a slide then turns it into the stick
+      show(e.clientX, e.clientY);
+      this.input.tap(e.clientX, e.clientY, "down");
     });
     zone.addEventListener("pointermove", (e) => {
       if (e.pointerId !== id) return;
@@ -653,16 +664,9 @@ export class UI {
       id = null;
       if (stick) {
         stick = false;
-        ring.hidden = true;
-        knob.style.transform = "";
         this.input.setStick(0, 0);
+        rest();
         return;
-      }
-      const mode = this.model.settings().walk;
-      if (mode === "both" && e.type === "pointerup") {
-        // a press that never slid is a tap: walk there, or use the thing tapped
-        show(start.x, start.y);
-        this.input.tap(start.x, start.y, "down");
       }
       this.input.tap(e.clientX, e.clientY, "up");
     };

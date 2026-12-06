@@ -22,7 +22,7 @@ The same questions are built into the end card of the build, so the answers can 
 | ⏱️ **How long** | About 5 minutes (estimated) |
 | 🛑 **Where to stop** | After you have talked to Hesper and walked up the path to the mill door |
 | 📅 **Asked** | 2026-12-05 |
-| 📥 **Answers** | First ask (0.15.0), before trying it: "a trackpad and walk by tapping should both be options". Built as D70 (0.15.1). Asked again. |
+| 📥 **Answers** | First ask (0.15.0), before trying it: "a trackpad and walk by tapping should both be options". Built as D70 (0.15.1). Asked again. **2026-12-06, on 0.15.1:** 1 Both, depending. 2 Upright feels good. 3 Never walked by mistake. Notes: stick circle should always show, faintly; a tiny delay on tap to walk. Both fixed in 0.15.2 (D71). **Passed: "it's good for phone now."** |
 
 ### The exact questions
 
