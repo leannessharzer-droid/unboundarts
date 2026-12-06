@@ -1,5 +1,6 @@
 // The session ties the rules to the screen. It owns the game state, runs every interaction from start to finish,
 // decides what the player is shown and keeps the save up to date.
+import { gainXp } from "../core/skills";
 import { levelProgress, skillLevel } from "../core/skills";
 import { BUILD } from "../content";
 import { loadPack, nameVars, t as tr, type Pack } from "../core/content";
@@ -364,6 +365,39 @@ export class Session implements UiModel {
       const events = applyEffects(this.state, this.pack, fx);
       await this.present(events, () => this.ui.say(this.t(how === "fled" ? "beast.done.fled" : "beast.done.calm")));
     });
+  }
+
+  // ------------------------------------------------------------------ a swarm that fights for the light (D74)
+  private swarmDef() {
+    return this.pack.zones.get(this.state.zone)?.swarm;
+  }
+
+  /** Look at the swarm: what they are and, when some are reeling, what to do now. */
+  studySwarm(dizzy: boolean): Promise<void> {
+    return this.guard(async () => {
+      logEvent(this.state, "study", "swarm");
+      await this.ui.say(this.t(dizzy ? "swarm.look.dizzy" : "swarm.look"));
+    });
+  }
+
+  /** Every moth sent off. */
+  swarmDone(): Promise<void> {
+    return this.guard(async () => {
+      const sw = this.swarmDef();
+      if (!sw) return;
+      logEvent(this.state, "fight", "swarm");
+      const events = applyEffects(this.state, this.pack, sw.doneEffects);
+      await this.present(events, () => this.ui.say(this.t("swarm.done")));
+    });
+  }
+
+  /** A fight move that is an Art practised: a hum is Resonance, smoke is Apothecary. Earns experience without stopping the fight for words. */
+  fightPractice(verb: string, item?: string): void {
+    if (item) applyEffects(this.state, this.pack, [{ take: item }]);
+    const events = [...gainXp(this.state, this.pack, verb, "act", false), ...applyEffects(this.state, this.pack, [])];
+    logEvent(this.state, "fightmove", verb);
+    this.refreshHud();
+    if (events.length) void this.present(events);
   }
 
   /** Out of hearts. Nothing is lost: you come to at the Waylodge with everything you had. */

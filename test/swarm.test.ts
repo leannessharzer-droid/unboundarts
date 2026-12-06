@@ -52,7 +52,7 @@ describe("Wickmoths (D74)", () => {
     expect(left(sw)).toBe(0);
   });
 
-  it("smoke sets moths reeling as they fly in, and none will dart at you while you stand in it", () => {
+  it("a smudge tossed toward the nest sets moths reeling as they fly in, and none will dart at you while you stand in it", () => {
     const sw = newSwarm([5, 3], 5);
     const p = { x: sw.nestX + 30, y: sw.nestY };
     smokeSwarm(sw, p);
@@ -62,6 +62,15 @@ describe("Wickmoths (D74)", () => {
     expect(sw.moths.some((m) => m.state === "dizzy")).toBe(true);
     run(sw, p, SWARM.smokeMs);
     expect(sw.smoke).toBe(null); // it thins away
+  });
+
+  it("from further off the smudge still lands where they fly, not at your feet", () => {
+    const sw = newSwarm([5, 3], 6);
+    const p = { x: sw.nestX + 110, y: sw.nestY };
+    smokeSwarm(sw, p);
+    expect(Math.hypot(sw.smoke!.x - sw.nestX, sw.smoke!.y - sw.nestY)).toBeLessThan(SWARM.smokeR);
+    run(sw, p, 1500);
+    expect(sw.moths.filter((m) => m.state === "dizzy").length).toBeGreaterThanOrEqual(3);
   });
 
   it("dizziness wears off, so the window to flare is real but not forever", () => {

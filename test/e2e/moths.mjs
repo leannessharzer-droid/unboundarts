@@ -1,0 +1,125 @@
+// Fights the wickmoths in a real browser from the ?try=moths practice link (D74).
+// It checks the facts after every step and saves screenshots to test/e2e/out for a human (or Claude) to look at.
+// Usage: npm run build, serve dist on port 4173, then: node test/e2e/moths.mjs
+import { createRequire } from "node:module";
+import assert from "node:assert/strict";
+import { AUTO_POWER_CARDS } from "./solvers.mjs";
+const require = createRequire(import.meta.url);
+const { chromium } = require("playwright");
+
+const URL_ = (process.env.TOY_URL ?? "http://localhost:4173/") + "?try=moths";
+const out = new URL("./out/", import.meta.url).pathname;
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
+const browser = await chromium.launch();
+const ctx = await browser.newContext({ viewport: { width: 1280, height: 720 } });
+await ctx.addInitScript(AUTO_POWER_CARDS);
+const errors = [];
+let page;
+const shot = (name) => page.screenshot({ path: `${out}moths_${name}.png` });
+const m = () => page.evaluate(() => {
+  const w = window.__toy.world, s = window.__toy.session.state, mo = w.moths;
+  return {
+    hp: mo?.hp, left: mo ? mo.sw.moths.filter((x) => x.state !== "gone").length : 0, dizzy: mo ? mo.sw.moths.filter((x) => x.state === "dizzy").length : 0,
+    smoke: !!mo?.sw.smoke, d: mo ? Math.hypot(s.x - mo.sw.nestX, s.y - mo.sw.nestY) : 0, busy: window.__toy.session.busy,
+    prompt: document.querySelector(".prompt:not([hidden])")?.textContent ?? "", say: document.querySelector(".say:not([hidden]) p")?.textContent ?? "",
+    items: Object.fromEntries(s.items), flags: [...s.flags].filter((f) => /moths\.cleared|lantern\.bright/.test(f)),
+    xp: Object.fromEntries(s.skills),
+  };
+});
+const open = async () => {
+  page = await ctx.newPage();
+  page.on("pageerror", (e) => errors.push(String(e)));
+  page.on("console", (msg) => { if (msg.type() === "error") errors.push(msg.text()); });
+  await page.goto(URL_);
+  await page.waitForFunction(() => window.__toy?.session?.started && window.__toy.world.moths && !window.__toy.session.busy, null, { timeout: 20000 });
+  await sleep(300);
+};
+/** Walk toward the nest until this close. */
+const approach = async (to) => {
+  const t0 = Date.now();
+  while ((await m()).d > to && Date.now() - t0 < 6000) {
+    const dir = await page.evaluate(() => { const w = window.__toy.world, s = window.__toy.session.state; return [w.moths.sw.nestX - s.x, w.moths.sw.nestY - s.y]; });
+    const k = Math.abs(dir[0]) > Math.abs(dir[1]) ? (dir[0] > 0 ? "ArrowRight" : "ArrowLeft") : dir[1] > 0 ? "ArrowDown" : "ArrowUp";
+    await page.keyboard.down(k); await sleep(90); await page.keyboard.up(k);
+  }
+};
+
+try {
+  console.log("1. the cellar has wickmoths, and a smudge is offered first");
+  await open();
+  let st = await m();
+  assert.equal(st.left, 6);
+  assert.equal(st.hp, 3);
+  await approach(150);
+  st = await m();
+  assert.match(st.prompt, /Light a smudge.*Wickmoths/);
+  await shot("01_near");
+
+  console.log("2. standing still near them, a moth takes aim, darts and stings: a heart goes");
+  const t0 = Date.now();
+  while ((await m()).hp === 3 && Date.now() - t0 < 8000) await sleep(100);
+  assert.equal((await m()).hp, 2, "a dart landed");
+  await shot("02_stung");
+
+  console.log("3. a smudge tossed toward the nest sets them reeling, and earns Apothecary experience");
+  const apo0 = (await m()).xp["art.apothecary"] ?? 0;
+  await page.keyboard.press("Space");
+  await sleep(1600);
+  st = await m();
+  assert.ok(st.smoke, "a cloud hangs there");
+  assert.ok(st.dizzy >= 2, `moths reel in the smoke (${st.dizzy})`);
+  assert.equal(st.items["item.smudge"], 1, "one bundle used");
+  assert.ok((st.xp["art.apothecary"] ?? 0) > apo0, "Apothecary experience");
+  await shot("03_smoke");
+
+  console.log("4. too far to flare: the prompt says to step closer; up close, a flare sends the dizzy ones off");
+  if (!/Flare/.test(st.prompt)) assert.match(st.prompt, /Step closer|salve/); // hurt, a salve comes first
+  for (let i = 0; i < 30 && (await m()).left > 0; i++) {
+    st = await m();
+    if (/Flare/.test(st.prompt)) await page.keyboard.press("Space");
+    else if (/Light a smudge/.test(st.prompt) && !st.smoke) await page.keyboard.press("Space");
+    else if (/Hum/.test(st.prompt)) await page.keyboard.press("Space");
+    else if (/salve/i.test(st.prompt)) await page.keyboard.press("Space");
+    else await approach(Math.max(30, st.d - 30));
+    await sleep(250);
+    if (i === 3) await shot("04_fighting");
+  }
+  // the last one goes with a word, and the dust
+  await page.waitForFunction(() => /dust/.test(document.querySelector(".say:not([hidden]) p")?.textContent ?? ""), null, { timeout: 8000 });
+  await shot("05_cleared");
+  for (let i = 0; i < 6 && (await m()).busy; i++) { await page.keyboard.press("Space"); await sleep(300); }
+  st = await m();
+  assert.equal(st.left, 0);
+  assert.ok(st.flags.includes("moths.cleared"), "the cellar is clear");
+  assert.equal(st.items["item.wickdust"], 1, "wick dust gathered");
+
+  console.log("5. a salve gives back a heart in a fight");
+  await page.close();
+  await open();
+  await approach(150);
+  // at one heart left, the salve comes first
+  while ((await m()).hp > 1) await sleep(100);
+  await sleep(150);
+  st = await m();
+  assert.match(st.prompt, /salve/i, `prompt: ${st.prompt}`);
+  await page.keyboard.press("Space");
+  await sleep(300);
+  st = await m();
+  assert.ok(st.hp >= 2, "healed");
+  assert.equal(st.items["item.salve"] ?? 0, 0, "the salve is used up");
+
+  console.log("6. out of hearts: you come to at the Waylodge with everything you had");
+  const t1 = Date.now();
+  while ((await m()).hp > 0 && (await page.evaluate(() => window.__toy.session.state.zone)) === "alderreach.mill_cellar" && Date.now() - t1 < 20000) await sleep(150);
+  await page.waitForFunction(() => window.__toy.session.state.zone === "alderreach.waylodge", null, { timeout: 8000 });
+  await shot("06_down");
+  assert.equal((await page.evaluate(() => window.__toy.session.state.items.get("item.smudge"))), 2, "nothing lost");
+
+  assert.deepEqual(errors, []);
+  console.log("MOTHS PASSED");
+} catch (e) {
+  console.log("FAILED:", e.message, JSON.stringify(await m().catch(() => ({}))));
+  await shot("FAIL").catch(() => {});
+  process.exitCode = 1;
+}
+await browser.close();

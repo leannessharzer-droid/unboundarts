@@ -287,4 +287,23 @@ describe("the Arts' trees", () => {
     const back = deserialize(JSON.stringify(file), pack);
     expect(back.nodes.has("node.artifice.fit")).toBe(true);
   });
+
+  it("the still bench: smudge bundles once Apothecary teaches Smudge, and bright oil from wick dust (D74)", () => {
+    const s = newGame(pack);
+    applyEffects(s, pack, [{ learnArt: "art.apothecary" }, { give: "item.greywort" }, { give: "item.wickdust" }]);
+    const bench = obj("obj.lodge.bench");
+    expect(actionsFor(bench, s, pack).some((a) => a.rule.verb === "cap.smudge")).toBe(false); // not learned yet
+    s.skills.set("art.apothecary", xpFor(3));
+    applyEffects(s, pack, []);
+    expect(s.caps.has("cap.smudge")).toBe(true);
+    const smudge = actionsFor(bench, s, pack).find((a) => a.rule.verb === "cap.smudge")!;
+    beginAction(s, pack, smudge);
+    expect(s.items.get("item.smudge")).toBe(1);
+    expect(s.items.has("item.greywort")).toBe(false);
+    const oil = actionsFor(bench, s, pack).find((a) => a.rule.id === "rule.oil")!;
+    beginAction(s, pack, oil);
+    expect(s.flags.has("lantern.bright")).toBe(true);
+    expect(s.items.has("item.wickdust")).toBe(false);
+    expect(actionsFor(bench, s, pack).some((a) => a.rule.id === "rule.oil")).toBe(false); // once is enough
+  });
 });

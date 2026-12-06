@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-05. **Build:** 0.17.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-05. **Build:** 0.18.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -17,12 +17,13 @@
 - **0.14.0 (new):** **no more minigames** (D68). Every Art is one press with a burst of light. **Every Art levels up with use**, with notices and a bar in the Arts panel.
 - **0.15.0 (new):** **phone controls rebuilt** (D69). No more stick: tap where to go, tap a person or thing to walk over, tap it again to use it. **Play held upright** as well as sideways.
 - **0.15.1 (new):** tap to walk **and** a thumb stick that appears under your thumb, both on by default (D70). Menu: Both, Tap only or Stick only.
-- **0.17.0 (new):** **level 3 powers** (D73). Artifice teaches **Tinker**, Resonance teaches **Listen**, Botany teaches **Coax**. Each works on things you already know and leads to 8 new discoveries.
+- **0.18.0 (new):** **wickmoths**, a second kind of fight in the mill cellar (D74). Hum or smudge smoke makes them reel, a flare sends them off. Apothecary level 3 teaches **Smudge**. Salves heal in fights. The reward makes your lantern brighter for good.
+- **0.17.0:** **level 3 powers** (D73). Artifice teaches **Tinker**, Resonance teaches **Listen**, Botany teaches **Coax**. Each works on things you already know and leads to 8 new discoveries.
 - **0.16.0:** a third way to walk on a phone: a **fixed pad** in the corner (D72). Menu: Tap and stick, Tap and pad, Tap only, Stick only. The resting stick sits higher.
 - **Feel check 6: passed.** Both ways of walking stay; upright feels good. 0.15.2 keeps the stick faintly in view and makes a tap walk instantly (D71).
 - **Next:** new powers at level milestones (about 4 hours), then more creatures to fight (about 6 hours).
 
-**Practice links:** `?try=mend`, `?try=mend1`, `?try=song`, `?try=screens`, `?try=wood`, `?try=hollow` and `?try=vault` drop you into each new part without touching your real save.
+**Practice links:** `?try=mend`, `?try=mend1`, `?try=song`, `?try=screens`, `?try=wood`, `?try=hollow`, `?try=vault` and `?try=moths` drop you into each new part without touching your real save.
 
 ## Where everything lives
 
@@ -74,7 +75,7 @@ Nothing. The next ask will be to play.
 | | Stage | What it is | Starts when |
 |---|---|---|---|
 | ⭐ | Milestone powers | Level 3 done (0.17.0). The next set follows, same pattern | Now |
-| ⚔️ | More fights | Creatures beaten different ways with your Arts | Next |
+| ⚔️ | More fights | Wickmoths done (0.18.0). Next: the sleeper under the Hollow | Now |
 | 🗺️ | M2 | Decided after Feel check 4 | Later |
 
 ## What Playtest 2 changed in the plan

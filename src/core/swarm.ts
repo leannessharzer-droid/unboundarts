@@ -49,6 +49,7 @@ export const SWARM = {
   humReach: 96, // px: a hum reaches every moth this close
   flareReach: 78, // px: a flare reaches every dizzy moth this close
   smokeR: 46, // px: the cloud's size
+  smokeThrow: 80, // px: how far a lit bundle is tossed toward the nest
   smokeMs: 9000,
   cooldownMs: 1100, // between one moth's dart and the next one picking you out
 } as const;
@@ -161,9 +162,11 @@ export function humSwarm(sw: Swarm, player: { x: number; y: number }): number {
   return n;
 }
 
-/** Light a smudge bundle where the player stands. */
+/** Light a smudge bundle and toss it toward the nest: the cloud lands between you and them, where they fly. */
 export function smokeSwarm(sw: Swarm, player: { x: number; y: number }): void {
-  sw.smoke = { x: player.x, y: player.y, ms: SWARM.smokeMs };
+  const dx = sw.nestX - player.x, dy = sw.nestY - player.y, d = Math.hypot(dx, dy) || 1;
+  const throwTo = Math.min(SWARM.smokeThrow, d);
+  sw.smoke = { x: player.x + (dx / d) * throwTo, y: player.y + (dy / d) * throwTo, ms: SWARM.smokeMs };
 }
 
 /** A flare of the lantern: every dizzy moth near enough leaves for good. */

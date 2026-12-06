@@ -142,6 +142,18 @@ const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; 
       "seen.hollow", "beast.note.known", "beast.thorn.seen", "beast.calm", "hollow.clear"],
     items: { "item.lantern_awake": 1, "item.mothmap": 1, "item.cut.glow": 1 },
   },
+  // the wickmoths in the mill cellar (D74): late in the story, the wheel humming, two smudge bundles and a salve in the Bag
+  moths: {
+    zone: "alderreach.mill_cellar", spawn: "ladder", caps: ["cap.mend", "cap.tune", "cap.fetch", "cap.brew", "cap.reveal", "cap.graft", "cap.lantern", "cap.tinker", "cap.smudge"],
+    arts: ["art.apothecary", "art.botany"],
+    flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill",
+      "seen.mill_inside", "mill.grain.taken", "mill.flour.made", "yard.oven.mended", "bread.baked", "tam.met", "yard.chime.tuned", "mill.stone.tuned", "seen.cellar",
+      "cellar.bread.left", "thrum.friend", "lens.fetched", "thrum.named", "thrum.name.pip", "waylodge.open", "greywort.taken", "salve.made", "thrum.paw.healed",
+      "chat.hesper.wood", "oven.tin.told", "mill.tin.taken", "seen.wood", "stump.glow", "grafted.glow", "hollow.thorn", "grafted.thorn", "moths.gift",
+      "chat.wren.map", "chat.wren.glow", "chat.wren.thorn", "lantern.awake", "lantern.perk.wide", "chat.hesper.waking", "said.remark.wake", "said.remark.hollow",
+      "seen.hollow", "beast.note.known", "beast.thorn.seen", "beast.calm", "hollow.clear", "lever.tinkered"],
+    items: { "item.lantern_awake": 1, "item.mothmap": 1, "item.smudge": 2, "item.salve": 1 },
+  },
   mend: {
     zone: "alderreach.mill_road", spawn: "start", at: [14, 21.4], caps: ["cap.mend"],
     flags: ["seen.yard", "q.fetch.started", "voice.kind", "mill.lantern.taken", "mill.scrap.taken", "yard.pump.mended", "mill.sluice.mended", "seen.mill",

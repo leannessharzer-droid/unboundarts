@@ -995,5 +995,6 @@
   "fight.salved": "You smear the salve on and the sting eases.",
   "disc.lantern.bright": "A lantern that burns bright",
   "disc.wickmoths": "The cellar's wickmoths, sent off",
-  "disc.moths": "The moths bring a map"
+  "disc.moths": "The moths bring a map",
+  "verb.fight.closer": "Step closer to flare"
 }
