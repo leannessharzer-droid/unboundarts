@@ -243,6 +243,14 @@ console.log("8. a second graft on the lamp hedge: witchlight thorn");
 await leave("exit.wood", "alderreach.wood");
 await goTo("obj.wood.bramble");
 await use(/bramble cane/i);
+// Botany is level 3 by now, so the bramble also offers Coax (D73): the player picks the cane
+if ((await ui()).card === "What do you do?") {
+  const opts = await page.$$eval(".layer:not([hidden]) .card.small button", (els) => els.map((e) => e.textContent));
+  const i = opts.findIndex((o) => /take|cane/i.test(o));
+  assert.ok(i >= 0, `no take in ${opts.join(" | ")}`);
+  await page.locator(".layer:not([hidden]) .card.small button").nth(i).click();
+  await sleep(200);
+}
 await advance();
 await goTo("obj.wood.stump");
 await use(/Graft/);

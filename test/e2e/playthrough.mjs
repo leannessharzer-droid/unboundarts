@@ -764,7 +764,7 @@ await page.keyboard.press("k");
 await sleep(300);
 await shot("arts_trees");
 const panel = await page.evaluate(() => document.querySelector(".card.panel")?.textContent ?? "");
-assert.match(panel, /Steady hand/);
+assert.match(panel, /Tinker/); // a level power shows in the Arts panel (D73)
 assert.match(panel, /Apothecary/);
 await page.keyboard.press("Escape");
 await sleep(200);
