@@ -113,6 +113,7 @@ describe("play log", () => {
     const sum = summarize(s, pack);
     expect(sum.firstUse).toEqual([
       { power: "art.artifice", seconds: 11, on: "obj.yard.pump", things: 2 },
+      { power: "cap.tinker", seconds: null, on: null, things: 0 }, // two first mends reach Artifice level 2 (D73)
       { power: "art.resonance", seconds: null, on: null, things: 0 },
     ]);
     const text = playLogText(s, BUILD, { q1: "Yes" }, pack);

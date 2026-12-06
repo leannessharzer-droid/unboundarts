@@ -593,9 +593,6 @@
   "node.resonance.answer.how": "Hum something out of hiding.",
   "node.apothecary.remedy.name": "Remedies",
   "node.apothecary.remedy.desc": "Crush, pour and warm a remedy at a bench.",
-  "node.apothecary.hand.name": "Careful hand",
-  "node.apothecary.hand.desc": "Gold lasts longer on the heat before it browns.",
-  "node.apothecary.hand.how": "Brew a fine remedy. A paste, not a juice. Gold, not brown.",
   "ui.node.learned": "New in your Arts: {name}",
   "zone.wood": "Thornwick Wood",
   "loc.wood": "Thornwick Wood",
@@ -920,7 +917,7 @@
   "cap.listen.name": "Listen",
   "cap.listen.desc": "Put your ear to a thing and hear what it hides.",
   "cap.coax.name": "Coax",
-  "cap.coax.desc": "Hands round a plant, a little patience, and it grows for you now instead of next spring.",
+  "cap.coax.desc": "Hands round a plant and a little patience: it grows for you now instead of next spring.",
   "verb.tinker": "Tinker",
   "verb.listen": "Listen",
   "verb.coax": "Coax",
@@ -953,7 +950,7 @@
   "unlock.coax.next": "Picked herbs come back. A grafted plant can do more than it shows.",
   "tinker.pump": "You reseat the leather and file the valve smooth. The pump runs sweet and cold now. The overflow finds its way down to the stream bank.",
   "tinker.lever": "You true the linkage and grease the gate. The sluice opens a hand wider and the wheel finds a steady beat. Under the splash there is a low hum that was not there before.",
-  "tinker.winch": "You trim the pawl and wind a new turn of rope. The cage now rides all the way to the top shelf. Up there, in a stoppered jar, pale threads of glowcap still glow. You take a pinch.",
+  "tinker.winch": "You trim the pawl and wind a new turn of rope. The cage now rides all the way to the top shelf. Up there, in a stoppered jar, pale threads of glowcap still glow.",
   "pz.tune.wheel.title": "The mill wheel's hum",
   "done.wheel": "The wheel's hum settles into one deep true note. Every board of the mill seems to lean into it. Corin will hear the difference.",
   "listen.barrels": "You knock along the row. One barrel answers hollow, with a dry papery whisper inside. Behind a false front: a bundle of notes in oilcloth, in Odile's tidy hand. Most are about the mill. One just says: the sluice wants a hand wider.",
@@ -969,5 +966,6 @@
   "disc.listen.burrow": "Something asleep under the Hollow",
   "disc.listen.hearth": "The fire that never went out",
   "disc.coax.hedge": "The hedge in flower",
-  "disc.coax.bramble": "The path behind the bramble"
+  "disc.coax.bramble": "The path behind the bramble",
+  "take.winch.glow": "You ride the cage up and take a pinch of glowcap from the jar. There is plenty left."
 }

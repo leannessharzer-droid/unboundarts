@@ -299,8 +299,7 @@
       "nameKey": "art.artifice.name",
       "blurbKey": "art.artifice.blurb",
       "caps": [
-        "cap.mend",
-        "cap.tinker"
+        "cap.mend"
       ],
       "nodes": [
         {
@@ -361,8 +360,7 @@
       "nameKey": "art.resonance.name",
       "blurbKey": "art.resonance.blurb",
       "caps": [
-        "cap.tune",
-        "cap.listen"
+        "cap.tune"
       ],
       "nodes": [
         {
@@ -451,26 +449,6 @@
           "descKey": "node.apothecary.remedy.desc",
           "kind": "action",
           "cap": "cap.brew"
-        },
-        {
-          "id": "node.apothecary.hand",
-          "nameKey": "node.apothecary.hand.name",
-          "descKey": "node.apothecary.hand.desc",
-          "kind": "perk",
-          "perk": "brew_hand",
-          "after": [
-            "node.apothecary.remedy"
-          ],
-          "ways": [
-            {
-              "when": [
-                {
-                  "flag": "salve.fine"
-                }
-              ],
-              "howKey": "node.apothecary.hand.how"
-            }
-          ]
         }
       ]
     },
@@ -479,8 +457,7 @@
       "nameKey": "art.botany.name",
       "blurbKey": "art.botany.blurb",
       "caps": [
-        "cap.graft",
-        "cap.coax"
+        "cap.graft"
       ],
       "nodes": [
         {

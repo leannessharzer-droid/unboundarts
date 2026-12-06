@@ -3598,7 +3598,25 @@
           "effects": [
             {
               "setFlag": "winch.tinkered"
+            }
+          ]
+        },
+        {
+          "tag": "aff.takeable",
+          "when": [
+            {
+              "flag": "winch.tinkered"
             },
+            {
+              "lacks": "item.cut.glow"
+            }
+          ],
+          "text": [
+            {
+              "key": "take.winch.glow"
+            }
+          ],
+          "effects": [
             {
               "give": "item.cut.glow"
             }

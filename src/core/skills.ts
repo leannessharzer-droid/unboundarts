@@ -19,7 +19,11 @@ export function levelOf(xp: number): number {
 
 /** Which Art a verb belongs to, if any. */
 export function artOfVerb(pack: Pack, verb: string): string | null {
-  for (const a of pack.arts.values()) if (a.caps.includes(verb)) return a.id;
+  for (const a of pack.arts.values()) {
+    if (a.caps.includes(verb)) return a.id;
+    // a power one of its nodes grants later, at a level milestone (D73)
+    if (a.nodes.some((n) => n.grants?.some((g) => "learnCap" in g && g.learnCap === verb))) return a.id;
+  }
   return null;
 }
 

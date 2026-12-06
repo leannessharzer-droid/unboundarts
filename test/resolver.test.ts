@@ -1,3 +1,4 @@
+import { artOfVerb, xpFor } from "../src/core/skills";
 import { describe, expect, it } from "vitest";
 import { loadPack, nameVars, t } from "../src/core/content";
 import {
@@ -247,25 +248,24 @@ describe("leads and hints", () => {
     finishItemUse(s, pack, use);
     expect(s.flags.has("thrum.paw.healed")).toBe(true);
     expect(s.items.has("item.salve")).toBe(false);
-    // a fine salve teaches the Careful hand perk
-    applyEffects(s, pack, [{ setFlag: "salve.fine" }]);
-    expect(s.nodes.has("node.apothecary.hand")).toBe(true);
     expect(beginAction(s, pack, send).kind).toBe("text");
   });
 });
 
 describe("the Arts' trees", () => {
-  it("a node is learned by doing: Steady hand after mending four different things", () => {
+  it("a level milestone is a new power: Artifice level 2 teaches Tinker, which only works on mended things (D73)", () => {
     const s = newGame(pack);
     applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
-    expect(s.nodes.has("node.artifice.mend")).toBe(true);
-    expect(hasPerk(s, pack, "mend_steady")).toBe(false);
-    for (const id of ["obj.a", "obj.b", "obj.c"]) noteUse(s, "cap.mend", id);
-    noteUse(s, "cap.mend", "obj.a"); // the same thing twice counts once
-    expect(applyEffects(s, pack, []).some((e) => e.type === "node")).toBe(false);
-    noteUse(s, "cap.mend", "obj.d");
-    expect(applyEffects(s, pack, []).filter((e) => e.type === "node").map((e) => (e as { id: string }).id)).toEqual(["node.artifice.quick"]);
-    expect(hasPerk(s, pack, "mend_steady")).toBe(true);
+    expect(s.caps.has("cap.tinker")).toBe(false); // learning the Art is not enough
+    expect(actionsFor(obj("obj.yard.pump"), s, pack).some((a) => a.rule.verb === "cap.tinker")).toBe(false);
+    s.skills.set("art.artifice", xpFor(2));
+    const got = applyEffects(s, pack, []);
+    expect(got.filter((e) => e.type === "node").map((e) => (e as { id: string }).id)).toEqual(["node.artifice.tinker"]);
+    expect(s.caps.has("cap.tinker")).toBe(true);
+    expect(actionsFor(obj("obj.yard.pump"), s, pack).some((a) => a.rule.verb === "cap.tinker")).toBe(false); // still broken
+    applyEffects(s, pack, [{ setFlag: "yard.pump.mended" }]);
+    expect(actionsFor(obj("obj.yard.pump"), s, pack).some((a) => a.rule.verb === "cap.tinker")).toBe(true);
+    expect(artOfVerb(pack, "cap.tinker")).toBe("art.artifice"); // tinkering earns Artifice experience
   });
 
   it("a node waits for the nodes it comes after, and never comes from an Art not yet learned", () => {
