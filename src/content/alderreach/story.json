@@ -3267,6 +3267,26 @@
           "flag": "bramble.coaxed"
         }
       ]
+    },
+    {
+      "id": "disc.wickmoths",
+      "size": "medium",
+      "nameKey": "disc.wickmoths",
+      "when": [
+        {
+          "flag": "moths.cleared"
+        }
+      ]
+    },
+    {
+      "id": "disc.lantern.bright",
+      "size": "medium",
+      "nameKey": "disc.lantern.bright",
+      "when": [
+        {
+          "flag": "lantern.bright"
+        }
+      ]
     }
   ],
   "leads": [

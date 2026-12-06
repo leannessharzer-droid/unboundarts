@@ -386,7 +386,32 @@
           ],
           "flat": true
         }
-      ]
+      ],
+      "swarm": {
+        "id": "swarm.wickmoths",
+        "nameKey": "swarm.wickmoths.name",
+        "at": [
+          8,
+          3
+        ],
+        "count": 6,
+        "when": [
+          {
+            "flag": "lever.tinkered"
+          },
+          {
+            "notFlag": "moths.cleared"
+          }
+        ],
+        "doneEffects": [
+          {
+            "setFlag": "moths.cleared"
+          },
+          {
+            "give": "item.wickdust"
+          }
+        ]
+      }
     },
     {
       "id": "alderreach.wood",
@@ -2576,6 +2601,30 @@
       },
       "affords": [
         {
+          "tag": "aff.oil",
+          "when": [
+            {
+              "has": "item.wickdust"
+            },
+            {
+              "notFlag": "lantern.bright"
+            }
+          ],
+          "text": [
+            {
+              "key": "done.oil"
+            }
+          ],
+          "effects": [
+            {
+              "take": "item.wickdust"
+            },
+            {
+              "setFlag": "lantern.bright"
+            }
+          ]
+        },
+        {
           "tag": "aff.brewable",
           "when": [
             {
@@ -2605,13 +2654,34 @@
           "doneKey": "done.salve"
         },
         {
+          "tag": "aff.smudge",
+          "requires": {
+            "when": [
+              {
+                "has": "item.greywort"
+              }
+            ],
+            "missingKey": "need.greywort"
+          },
+          "text": [
+            {
+              "key": "done.smudge"
+            }
+          ],
+          "effects": [
+            {
+              "take": "item.greywort"
+            },
+            {
+              "give": "item.smudge"
+            }
+          ]
+        },
+        {
           "tag": "aff.brewable",
           "when": [
             {
               "flag": "salve.made"
-            },
-            {
-              "lacks": "item.salve"
             }
           ],
           "requires": {

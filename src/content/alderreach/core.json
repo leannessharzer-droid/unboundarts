@@ -95,7 +95,9 @@
             }
           ]
         }
-      ]
+      ],
+      "renewable": true,
+      "fight": "heal"
     },
     {
       "id": "item.cut.glow",
@@ -141,6 +143,18 @@
       "id": "item.sunbread",
       "nameKey": "item.sunbread.name",
       "descKey": "item.sunbread.desc"
+    },
+    {
+      "id": "item.smudge",
+      "nameKey": "item.smudge.name",
+      "descKey": "item.smudge.desc",
+      "renewable": true,
+      "fight": "smoke"
+    },
+    {
+      "id": "item.wickdust",
+      "nameKey": "item.wickdust.name",
+      "descKey": "item.wickdust.desc"
     }
   ],
   "caps": [
@@ -193,6 +207,11 @@
       "id": "cap.coax",
       "nameKey": "cap.coax.name",
       "descKey": "cap.coax.desc"
+    },
+    {
+      "id": "cap.smudge",
+      "nameKey": "cap.smudge.name",
+      "descKey": "cap.smudge.desc"
     }
   ],
   "senses": [
@@ -291,6 +310,16 @@
         "aff.coaxable"
       ],
       "colour": "moss"
+    },
+    {
+      "id": "sense.smudge",
+      "nameKey": "sense.smudge.name",
+      "descKey": "sense.smudge.desc",
+      "grantedBy": "cap.smudge",
+      "tags": [
+        "aff.smudge"
+      ],
+      "colour": "violet"
     }
   ],
   "arts": [
@@ -449,6 +478,31 @@
           "descKey": "node.apothecary.remedy.desc",
           "kind": "action",
           "cap": "cap.brew"
+        },
+        {
+          "id": "node.apothecary.smudge",
+          "nameKey": "node.apothecary.smudge.name",
+          "descKey": "node.apothecary.smudge.desc",
+          "kind": "action",
+          "after": [
+            "node.apothecary.remedy"
+          ],
+          "ways": [
+            {
+              "when": [
+                {
+                  "skill": "art.apothecary",
+                  "atLeast": 3
+                }
+              ],
+              "howKey": "node.apothecary.smudge.how"
+            }
+          ],
+          "grants": [
+            {
+              "learnCap": "cap.smudge"
+            }
+          ]
         }
       ]
     },
@@ -630,6 +684,14 @@
       "nowKey": "unlock.coax.now",
       "whereKey": "unlock.coax.where",
       "nextKey": "unlock.coax.next"
+    },
+    {
+      "id": "cap.smudge",
+      "kind": "tool",
+      "titleKey": "unlock.smudge.title",
+      "nowKey": "unlock.smudge.now",
+      "whereKey": "unlock.smudge.where",
+      "nextKey": "unlock.smudge.next"
     }
   ],
   "rules": [
@@ -798,6 +860,22 @@
       "kind": "instant",
       "labelKey": "verb.coax",
       "priority": 45
+    },
+    {
+      "id": "rule.smudge",
+      "tag": "aff.smudge",
+      "verb": "cap.smudge",
+      "kind": "instant",
+      "labelKey": "verb.smudge",
+      "priority": 84
+    },
+    {
+      "id": "rule.oil",
+      "tag": "aff.oil",
+      "verb": "cap.brew",
+      "kind": "instant",
+      "labelKey": "verb.oil",
+      "priority": 88
     }
   ],
   "companions": [

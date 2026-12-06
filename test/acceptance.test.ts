@@ -32,7 +32,7 @@ describe("acceptance tests for the first slice", () => {
   it("2. every thing you can carry has a use, a clue or a trade value", () => {
     const text = json(rawPack);
     const useless = [...pack.items.keys()].filter((id) => {
-      const used = [`"has":"${id}"`, `"take":"${id}"`, `"treatItem":"${id}"`].some((p) => text.includes(p));
+      const used = [`"has":"${id}"`, `"take":"${id}"`, `"treatItem":"${id}"`].some((p) => text.includes(p)) || !!pack.items.get(id)!.fight; // a job in a fight counts (D74)
       return !used && !(pack.items.get(id)!.uses ?? []).length;
     });
     expect(useless).toEqual([]);
@@ -42,7 +42,7 @@ describe("acceptance tests for the first slice", () => {
     for (let i = 0; i < 20; i++) {
       const s = newGame(pack);
       playAll(s, `bag-${i}`);
-      expect(s.items.size, `bag-${i}: ${[...s.items.keys()].join(", ")}`).toBeLessThanOrEqual(6);
+      expect(s.items.size, `bag-${i}: ${[...s.items.keys()].join(", ")}`).toBeLessThanOrEqual(7); // room for a smudge bundle kept for fights (D74)
     }
   });
 

@@ -75,6 +75,14 @@ function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string
       moves.push({ label: `beast:treat`, run: () => follow(s, pack, applyEffects(s, pack, [{ take: cr.treatItem }, ...cr.calmEffects])) });
     }
   }
+  // a swarm: the bot can only open it the ways a player can (a hum, or smoke), and needs a lantern to flare
+  const sw = zone.swarm;
+  if (sw && allHold(s, sw.when)) {
+    const lantern = ["item.lantern", "item.lantern_lensed", "item.lantern_awake"].some((i) => s.items.has(i));
+    const smoke = [...s.items.keys()].find((i) => pack.items.get(i)?.fight === "smoke");
+    if (lantern && s.caps.has("cap.tune")) moves.push({ label: `swarm:hum`, run: () => follow(s, pack, applyEffects(s, pack, sw.doneEffects)) });
+    if (lantern && smoke) moves.push({ label: `swarm:smoke`, run: () => follow(s, pack, applyEffects(s, pack, [{ take: smoke }, ...sw.doneEffects])) });
+  }
   for (const itemId of s.items.keys()) {
     for (const use of itemUses(s, pack, itemId)) {
       moves.push({ label: `use:${use.useId}`, run: () => follow(s, pack, finishItemUse(s, pack, use)) });

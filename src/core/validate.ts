@@ -207,6 +207,14 @@ export function validatePack(pack: Pack): Problem[] {
       flagsRead.add(cr.noteFlag);
       if (cr.thornHost && !pack.objects.has(cr.thornHost)) bad(cr.id, `unknown object ${cr.thornHost}`);
     }
+    if (zone.swarm) {
+      const sw = zone.swarm;
+      key(sw.id, sw.nameKey);
+      conds(sw.id, sw.when);
+      effects(sw.id, sw.doneEffects);
+      // a swarm has to be openable by some Art: a hum always can, smoke needs something that makes smoke
+      if (![...pack.items.values()].some((i) => i.fight === "smoke")) bad(sw.id, "nothing makes smoke for this swarm");
+    }
     for (const a of zone.areas ?? []) effects(`${zone.id}/${a.id}`, a.onEnter);
     if (zone.raceFlag) flagsRead.add(zone.raceFlag);
     for (const cameo of zone.cameos ?? []) {
@@ -360,6 +368,8 @@ export function validatePack(pack: Pack): Problem[] {
   // ---- cross checks ----
   for (const f of flagsRead) if (!flagsSet.has(f)) bad(f, "this flag is checked but nothing ever sets it");
   for (const f of flagsSet) if (!flagsRead.has(f)) bad(f, "this flag is set but nothing ever checks it");
+  // a thing with a job in a fight is used there (D74)
+  for (const i of pack.items.values()) if (i.fight) itemsUsed.add(i.id);
   for (const item of pack.items.keys()) {
     if (!itemsGiven.has(item)) bad(item, "nothing in the game gives this item");
     if (!itemsUsed.has(item)) bad(item, "this item has no practical use");

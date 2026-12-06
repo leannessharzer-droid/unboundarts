@@ -42,7 +42,8 @@ export const ItemDef = z.strictObject({
   nameKey: Key,
   descKey: Key,
   light: z.number().optional(), // how far it lights a dark place, in pixels
-  renewable: z.boolean().optional(), // it grows back where it was picked, so a player can hold more than one (D73)
+  renewable: z.boolean().optional(),
+  fight: z.enum(["smoke", "heal"]).optional(), // what it does in a fight (D74): smoke makes flying things reel, heal gives back a heart // it grows back where it was picked, so a player can hold more than one (D73)
   uses: z
     .array(
       z.strictObject({
@@ -325,6 +326,17 @@ export const ZoneDef = z.strictObject({
       treatItem: Id, // what treating it needs and uses
       thornFlag: Id, // set by looking at it while it is open: you see what is wrong with it
       noteFlag: Id, // set by looking at it once you know Resonance: you hear its note
+    })
+    .optional(),
+  // A swarm that fights for the light: wickmoths (D74). Its rules live in src/core/swarm.ts.
+  swarm: z
+    .strictObject({
+      id: Id,
+      nameKey: Key,
+      at: z.tuple([z.number(), z.number()]), // the nest, in tiles
+      count: z.number().int().min(1).max(12),
+      when: z.array(Cond),
+      doneEffects: z.array(Effect), // every moth sent off
     })
     .optional(),
   // A way out that the player simply walks into: a doorway, a gap in a fence. Its tiles can be walked on only while it is open.
