@@ -4,7 +4,7 @@
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/phone.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { makeSolvers } from "./solvers.mjs";
+import { makeSolvers, AUTO_POWER_CARDS } from "./solvers.mjs";
 const require = createRequire(import.meta.url);
 const { chromium, devices } = require("playwright");
 
@@ -15,6 +15,7 @@ const T = 32;
 const proxy = !/localhost|127\.0\.0\.1/.test(URL_) && process.env.HTTPS_PROXY ? { server: process.env.HTTPS_PROXY } : undefined;
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], proxy });
 const ctx = await browser.newContext({ ...devices["Pixel 7 landscape"] });
+await ctx.addInitScript(AUTO_POWER_CARDS);
 const page = await ctx.newPage();
 const cdp = await ctx.newCDPSession(page);
 const errors = [];
@@ -373,6 +374,7 @@ await shot("turned_upright");
 console.log("11. a new game held upright from the start: walk, talk and open panels");
 {
   const pctx = await browser.newContext({ ...devices["Pixel 7"] });
+  await pctx.addInitScript(AUTO_POWER_CARDS);
   const pp = await pctx.newPage();
   const pcdp = await pctx.newCDPSession(pp);
   pp.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

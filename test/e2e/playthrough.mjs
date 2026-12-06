@@ -3,7 +3,7 @@
 // Usage: npm run build, serve dist on port 4173, then: node test/e2e/playthrough.mjs
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { makeSolvers } from "./solvers.mjs";
+import { makeSolvers, AUTO_POWER_CARDS } from "./solvers.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 
@@ -15,6 +15,7 @@ const proxy = !/localhost|127\.0\.0\.1/.test(URL_) && process.env.HTTPS_PROXY ? 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"], proxy });
 const ctx = await browser.newContext({ viewport: { width: 1366, height: 768 }, deviceScaleFactor: 1 });
 await ctx.grantPermissions(["clipboard-read", "clipboard-write"]).catch(() => {});
+await ctx.addInitScript(AUTO_POWER_CARDS);
 const page = await ctx.newPage();
 const errors = [];
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });

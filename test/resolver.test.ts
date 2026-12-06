@@ -253,12 +253,14 @@ describe("leads and hints", () => {
 });
 
 describe("the Arts' trees", () => {
-  it("a level milestone is a new power: Artifice level 2 teaches Tinker, which only works on mended things (D73)", () => {
+  it("a level milestone is a new power: Artifice level 3 teaches Tinker, which only works on mended things (D73)", () => {
     const s = newGame(pack);
     applyEffects(s, pack, [{ learnArt: "art.artifice" }]);
     expect(s.caps.has("cap.tinker")).toBe(false); // learning the Art is not enough
     expect(actionsFor(obj("obj.yard.pump"), s, pack).some((a) => a.rule.verb === "cap.tinker")).toBe(false);
     s.skills.set("art.artifice", xpFor(2));
+    expect(applyEffects(s, pack, []).some((e) => e.type === "node")).toBe(false); // level 2 is not enough
+    s.skills.set("art.artifice", xpFor(3));
     const got = applyEffects(s, pack, []);
     expect(got.filter((e) => e.type === "node").map((e) => (e as { id: string }).id)).toEqual(["node.artifice.tinker"]);
     expect(s.caps.has("cap.tinker")).toBe(true);

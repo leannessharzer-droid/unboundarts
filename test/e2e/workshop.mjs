@@ -2,12 +2,13 @@
 // ?try=echo and ?try=song open exactly one screen and nothing else.
 import { createRequire } from "node:module";
 import assert from "node:assert/strict";
-import { makeSolvers } from "./solvers.mjs";
+import { makeSolvers, AUTO_POWER_CARDS } from "./solvers.mjs";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
 const URL_ = process.env.TOY_URL ?? "http://localhost:4173/";
 const browser = await chromium.launch();
 const page = await browser.newPage({ viewport: { width: 1366, height: 768 } });
+await page.addInitScript(AUTO_POWER_CARDS);
 const errors = [];
 page.on("pageerror", (e) => errors.push(String(e)));
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -16,9 +17,12 @@ const { solveMend, solveTune } = makeSolvers({ page, sleep, toClient });
 try {
   await page.goto(URL_ + "?try=screens");
   const levels = { mend: [], tune: [] };
-  for (let n = 0; n < 11; n++) {
+  let total = 1;
+  for (let n = 0; n < total; n++) {
     await page.waitForSelector(".say:not([hidden]) p", { timeout: 15000 });
-    assert.match(await page.textContent(".say:not([hidden]) p"), /^(Mend|Cracked Song) \d+ of \d+: .+ Level \d of 5\.$/);
+    const intro = await page.textContent(".say:not([hidden]) p");
+    assert.match(intro, /^(Mend|Cracked Song) \d+ of \d+: .+ Level \d of 5\.$/);
+    total = Number(intro.match(/of (\d+):/)[1]); // every screen in the content, however many there are
     await page.keyboard.press("e");
     await page.waitForFunction(() => window.__toy.overlay.active, null, { timeout: 5000 });
     const { type, tier } = await page.evaluate(() => window.__toy.overlay.view.def);

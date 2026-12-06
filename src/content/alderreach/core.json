@@ -322,7 +322,7 @@
               "when": [
                 {
                   "skill": "art.artifice",
-                  "atLeast": 2
+                  "atLeast": 3
                 }
               ],
               "howKey": "node.artifice.tinker.how"
@@ -402,7 +402,7 @@
               "when": [
                 {
                   "skill": "art.resonance",
-                  "atLeast": 2
+                  "atLeast": 3
                 }
               ],
               "howKey": "node.resonance.listen.how"
@@ -529,7 +529,7 @@
               "when": [
                 {
                   "skill": "art.botany",
-                  "atLeast": 2
+                  "atLeast": 3
                 }
               ],
               "howKey": "node.botany.coax.how"

@@ -202,3 +202,19 @@ export function makeSolvers(h) {
 
   return { solveMend, solveTune, benchState, tuneState, active };
 }
+
+/**
+ * Level milestone power cards (D73) can come up in the middle of any walk. Most runs are checking something else,
+ * so this closes them the way a player would, with the card's own button, after a moment to read it.
+ * A run that wants to look at one sets window.__keepPowerCards = true.
+ */
+export const AUTO_POWER_CARDS = () => {
+  setInterval(() => {
+    if (window.__keepPowerCards) return;
+    const card = document.querySelector(".layer:not([hidden]) .card.unlock");
+    const title = card?.querySelector("h2")?.textContent ?? "";
+    if (!/level \d+:/i.test(title)) return;
+    if (!card.dataset.seenAt) card.dataset.seenAt = String(Date.now());
+    else if (Date.now() - Number(card.dataset.seenAt) > 400) card.querySelector("button.primary")?.click();
+  }, 150);
+};

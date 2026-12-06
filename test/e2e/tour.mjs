@@ -1,6 +1,7 @@
 // Takes pictures of places in the real game without playing through it: sets the facts, stands the player
 // on a spot and saves what the screen shows. Used for look tests and for checking art.
 // Usage: serve dist on port 4173, then: node test/e2e/tour.mjs [name ...]   (no names: every stop)
+import { AUTO_POWER_CARDS } from "./solvers.mjs";
 import { createRequire } from "node:module";
 const require = createRequire(import.meta.url);
 const { chromium } = require("playwright");
@@ -30,7 +31,9 @@ const STOPS = {
 };
 
 const browser = await chromium.launch({ args: ["--use-gl=angle", "--use-angle=swiftshader", "--enable-unsafe-swiftshader", "--ignore-gpu-blocklist"] });
-const page = await (await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 })).newPage();
+const tctx = await browser.newContext({ viewport: { width: 1280, height: 720 }, deviceScaleFactor: 1 });
+await tctx.addInitScript(AUTO_POWER_CARDS);
+const page = await tctx.newPage();
 const errors = [];
 page.on("console", (m) => { if (m.type() === "error") errors.push(m.text()); });
 page.on("pageerror", (e) => errors.push(String(e)));
