@@ -10,7 +10,7 @@
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "validate": "vitest run test/content.test.ts",
-    "e2e": "node test/e2e/playthrough.mjs && node test/e2e/phone.mjs && node test/e2e/extras.mjs && node test/e2e/wood.mjs && node test/e2e/vault.mjs && node test/e2e/workshop.mjs"
+    "e2e": "node test/e2e/playthrough.mjs && node test/e2e/phone.mjs && node test/e2e/extras.mjs && node test/e2e/wood.mjs && node test/e2e/vault.mjs && node test/e2e/workshop.mjs && node test/e2e/moths.mjs"
   },
   "dependencies": {
     "phaser": "^4.2.1",
