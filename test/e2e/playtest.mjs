@@ -45,6 +45,11 @@ try {
   await page.click(".pt-note-btn");
   await page.waitForSelector(".pt-card textarea");
   assert.equal(await page.evaluate(() => window.__toy.session.busy), true, "the game holds still");
+  // the moment is snapped before the card: a real picture of the game, not a blank one
+  const shotSrc = await page.getAttribute(".pt-shot img", "src");
+  assert.match(shotSrc ?? "", /^data:image\/jpeg;base64,/);
+  assert.ok(shotSrc.length > 8000, "the picture has something in it");
+  assert.equal(await page.locator(".pt-mic").count(), 1, "Chrome can listen, so the Speak button is there");
   await page.keyboard.type("dddd the moths are wasd cute");
   await page.screenshot({ path: `${out}playtest_01_note.png` });
   await page.click(".pt-send");
@@ -55,6 +60,7 @@ try {
   assert.equal(posts.length, 1);
   assert.equal(posts[0].kind, "note");
   assert.match(posts[0].note, /moths are wasd cute/);
+  assert.match(posts[0].image ?? "", /^data:image\/jpeg/, "the snapshot is sent with the words");
   assert.equal(posts[0].ctx.zone, "alderreach.mill_cellar");
   assert.ok(posts[0].ctx.build, "the build is attached");
 
@@ -70,8 +76,11 @@ try {
     const q = await page.textContent(".pt-q");
     if (n === 0) await page.screenshot({ path: `${out}playtest_02_question.png` });
     assert.equal(await page.locator(".pt-send").isDisabled(), true, "an answer is needed first");
-    await page.locator(".pt-choices button").first().click();
+    // the third: none of the choices fit, so just type an answer
+    if (n === 2) await page.fill(".pt-card textarea", "neither really, I want a bigger fight");
+    else await page.locator(".pt-choices button").first().click();
     if (n === 1) await page.fill(".pt-card textarea", "loved it");
+    assert.equal(await page.locator(".pt-send").isDisabled(), false);
     await page.click(".pt-send");
     // the next question can follow at once, so wait for this one to go rather than for the card to vanish
     await page.waitForFunction((q) => document.querySelector(".pt-q")?.textContent !== q, q, { timeout: 6000 });
@@ -82,6 +91,8 @@ try {
   assert.equal(sent.length, 3);
   assert.deepEqual(sent.map((p) => p.question), ["understood", "feel", "tool"]);
   assert.equal(sent[1].note, "loved it");
+  assert.equal(sent[2].answer, "(own answer)");
+  assert.match(sent[2].note, /bigger fight/);
   assert.equal(sent[0].check, "fc7");
   assert.ok(sent[0].ctx.lastEvents.some((e) => /fight swarm/.test(e)), "what just happened is attached");
 

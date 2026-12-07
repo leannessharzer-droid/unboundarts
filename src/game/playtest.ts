@@ -29,6 +29,17 @@ export interface Check {
   questions: Question[];
 }
 
+interface SpeechRec {
+  lang: string;
+  interimResults: boolean;
+  continuous: boolean;
+  onresult: ((e: { results: ArrayLike<ArrayLike<{ transcript: string }>> }) => void) | null;
+  onend: (() => void) | null;
+  onerror: (() => void) | null;
+  start(): void;
+  stop(): void;
+}
+
 const ENDPOINT = "/api/playtest";
 const QUEUE_KEY = "unboundarts.playtest.queue";
 const DONE_KEY = "unboundarts.playtest.done";
@@ -69,6 +80,28 @@ function context(session: Session) {
   };
 }
 
+/** A picture of the game as it is now, small enough to send: a JPEG at most 960 wide. */
+function snapshot(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const game = (window as unknown as { __toy?: { world?: { game?: { renderer?: { snapshot(cb: (img: HTMLImageElement | unknown) => void): void } } } } }).__toy?.world?.game;
+    if (!game?.renderer) return resolve(null);
+    const timer = setTimeout(() => resolve(null), 1500);
+    game.renderer.snapshot((img) => {
+      clearTimeout(timer);
+      if (!(img instanceof HTMLImageElement)) return resolve(null);
+      const draw = () => {
+        const k = Math.min(1, 960 / img.width), c = document.createElement("canvas");
+        c.width = Math.round(img.width * k);
+        c.height = Math.round(img.height * k);
+        c.getContext("2d")!.drawImage(img, 0, 0, c.width, c.height);
+        resolve(c.toDataURL("image/jpeg", 0.72));
+      };
+      if (img.complete) draw();
+      else img.onload = draw;
+    });
+  });
+}
+
 async function send(entry: object): Promise<boolean> {
   const queue = [...read<object[]>(QUEUE_KEY, []), entry];
   const left: object[] = [];
@@ -80,7 +113,8 @@ async function send(entry: object): Promise<boolean> {
       left.push(e);
     }
   }
-  write(QUEUE_KEY, left);
+  // a picture is too big to keep on the phone for later: an unsent one keeps its words and drops the picture
+  write(QUEUE_KEY, left.map((e) => ({ ...e, image: undefined })));
   return left.length === 0;
 }
 
@@ -94,12 +128,19 @@ const css = `
 .pt-choices button,.pt-send,.pt-skip{font:600 16px/1.2 system-ui,sans-serif;border-radius:9px;padding:12px 14px;border:2px solid #c9b48a;background:#fffaf0;color:#2b2118;text-align:left;cursor:pointer}
 .pt-choices button.on{border-color:#5d7a3a;background:#e3eed2}
 .pt-decides{font:13px/1.35 system-ui,sans-serif;color:#6b5a44;margin:0 0 10px}
-.pt-card textarea{width:100%;box-sizing:border-box;min-height:70px;border-radius:8px;border:2px solid #c9b48a;padding:8px;font:15px/1.35 system-ui,sans-serif;background:#fffdf6}
+.pt-card textarea{width:100%;box-sizing:border-box;min-height:70px;border-radius:8px;border:2px solid #c9b48a;padding:8px;font:15px/1.35 system-ui,sans-serif;background:#fffdf6;color:#2b2118}
+.pt-card textarea::placeholder{color:#9a8b74}
 .pt-row{display:flex;gap:8px;justify-content:flex-end;margin-top:10px}
 .pt-send{background:#5d7a3a;color:#fff;border-color:#5d7a3a;text-align:center}
 .pt-send:disabled{opacity:.45}
 .pt-skip{background:transparent;text-align:center}
 .pt-note-btn{position:fixed;left:max(10px,env(safe-area-inset-left));top:calc(max(10px,env(safe-area-inset-top)) + 52px);z-index:40;font:600 13px/1 system-ui,sans-serif;padding:9px 11px;border-radius:20px;border:2px solid #e7a93e;background:rgba(36,28,20,.85);color:#f4ecd8;cursor:pointer}
+.pt-shot{margin:0 0 10px;display:flex;flex-direction:column;gap:6px}
+.pt-shot img{width:100%;border-radius:8px;border:2px solid #c9b48a}
+.pt-shot .pt-skip{align-self:flex-start;padding:6px 10px;font-size:13px}
+.pt-mic{margin-top:8px;font:600 15px/1 system-ui,sans-serif;padding:10px 12px;border-radius:9px;border:2px solid #c9b48a;background:#fffaf0;color:#2b2118;cursor:pointer}
+.pt-mic.on{background:#d8432c;color:#fff;border-color:#d8432c}
+.pt-card{max-height:calc(100vh - 32px);overflow:auto}
 .pt-toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);z-index:60;background:#2b2118;color:#f4ecd8;padding:9px 14px;border-radius:18px;font:14px system-ui,sans-serif}
 `;
 
@@ -117,12 +158,26 @@ function toast(msg: string): void {
 }
 
 /** Show a card and wait for the player. Returns the answer, or null for "not now". Keys never reach the game while it is open. */
-function card(opts: { tag: string; text: string; choices: string[]; decides?: string; notePlaceholder: string; sendLabel: string }): Promise<{ choice: string | null; note: string } | null> {
+function card(opts: { tag: string; text: string; choices: string[]; decides?: string; notePlaceholder: string; sendLabel: string; image?: string }): Promise<{ choice: string | null; note: string; image: string | null } | null> {
   return new Promise((resolve) => {
     const veil = el("div", "pt-veil"), box = el("div", "pt-card");
     box.append(el("div", "pt-tag", opts.tag), el("p", "pt-q", opts.text));
     let choice: string | null = null;
+    let image: string | null = opts.image ?? null;
+    let stopMic = () => {};
     const send = el("button", "pt-send", opts.sendLabel) as HTMLButtonElement;
+    // a typed (or spoken) answer is always enough: no choice has to fit
+    const ready = () => (send.disabled = !choice && !note.value.trim());
+    if (image) {
+      const shot = el("div", "pt-shot"), img = el("img"), drop = el("button", "pt-skip", "Remove picture");
+      img.src = image;
+      drop.onclick = () => {
+        image = null;
+        shot.remove();
+      };
+      shot.append(img, drop);
+      box.append(shot);
+    }
     if (opts.choices.length) {
       const list = el("div", "pt-choices");
       for (const c of opts.choices) {
@@ -130,7 +185,7 @@ function card(opts: { tag: string; text: string; choices: string[]; decides?: st
         b.onclick = () => {
           choice = c;
           for (const x of list.children) x.classList.toggle("on", x === b);
-          send.disabled = false;
+          ready();
         };
         list.append(b);
       }
@@ -140,11 +195,42 @@ function card(opts: { tag: string; text: string; choices: string[]; decides?: st
     if (opts.decides) box.append(el("p", "pt-decides", opts.decides));
     const note = el("textarea");
     note.placeholder = opts.notePlaceholder;
-    note.oninput = () => {
-      if (!opts.choices.length) send.disabled = !note.value.trim();
-    };
-    if (!opts.choices.length) send.disabled = true;
+    note.oninput = ready;
     box.append(note);
+    // speak instead of typing, where the browser can turn speech into words
+    const Rec = (window as unknown as { SpeechRecognition?: new () => SpeechRec; webkitSpeechRecognition?: new () => SpeechRec }).SpeechRecognition ??
+      (window as unknown as { webkitSpeechRecognition?: new () => SpeechRec }).webkitSpeechRecognition;
+    let rec: SpeechRec | null = null;
+    if (Rec) {
+      const mic = el("button", "pt-mic", "🎤 Speak");
+      const stopRec = () => {
+        rec?.stop();
+        rec = null;
+        mic.textContent = "🎤 Speak";
+        mic.classList.remove("on");
+      };
+      mic.onclick = () => {
+        if (rec) return stopRec();
+        rec = new Rec();
+        rec.lang = "en-CA";
+        rec.interimResults = true;
+        rec.continuous = true;
+        const base = note.value ? note.value.replace(/\s*$/, " ") : "";
+        rec.onresult = (e) => {
+          let said = "";
+          for (let i = 0; i < e.results.length; i++) said += e.results[i]![0]!.transcript;
+          note.value = base + said;
+          ready();
+        };
+        rec.onend = () => stopRec();
+        rec.onerror = () => stopRec();
+        rec.start();
+        mic.textContent = "■ Stop listening";
+        mic.classList.add("on");
+      };
+      box.append(mic);
+      stopMic = stopRec;
+    }
     const skip = el("button", "pt-skip", "Not now");
     const row = el("div", "pt-row");
     row.append(skip, send);
@@ -153,7 +239,8 @@ function card(opts: { tag: string; text: string; choices: string[]; decides?: st
     const stop = (e: Event) => e.stopPropagation();
     veil.addEventListener("keydown", stop, true);
     veil.addEventListener("keyup", stop, true);
-    const close = (v: { choice: string | null; note: string } | null) => {
+    const close = (v: { choice: string | null; note: string; image: string | null } | null) => {
+      stopMic();
       window.removeEventListener("keydown", swallow, true);
       veil.remove();
       resolve(v);
@@ -166,9 +253,10 @@ function card(opts: { tag: string; text: string; choices: string[]; decides?: st
       }
     };
     window.addEventListener("keydown", swallow, true);
-    send.onclick = () => close({ choice, note: note.value.trim() });
+    send.onclick = () => close({ choice, note: note.value.trim(), image });
     skip.onclick = () => close(null);
     document.body.append(veil);
+    ready();
     // no answer is picked for you: a Space meant for the game must not choose one
     if (!opts.choices.length) note.focus();
   });
@@ -187,26 +275,31 @@ export function startPlaytest(session: Session, check: Check | null): void {
     await session.pauseFor(async () => {
       const got = await card({
         tag: `Playtest · ${check!.title}`, text: q.text, choices: q.choices, decides: q.decides,
-        notePlaceholder: "Anything to add? (optional)", sendLabel: "Send",
+        notePlaceholder: "None of these fit? Type or speak your own answer here. Or add to the one you picked.", sendLabel: "Send",
       });
       done.add(`${check!.id}.${q.id}`);
       write(DONE_KEY, [...done]);
       if (!got) return;
-      const ok = await send({ kind: "answer", check: check!.id, question: q.id, text: q.text, answer: got.choice, note: got.note, ctx: context(session) });
+      const ok = await send({ kind: "answer", check: check!.id, question: q.id, text: q.text, answer: got.choice ?? "(own answer)", note: got.note, ctx: context(session) });
       toast(ok ? "Sent to Claude ✓" : "Saved here. It will send when you are online.");
     });
     open = false;
   };
 
   // the note button: say anything, any time
-  const btn = el("button", "pt-note-btn", "✎ Note to Claude");
+  const btn = el("button", "pt-note-btn", "📸 Snap + tell Claude");
   btn.onclick = async () => {
     if (open) return;
     open = true;
+    // the picture is taken first, so it shows the moment as it was, not the card
+    const image = await snapshot();
     await session.pauseFor(async () => {
-      const got = await card({ tag: "Note to Claude", text: "What do you want me to know?", choices: [], notePlaceholder: "Confusing, fun, broken, an idea... anything. I will see where you were.", sendLabel: "Send" });
-      if (!got?.note) return;
-      const ok = await send({ kind: "note", check: check?.id ?? null, note: got.note, ctx: context(session) });
+      const got = await card({
+        tag: "Snap + tell Claude", text: "What do you like or not like right now?", choices: [], image: image ?? undefined,
+        notePlaceholder: "Type or speak: confusing, fun, ugly, broken, an idea... I will see the picture and where you were.", sendLabel: "Send",
+      });
+      if (!got?.note && !got?.image) return;
+      const ok = await send({ kind: "note", check: check?.id ?? null, note: got.note, image: got.image, ctx: context(session) });
       toast(ok ? "Sent to Claude ✓" : "Saved here. It will send when you are online.");
     });
     open = false;
