@@ -25,6 +25,10 @@ const open = async (query, vp = { width: 1280, height: 720 }) => {
   await page.goto(BASE + query);
   await page.waitForFunction(() => window.__toy?.session?.started && !window.__toy.session.busy, null, { timeout: 20000 });
   await sleep(300);
+  // the first meeting explains the fight in two lines (D76): read them through
+  await page.waitForFunction(() => /Wickmoths!/.test(document.querySelector(".say:not([hidden]) p")?.textContent ?? ""), null, { timeout: 6000 });
+  for (let i = 0; i < 6 && (await page.evaluate(() => !!document.querySelector(".say:not([hidden]) p"))); i++) { await page.keyboard.press("Space"); await sleep(350); }
+  await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 5000 });
   return page;
 };
 

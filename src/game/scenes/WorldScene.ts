@@ -83,6 +83,8 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   fight: { def: NonNullable<ZoneDef["creature"]>; beast: Beast; img: Img; hp: number; inv: number; push: { x: number; y: number; ms: number } | null; rng: () => number } | null = null;
   /** The wickmoths, when the zone has them (D74). Hearts work as in the Thornback fight. */
   moths: { def: NonNullable<ZoneDef["swarm"]>; sw: Swarm; hp: number; inv: number } | null = null;
+  /** Short animations for fight moves, so every move is seen to do something (D76). */
+  private fx: { kind: "hum" | "toss" | "flare" | "leave"; x: number; y: number; x2?: number; y2?: number; t0: number }[] = [];
   private trail: { x: number; y: number }[] = [];
   private visit: { obj: ObjectDef; phase: "go" | "in" | "wait" | "out"; t0: number; done: () => void } | null = null;
   private cameo: { def: Cameo; t0: number } | null = null;
@@ -175,6 +177,8 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.moths = null;
     const sw = this.zone.swarm;
     if (sw && allHold(state, sw.when)) this.moths = { def: sw, sw: newSwarm(sw.at, sw.count), hp: 3, inv: 0 };
+    // the first time, a few plain words on how this fight works (D76)
+    if (this.moths && !state.flags.has("moths.intro")) this.time.delayedCall(500, () => void this.session.swarmIntro());
     this.comp.placed = false;
     this.trail = [];
     this.cameo = null;
@@ -429,10 +433,10 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     const out: { id: FightVerb; labelKey: string }[] = [];
     const heal = this.fightItem("heal");
     if (heal && m.hp === 1) out.push({ id: "salve", labelKey: "verb.fight.salve" });
-    if (this.hasLantern() && flareable(m.sw, p)) out.push({ id: "flare", labelKey: "verb.flare" });
-    if (this.fightItem("smoke") && !m.sw.smoke) out.push({ id: "smoke", labelKey: "verb.fight.smoke" });
+    if (this.hasLantern() && flareable(m.sw, p)) out.push({ id: "flare", labelKey: "verb.moths.flare" });
+    if (this.fightItem("smoke") && !m.sw.smoke) out.push({ id: "smoke", labelKey: "verb.moths.smoke" });
     const reachable = m.sw.moths.some((x) => x.state !== "gone" && x.state !== "dizzy" && Math.hypot(x.x - s.x, x.y - s.y) < SWARM.humReach);
-    if (s.caps.has("cap.tune") && reachable) out.push({ id: "hum", labelKey: "verb.fight.hum" });
+    if (s.caps.has("cap.tune") && reachable) out.push({ id: "hum", labelKey: "verb.moths.hum" });
     if (heal && m.hp === 2) out.push({ id: "salve", labelKey: "verb.fight.salve" });
     // some are reeling but too far to flare: say what to do rather than leave the player guessing
     if (!out.length && this.hasLantern() && m.sw.moths.some((x) => x.state === "dizzy")) out.push({ id: "closer", labelKey: "verb.fight.closer" });
@@ -442,12 +446,17 @@ export class WorldScene extends Phaser.Scene implements WorldView {
   private stepMoths(dt: number): void {
     const m = this.moths!, s = this.session.state, snd = this.session.sound;
     m.inv = Math.max(0, m.inv - dt);
+    const dizzyBefore = m.sw.moths.filter((x) => x.state === "dizzy").length;
     const ev = stepSwarm(m.sw, { x: s.x, y: s.y }, dt);
+    const dizzyNow = m.sw.moths.filter((x) => x.state === "dizzy").length;
+    // moths flying into smoke go dizzy on their own: say so, so the player knows the moment to flare
+    if (dizzyNow > dizzyBefore && m.sw.smoke) this.session.fightNote("moths.note.dizzy", { n: String(dizzyNow) });
     if (ev === "aim") snd.play("tick");
     else if (ev === "dart") snd.play("pull");
     else if (ev === "sting" && m.inv === 0) {
       snd.play("wrong");
       logEvent(s, "stung", "moth");
+      this.session.fightNote(m.hp > 1 ? "moths.note.stung" : "moths.note.last");
       m.hp -= 1;
       m.inv = 1100;
       if (m.hp <= 0) void this.session.knockedOut();
@@ -463,15 +472,25 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     }
     if (btn !== "use" || !verb) return false;
     if (verb.id === "flare") {
+      const leaving = m.sw.moths.filter((x) => x.state === "dizzy" && Math.hypot(x.x - p.x, x.y - p.y) < SWARM.flareReach).map((x) => ({ x: x.x, y: x.y }));
       const ev = flareSwarm(m.sw, p);
       this.flash = this.now;
+      this.fx.push({ kind: "flare", x: p.x, y: p.y - 10, t0: this.now });
+      for (const l of leaving) this.fx.push({ kind: "leave", x: l.x, y: l.y, t0: this.now });
+      const left = m.sw.moths.filter((x) => x.state !== "gone").length;
+      if (ev !== "cleared") this.session.fightNote("moths.note.gone", { n: String(leaving.length), left: String(left) });
       this.session.sound.play(ev === "cleared" ? "mended" : "unlock");
       if (ev === "cleared") void this.session.swarmDone();
     } else if (verb.id === "hum") {
-      if (humSwarm(m.sw, p)) this.session.sound.play("locked");
+      const n = humSwarm(m.sw, p);
+      this.fx.push({ kind: "hum", x: p.x, y: p.y - 10, t0: this.now });
+      if (n) this.session.sound.play("locked");
+      this.session.fightNote(n ? "moths.note.hummed" : "moths.note.hum.none", { n: String(m.sw.moths.filter((x) => x.state === "dizzy").length) });
       this.session.fightPractice("cap.tune");
     } else if (verb.id === "smoke") {
       smokeSwarm(m.sw, p);
+      this.fx.push({ kind: "toss", x: p.x, y: p.y - 14, x2: m.sw.smoke!.x, y2: m.sw.smoke!.y, t0: this.now });
+      this.session.fightNote("moths.note.smoke");
       this.session.sound.play("turn");
       this.session.fightPractice("cap.smudge", this.fightItem("smoke"));
     } else if (verb.id === "salve") this.useSalve();
@@ -497,7 +516,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       const k = Math.min(1, m.sw.smoke.ms / 1500);
       for (let i = 0; i < 7; i++) {
         const a = time / 1400 + i * 0.9, r = SWARM.smokeR * (0.45 + 0.35 * Math.sin(time / 900 + i));
-        gf.fillStyle(0xb8b2a8, 0.13 * k);
+        gf.fillStyle(0xc9c3b8, 0.24 * k);
         gf.fillCircle(m.sw.smoke.x + Math.cos(a) * r * 0.5, m.sw.smoke.y - 6 + Math.sin(a) * r * 0.35, r * 0.7);
       }
     }
@@ -524,11 +543,75 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       gf.fillStyle(0x7a6a55, 1);
       gf.fillRect(mo.x - 0.5 + wob, mo.y - 2, 1.5, 4);
       if (mo.state === "dizzy") {
-        gf.fillStyle(N.teal, 0.9);
-        gf.fillCircle(mo.x + Math.cos(time / 200 + mo.a) * 6, mo.y - 7, 1.2);
+        // dizzy: a ring of little stars circling its head, and a teal glow (open to a flare)
+        gf.fillStyle(N.teal, 0.22);
+        gf.fillCircle(mo.x, mo.y, 9);
+        for (let k = 0; k < 3; k++) {
+          const a = time / 180 + mo.a + (k * Math.PI * 2) / 3;
+          gf.fillStyle(0xfff3a0, 1);
+          gf.fillCircle(mo.x + Math.cos(a) * 7, mo.y - 9 + Math.sin(a) * 2.5, 1.4);
+        }
       }
     }
+    this.drawFx();
     this.drawHearts(m.hp, m.inv, time);
+  }
+
+  /** Each fight move, seen (D76): a hum ripples out, a smudge arcs through the air, a flare bursts, sent moths fly off. */
+  private drawFx(): void {
+    const gf = this.gFx, now = this.now;
+    this.fx = this.fx.filter((f) => now - f.t0 < (f.kind === "leave" ? 1100 : 700));
+    for (const f of this.fx) {
+      const u = (now - f.t0) / (f.kind === "leave" ? 1100 : 700);
+      if (f.kind === "hum") {
+        // three bold rings ripple out to the edge of the hum's reach, over a soft teal wash
+        gf.fillStyle(N.teal, 0.18 * (1 - u));
+        gf.fillCircle(f.x, f.y, 8 + u * SWARM.humReach);
+        for (let k = 0; k < 3; k++) {
+          const v = Math.max(0, Math.min(1, u * 1.4 - k * 0.2));
+          if (v <= 0 || v >= 1) continue;
+          gf.lineStyle(5 - k, N.teal, 0.95 * (1 - v));
+          gf.strokeCircle(f.x, f.y, 8 + v * SWARM.humReach);
+          // little notes riding the ring
+          for (let j = 0; j < 6; j++) {
+            const a = (j / 6) * Math.PI * 2 + k;
+            gf.fillStyle(0xd9fff4, 0.9 * (1 - v));
+            gf.fillCircle(f.x + Math.cos(a) * (8 + v * SWARM.humReach), f.y + Math.sin(a) * (8 + v * SWARM.humReach), 2);
+          }
+        }
+      } else if (f.kind === "toss") {
+        // the bundle flies in an arc, trailing smoke, and lands
+        const v = Math.min(1, u * 1.6);
+        const x = f.x + (f.x2! - f.x) * v, y = f.y + (f.y2! - f.y) * v - Math.sin(v * Math.PI) * 26;
+        for (let k = 1; k <= 4; k++) {
+          const w = Math.max(0, v - k * 0.06), tx = f.x + (f.x2! - f.x) * w, ty = f.y + (f.y2! - f.y) * w - Math.sin(w * Math.PI) * 26;
+          gf.fillStyle(0xb8b2a8, 0.35 - k * 0.07);
+          gf.fillCircle(tx, ty, 3 + k);
+        }
+        if (v < 1) {
+          gf.fillStyle(0x6f8f4a, 1);
+          gf.fillRect(x - 3, y - 2, 6, 4);
+          gf.fillStyle(0xe7a93e, 1);
+          gf.fillCircle(x + 3, y - 2, 1.5);
+        } else {
+          // the puff where it lands
+          const p = (u * 1.6 - 1) / 0.6;
+          gf.fillStyle(0xd8d2c6, 0.5 * (1 - p));
+          gf.fillCircle(f.x2!, f.y2! - 6, 10 + p * SWARM.smokeR);
+        }
+      } else if (f.kind === "flare") {
+        gf.fillStyle(0xfff3c0, 0.55 * (1 - u));
+        gf.fillCircle(f.x, f.y, 10 + u * SWARM.flareReach);
+        gf.lineStyle(3, 0xffe08a, 0.9 * (1 - u));
+        gf.strokeCircle(f.x, f.y, 10 + u * SWARM.flareReach);
+      } else if (f.kind === "leave") {
+        // a sent moth spirals up and away, fading
+        const x = f.x + Math.sin(u * 9) * 10 * u, y = f.y - u * 70;
+        gf.fillStyle(0xfff1c4, 0.9 * (1 - u));
+        gf.fillTriangle(x, y, x - 5, y - 3, x - 4, y + 2);
+        gf.fillTriangle(x, y, x + 5, y - 3, x + 4, y + 2);
+      }
+    }
   }
 
   private drawHearts(hp: number, inv: number, time: number): void {

@@ -396,6 +396,24 @@ export class Session implements UiModel {
     });
   }
 
+  /** A short line on screen saying what a fight move just did (D76). Throttled so a busy moment does not pile up words. */
+  private lastNote = { key: "", at: 0 };
+  fightNote(key: string, vars: Record<string, string> = {}): void {
+    const now = performance.now();
+    if (key === this.lastNote.key && now - this.lastNote.at < 1500) return;
+    this.lastNote = { key, at: now };
+    this.ui.fightLine(this.t(key, vars));
+  }
+
+  /** The first time the moths are met, a few plain lines on how this fight works (D76). */
+  swarmIntro(): Promise<void> {
+    return this.guard(async () => {
+      applyEffects(this.state, this.pack, [{ setFlag: "moths.intro" }]);
+      await this.ui.say(this.t("moths.intro.1"));
+      await this.ui.say(this.t("moths.intro.2"));
+    });
+  }
+
   /** A fight move that is an Art practised: a hum is Resonance, smoke is Apothecary. Earns experience without stopping the fight for words. */
   fightPractice(verb: string, item?: string): void {
     if (item) applyEffects(this.state, this.pack, [{ take: item }]);

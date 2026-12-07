@@ -49,7 +49,7 @@ export const SWARM = {
   humReach: 96, // px: a hum reaches every moth this close
   flareReach: 78, // px: a flare reaches every dizzy moth this close
   smokeR: 46, // px: the cloud's size
-  smokeThrow: 80, // px: how far a lit bundle is tossed toward the nest
+  smokeThrow: 150, // px: how far a lit bundle is tossed toward the nest: from a safe distance it lands among them
   smokeMs: 9000,
   cooldownMs: 1100, // between one moth's dart and the next one picking you out
 } as const;

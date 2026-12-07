@@ -99,6 +99,9 @@ export class UI {
   private lead: HTMLElement;
   private tabs: Record<PanelKind, HTMLButtonElement>;
   private toasts: HTMLElement;
+  /** One line during a fight saying what just happened, replaced at once by the next (D76). */
+  private fightLineEl = h("div", { class: "fightline", hidden: true });
+  private fightLineTimer = 0;
   private prompt: HTMLElement;
   private sayBox: HTMLElement;
   private sayCatch!: HTMLElement;
@@ -143,7 +146,7 @@ export class UI {
       // the walking layer goes first so everything else on screen sits above it and takes its own taps
       this.touch,
       h("div", { class: "top" }, this.lead, h("div", { class: "tabs" }, this.tabs.bag, this.tabs.arts, this.tabs.tracker, this.tabs.menu)),
-      this.toasts, this.prompt, this.chrome, this.sayCatch, this.sayBox, this.layer,
+      this.toasts, this.fightLineEl, this.prompt, this.chrome, this.sayCatch, this.sayBox, this.layer,
     );
   }
 
@@ -279,6 +282,16 @@ export class UI {
     this.useBtn.classList.add("ready");
     this.lookBtn.hidden = !canLook;
     this.prompt.hidden = false;
+  }
+
+  fightLine(text: string): void {
+    this.fightLineEl.textContent = text;
+    this.fightLineEl.hidden = false;
+    this.fightLineEl.classList.remove("pop");
+    void this.fightLineEl.offsetWidth; // restart the pop
+    this.fightLineEl.classList.add("pop");
+    clearTimeout(this.fightLineTimer);
+    this.fightLineTimer = window.setTimeout(() => (this.fightLineEl.hidden = true), 2200);
   }
 
   toast(text: string, kind = "plain"): void {

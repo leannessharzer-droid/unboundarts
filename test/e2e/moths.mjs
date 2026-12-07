@@ -33,6 +33,10 @@ const open = async () => {
   await page.goto(URL_);
   await page.waitForFunction(() => window.__toy?.session?.started && window.__toy.world.moths && !window.__toy.session.busy, null, { timeout: 20000 });
   await sleep(300);
+  // the first meeting explains the fight in two lines (D76): read them through
+  await page.waitForFunction(() => /Wickmoths!/.test(document.querySelector(".say:not([hidden]) p")?.textContent ?? ""), null, { timeout: 6000 });
+  for (let i = 0; i < 6 && (await page.evaluate(() => !!document.querySelector(".say:not([hidden]) p"))); i++) { await page.keyboard.press("Space"); await sleep(350); }
+  await page.waitForFunction(() => !window.__toy.session.busy, null, { timeout: 5000 });
 };
 /** Walk toward the nest until this close. */
 const approach = async (to) => {
@@ -52,7 +56,7 @@ try {
   assert.equal(st.hp, 3);
   await approach(150);
   st = await m();
-  assert.match(st.prompt, /Light a smudge.*Wickmoths/);
+  assert.match(st.prompt, /Toss a smudge.*Wickmoths/);
   await shot("01_near");
 
   console.log("2. standing still near them, a moth takes aim, darts and stings: a heart goes");
@@ -77,7 +81,7 @@ try {
   for (let i = 0; i < 30 && (await m()).left > 0; i++) {
     st = await m();
     if (/Flare/.test(st.prompt)) await page.keyboard.press("Space");
-    else if (/Light a smudge/.test(st.prompt) && !st.smoke) await page.keyboard.press("Space");
+    else if (/Toss a smudge/.test(st.prompt) && !st.smoke) await page.keyboard.press("Space");
     else if (/Hum/.test(st.prompt)) await page.keyboard.press("Space");
     else if (/salve/i.test(st.prompt)) await page.keyboard.press("Space");
     else await approach(Math.max(30, st.d - 30));

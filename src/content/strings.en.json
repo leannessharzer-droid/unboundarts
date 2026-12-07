@@ -996,5 +996,17 @@
   "disc.lantern.bright": "A lantern that burns bright",
   "disc.wickmoths": "The cellar's wickmoths, sent off",
   "disc.moths": "The moths bring a map",
-  "verb.fight.closer": "Step closer to flare"
+  "verb.fight.closer": "Step closer to flare",
+  "verb.moths.hum": "Hum: make nearby moths dizzy",
+  "verb.moths.smoke": "Toss a smudge: its smoke makes moths dizzy",
+  "verb.moths.flare": "Flare: send the dizzy moths away",
+  "moths.note.dizzy": "{n} dizzy! Get close and flare",
+  "moths.note.hummed": "{n} dizzy! Flare them now",
+  "moths.note.hum.none": "None close enough to hear it. Get nearer",
+  "moths.note.smoke": "Smoke! Moths that fly through it get dizzy",
+  "moths.note.gone": "{n} sent away. {left} left",
+  "moths.note.stung": "Stung! You lose a heart",
+  "moths.note.last": "Last heart! Step out of their way",
+  "moths.intro.1": "Wickmoths! They want your lantern. One at a time, a moth glows and a red line shows where it will dart. Step out of the line.",
+  "moths.intro.2": "You cannot hit a moth that is flying straight. First make it dizzy: hum near them, or toss a smudge bundle so they fly through the smoke. Then flare your lantern to send the dizzy ones away."
 }
