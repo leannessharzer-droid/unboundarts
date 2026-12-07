@@ -1,0 +1,12 @@
+[
+  {
+    "id": "fc7",
+    "title": "Feel check 7: the wickmoths",
+    "questions": [
+      { "id": "darts", "when": { "log": { "e": "fight", "d": "swarm" } }, "text": "Could you see each dart coming in time to step aside?", "choices": ["Yes", "Sometimes", "No"], "decides": "Sometimes or No: the warning gets longer." },
+      { "id": "feel", "when": { "log": { "e": "fight", "d": "swarm" } }, "text": "How did the fight feel?", "choices": ["Fun", "OK", "Fiddly"], "decides": "Fiddly: the flare reaches farther." },
+      { "id": "tool", "when": { "log": { "e": "fight", "d": "swarm" } }, "text": "Smoke or hum, which did you like using more?", "choices": ["Smoke", "Hum", "Both"], "decides": "Tells me which to build on in the next fight." },
+      { "id": "down", "when": { "log": { "e": "fight", "d": "down" } }, "text": "You got knocked out. Did that feel fair?", "choices": ["Yes, my fault", "A bit unfair", "Very unfair"], "decides": "Unfair: more time between darts, or a fourth heart." }
+    ]
+  }
+]

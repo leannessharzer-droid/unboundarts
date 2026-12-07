@@ -5,7 +5,7 @@ import type { Cond, ObjectDef, ZoneDef } from "../../core/schema";
 import { anchorOf, DEFAULT_REACH, exitUnder, moveBy, solidBoxes, type Box } from "../../core/grid";
 import { flood, nearestReachable, pathTo } from "../../core/path";
 import { actionsFor, activeAffords, companionOf, isVisible, sensesOn, type Action } from "../../core/resolver";
-import { allHold, placeAt, TILE } from "../../core/state";
+import { allHold, logEvent, placeAt, TILE } from "../../core/state";
 import { BEAST, beastOpen, flare, humAt, newBeast, stepBeast, treat, type Beast } from "../../core/creature";
 import { SWARM, cleared, flareSwarm, flareable, humSwarm, newSwarm, smokeSwarm, stepSwarm, type Swarm } from "../../core/swarm";
 import type { Btn } from "../input";
@@ -447,6 +447,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     else if (ev === "dart") snd.play("pull");
     else if (ev === "sting" && m.inv === 0) {
       snd.play("wrong");
+      logEvent(s, "stung", "moth");
       m.hp -= 1;
       m.inv = 1100;
       if (m.hp <= 0) void this.session.knockedOut();

@@ -160,6 +160,11 @@ export class Session implements UiModel {
     this.ui.showTabs({ bag: this.state.items.size > 0, arts: this.state.arts.size > 0, tracker: this.state.discovered.length > 0 });
   }
 
+  /** Hold the game still while something outside it happens: the playtest questions (D75). */
+  pauseFor(run: () => Promise<void>): Promise<void> {
+    return this.guard(run);
+  }
+
   private async guard(run: () => Promise<void>): Promise<void> {
     if (this.running > 0) return;
     this.running += 1;

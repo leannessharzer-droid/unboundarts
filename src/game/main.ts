@@ -1,4 +1,5 @@
 // Start here. Builds the pieces, wires them together and shows the title screen.
+import { pickCheck, startPlaytest } from "./playtest";
 import Phaser from "phaser";
 import "../ui/style.css";
 import { rawPack } from "../content";
@@ -14,6 +15,9 @@ import { makeKit } from "./testkit";
 const input = new Input();
 const sound = new Sound();
 const session = new Session(rawPack, sound, input);
+// Playtest mode (D75): only on its own link. The game pauses to ask Leanne questions, and a note button is always there.
+const playtestParam = new URLSearchParams(location.search).get("playtest");
+if (playtestParam !== null) startPlaytest(session, pickCheck(playtestParam));
 const ui = new UI(session, input, sound);
 session.ui = ui;
 

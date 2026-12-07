@@ -13,6 +13,7 @@
     "e2e": "node test/e2e/playthrough.mjs && node test/e2e/phone.mjs && node test/e2e/extras.mjs && node test/e2e/wood.mjs && node test/e2e/vault.mjs && node test/e2e/workshop.mjs && node test/e2e/moths.mjs"
   },
   "dependencies": {
+    "@netlify/blobs": "^10.7.13",
     "phaser": "^4.2.1",
     "zod": "^4.6.7"
   },
