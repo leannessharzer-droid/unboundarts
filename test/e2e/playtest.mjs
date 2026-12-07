@@ -80,7 +80,7 @@ try {
   assert.equal(new Set(answers).size, 3, "three different questions");
   const sent = posts.filter((p) => p.kind === "answer");
   assert.equal(sent.length, 3);
-  assert.deepEqual(sent.map((p) => p.question), ["darts", "feel", "tool"]);
+  assert.deepEqual(sent.map((p) => p.question), ["understood", "feel", "tool"]);
   assert.equal(sent[1].note, "loved it");
   assert.equal(sent[0].check, "fc7");
   assert.ok(sent[0].ctx.lastEvents.some((e) => /fight swarm/.test(e)), "what just happened is attached");

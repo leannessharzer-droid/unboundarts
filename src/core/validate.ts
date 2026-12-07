@@ -334,7 +334,7 @@ export function validatePack(pack: Pack): Problem[] {
     }
   }
   // Every {name} used in a string must be a name the pack defines, or a value the code passes in.
-  const known = new Set([...pack.names.flatMap((n) => [n.id, n.id.charAt(0).toUpperCase() + n.id.slice(1)]), "name", "places", "n", "why", "use", "look", "heat", "node", "level", "art", "build", "minutes", "found", "total"]);
+  const known = new Set([...pack.names.flatMap((n) => [n.id, n.id.charAt(0).toUpperCase() + n.id.slice(1)]), "name", "places", "n", "why", "use", "look", "heat", "node", "level", "art", "build", "minutes", "found", "total", "left"]);
   for (const [k, text] of Object.entries(pack.strings)) {
     for (const m of text.matchAll(/\{([a-z]+)\}/g)) if (!known.has(m[1]!)) bad(k, `uses {${m[1]}} but nothing fills it in`);
   }
