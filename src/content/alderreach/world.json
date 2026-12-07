@@ -2675,6 +2675,11 @@
               "give": "item.spark",
               "count": 3
             }
+          ],
+          "when": [
+            {
+              "flag": "salve.made"
+            }
           ]
         },
         {

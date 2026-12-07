@@ -292,6 +292,8 @@ describe("the Arts' trees", () => {
     const s = newGame(pack);
     applyEffects(s, pack, [{ learnArt: "art.apothecary" }, { give: "item.greywort" }, { give: "item.wickdust" }]);
     const bench = obj("obj.lodge.bench");
+    expect(actionsFor(bench, s, pack).some((a) => a.rule.id === "rule.spark")).toBe(false); // not before the first salve
+    applyEffects(s, pack, [{ setFlag: "salve.made" }]);
     const spark = actionsFor(bench, s, pack).find((a) => a.rule.id === "rule.spark")!;
     expect(spark).toBeTruthy(); // any apothecary can grind sparks
     beginAction(s, pack, spark);
