@@ -23,7 +23,8 @@ const m = () => page.evaluate(() => {
     smoke: !!mo?.sw.smoke, d: mo ? Math.hypot(s.x - mo.sw.nestX, s.y - mo.sw.nestY) : 0, busy: window.__toy.session.busy,
     prompt: document.querySelector(".prompt:not([hidden])")?.textContent ?? "", say: document.querySelector(".say:not([hidden]) p")?.textContent ?? "",
     items: Object.fromEntries(s.items), flags: [...s.flags].filter((f) => /moths\.cleared|lantern\.bright/.test(f)),
-    xp: Object.fromEntries(s.skills),
+    xp: Object.fromEntries(s.skills), wave: mo?.sw.wave, waves: mo?.sw.waves.length, between: mo?.sw.between > 0,
+    bar: [...document.querySelectorAll(".fightbar:not([hidden]) .fbtn")].map((b) => ({ id: b.dataset.fight, ready: b.classList.contains("ready"), glow: b.classList.contains("glow") })),
   };
 });
 const open = async () => {
@@ -52,11 +53,12 @@ try {
   console.log("1. the cellar has wickmoths, and a smudge is offered first");
   await open();
   let st = await m();
-  assert.equal(st.left, 6);
+  assert.equal(st.left, 5); // the first wave (D77)
   assert.equal(st.hp, 3);
   await approach(150);
   st = await m();
-  assert.match(st.prompt, /Toss a smudge.*Wickmoths/);
+  assert.equal(st.prompt, "", "in a fight the bar replaces the prompt");
+  assert.ok(st.bar.find((b) => b.id === "smoke")?.ready, "Smudge is ready");
   await shot("01_near");
 
   console.log("2. standing still near them, a moth takes aim, darts and stings: a heart goes");
@@ -76,21 +78,31 @@ try {
   assert.ok((st.xp["art.apothecary"] ?? 0) > apo0, "Apothecary experience");
   await shot("03_smoke");
 
-  console.log("4. too far to flare: the prompt says to step closer; up close, a flare sends the dizzy ones off");
-  if (!/Flare/.test(st.prompt)) assert.match(st.prompt, /Step closer|salve/); // hurt, a salve comes first
-  for (let i = 0; i < 30 && (await m()).left > 0; i++) {
+  console.log("4. the fight bar: a button for each move; Flare lights up when a dizzy moth is in reach; three waves to the end");
+  st = await m();
+  assert.deepEqual(st.bar.map((b) => b.id), ["hum", "smoke", "flare", "salve"], "a button for each move");
+  await shot("04_bar");
+  // this run checks the flow to the end, not the robot's dodging: it gets plenty of hearts
+  await page.evaluate(() => { window.__toy.world.moths.hp = 99; });
+  let sawWave2 = false, sawMother = false, sawGlow = false;
+  for (let i = 0; i < 400 && !(await page.evaluate(() => /dust/.test(document.querySelector(".say:not([hidden]) p")?.textContent ?? ""))); i++) {
     st = await m();
-    if (/Flare/.test(st.prompt)) await page.keyboard.press("Space");
-    else if (/Toss a smudge/.test(st.prompt) && !st.smoke) await page.keyboard.press("Space");
-    else if (/Hum/.test(st.prompt)) await page.keyboard.press("Space");
-    else if (/salve/i.test(st.prompt)) await page.keyboard.press("Space");
-    else await approach(Math.max(30, st.d - 30));
-    await sleep(250);
-    if (i === 3) await shot("04_fighting");
+    if (st.wave >= 1) sawWave2 = true;
+    if (st.wave === st.waves - 1) sawMother = true;
+    const ready = st.bar.map((b, k) => ({ ...b, k })).filter((b) => b.ready);
+    const pick = ["flare", "hum", "smoke"].map((id) => ready.find((b) => b.id === id)).find(Boolean);
+    if (pick?.id === "flare") sawGlow ||= pick.glow;
+    if (pick) await page.keyboard.press(String(pick.k + 1));
+    else if (!st.between && st.d > 40) await approach(Math.max(30, st.d - 40));
+    await sleep(150);
+    if (i === 6) await shot("05_fighting");
+    if (sawMother && i % 20 === 0) await shot("06_mother");
   }
+  assert.ok(sawWave2 && sawMother, "every wave came, the Mother last");
+  assert.ok(sawGlow, "Flare glowed when it mattered");
   // the last one goes with a word, and the dust
   await page.waitForFunction(() => /dust/.test(document.querySelector(".say:not([hidden]) p")?.textContent ?? ""), null, { timeout: 8000 });
-  await shot("05_cleared");
+  await shot("07_cleared");
   for (let i = 0; i < 6 && (await m()).busy; i++) { await page.keyboard.press("Space"); await sleep(300); }
   st = await m();
   assert.equal(st.left, 0);
@@ -105,7 +117,7 @@ try {
   while ((await m()).hp > 1) await sleep(100);
   await sleep(150);
   st = await m();
-  assert.match(st.prompt, /salve/i, `prompt: ${st.prompt}`);
+  assert.ok(st.bar.find((b) => b.id === "salve")?.ready, "Salve is ready once hurt");
   await page.keyboard.press("Space");
   await sleep(300);
   st = await m();

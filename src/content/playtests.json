@@ -3,10 +3,156 @@
     "id": "fc7",
     "title": "Feel check 7: the wickmoths",
     "questions": [
-      { "id": "understood", "when": { "log": { "e": "fight", "d": "swarm" } }, "text": "Could you tell what hum, smoke and flare each did this time?", "choices": ["Yes, all of them", "Some of them", "Still no"], "decides": "Some or No: tell me which one in the note and I make it clearer." },
-      { "id": "feel", "when": { "log": { "e": "fight", "d": "swarm" } }, "text": "How did the fight feel?", "choices": ["Fun", "OK", "Fiddly"], "decides": "Fiddly: the flare reaches farther and moths stay dizzy longer." },
-      { "id": "tool", "when": { "log": { "e": "fight", "d": "swarm" } }, "text": "Smoke or hum, which did you like using more?", "choices": ["Smoke", "Hum", "Both"], "decides": "Tells me which to build on in the next fight." },
-      { "id": "down", "when": { "log": { "e": "fight", "d": "down" } }, "text": "You got knocked out. Did that feel fair?", "choices": ["Yes, my fault", "A bit unfair", "Very unfair"], "decides": "Unfair: more time between darts, or a fourth heart." }
+      {
+        "id": "understood",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Could you tell what hum, smoke and flare each did this time?",
+        "choices": [
+          "Yes, all of them",
+          "Some of them",
+          "Still no"
+        ],
+        "decides": "Some or No: tell me which one in the note and I make it clearer."
+      },
+      {
+        "id": "feel",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "How did the fight feel?",
+        "choices": [
+          "Fun",
+          "OK",
+          "Fiddly"
+        ],
+        "decides": "Fiddly: the flare reaches farther and moths stay dizzy longer."
+      },
+      {
+        "id": "tool",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Smoke or hum, which did you like using more?",
+        "choices": [
+          "Smoke",
+          "Hum",
+          "Both"
+        ],
+        "decides": "Tells me which to build on in the next fight."
+      },
+      {
+        "id": "down",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "down"
+          }
+        },
+        "text": "You got knocked out. Did that feel fair?",
+        "choices": [
+          "Yes, my fault",
+          "A bit unfair",
+          "Very unfair"
+        ],
+        "decides": "Unfair: more time between darts, or a fourth heart."
+      }
+    ]
+  },
+  {
+    "id": "fc7b",
+    "title": "Feel check 7b: the wickmoths, rebuilt",
+    "questions": [
+      {
+        "id": "buttons",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "With the buttons, could you tell what each move did?",
+        "choices": [
+          "Yes, all of them",
+          "Some of them",
+          "Still no"
+        ],
+        "decides": "Some or No: tell me which one and I change it."
+      },
+      {
+        "id": "hard",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "How hard was it?",
+        "choices": [
+          "Too easy",
+          "Just right",
+          "Too hard"
+        ],
+        "decides": "Sets how fast the darts come and how many at once."
+      },
+      {
+        "id": "long",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "How long did it feel?",
+        "choices": [
+          "Too short",
+          "Just right",
+          "Too long"
+        ],
+        "decides": "Sets the number of waves."
+      },
+      {
+        "id": "fun",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Was it fun?",
+        "choices": [
+          "Yes",
+          "Sort of",
+          "No"
+        ],
+        "decides": "No: tell me what would make it fun and that becomes the next change."
+      },
+      {
+        "id": "down",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "down"
+          }
+        },
+        "text": "You got knocked out. Did that feel fair?",
+        "choices": [
+          "Yes, my fault",
+          "A bit unfair",
+          "Very unfair"
+        ],
+        "decides": "Unfair: more time between darts, or a fourth heart."
+      }
     ]
   }
 ]

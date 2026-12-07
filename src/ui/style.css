@@ -53,6 +53,18 @@ kbd, .key {
 [data-device="touch"] kbd { display: none; }
 
 /* ---- toasts ---- */
+.fightbar { position: absolute; left: 50%; bottom: max(1rem, env(safe-area-inset-bottom)); transform: translateX(-50%); display: flex; gap: 0.5rem; pointer-events: auto; z-index: 3; }
+.fbtn { position: relative; display: flex; flex-direction: column; align-items: center; gap: 0.15rem; min-width: 5.2rem; padding: 0.5rem 0.6rem 0.45rem; border-radius: 0.8rem; border: 2px solid rgba(231, 169, 62, 0.35); background: rgba(20, 17, 15, 0.78); color: rgba(255, 243, 214, 0.45); font: 700 0.85rem/1.1 system-ui, sans-serif; overflow: hidden; cursor: default; }
+.fbtn.ready { color: #fff3d6; border-color: #e7a93e; cursor: pointer; }
+.fbtn.ready:hover { background: rgba(60, 45, 30, 0.9); }
+.fbtn.glow { border-color: #7fe0c8; box-shadow: 0 0 0 3px rgba(127, 224, 200, 0.35), 0 0 18px rgba(127, 224, 200, 0.55); animation: fglow 0.8s ease-in-out infinite alternate; }
+@keyframes fglow { from { box-shadow: 0 0 0 2px rgba(127, 224, 200, 0.3), 0 0 10px rgba(127, 224, 200, 0.4); } to { box-shadow: 0 0 0 4px rgba(127, 224, 200, 0.5), 0 0 22px rgba(127, 224, 200, 0.7); } }
+.fbtn::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--cool, 0) * 100%); background: #7fe0c8; }
+.ficon { font-size: 1.5rem; line-height: 1; }
+.fcount { position: absolute; top: 0.25rem; right: 0.4rem; font-size: 0.75rem; }
+.fkey { position: absolute; top: 0.25rem; left: 0.4rem; font-size: 0.7rem; opacity: 0.6; }
+[data-device="touch"] .fkey { display: none; }
+@media (orientation: portrait) { .fightbar { bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 5.5rem); } .fbtn { min-width: 4.3rem; padding: 0.45rem 0.35rem; font-size: 0.75rem; } }
 .fightline { position: absolute; top: 5.6rem; left: 50%; transform: translateX(-50%); padding: 0.45rem 0.9rem; border-radius: 999px; background: rgba(20, 17, 15, 0.82); border: 2px solid var(--gold, #e7a93e); color: #fff3d6; font-weight: 700; font-size: 1.05rem; white-space: nowrap; max-width: 92vw; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
 .fightline.pop { animation: fightpop 0.25s ease-out; }
 @keyframes fightpop { from { transform: translateX(-50%) scale(1.15); } to { transform: translateX(-50%) scale(1); } }

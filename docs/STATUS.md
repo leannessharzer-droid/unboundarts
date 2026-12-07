@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-05. **Build:** 0.19.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-05. **Build:** 0.20.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -17,7 +17,9 @@
 - **0.14.0 (new):** **no more minigames** (D68). Every Art is one press with a burst of light. **Every Art levels up with use**, with notices and a bar in the Arts panel.
 - **0.15.0 (new):** **phone controls rebuilt** (D69). No more stick: tap where to go, tap a person or thing to walk over, tap it again to use it. **Play held upright** as well as sideways.
 - **0.15.1 (new):** tap to walk **and** a thumb stick that appears under your thumb, both on by default (D70). Menu: Both, Tap only or Stick only.
-- **0.19.0 (new):** **playtest mode** (D75): the game pauses to ask Leanne questions and has a Note to Claude button; answers reach Claude automatically. **The moth fight explains itself** (D76): an animation for every move, dizzy moths marked, a fight line saying what is happening, a first time how to.
+- **0.20.0 (new):** **the moth fight, rebuilt** (D77): a button for each move, three waves, two darts at once, the Wick Mother. **Playtest mode** can now snap a picture with feedback, take a typed answer when no choice fits and listen to a spoken one.
+- **Feel check 7, round 2:** still unclear, too easy, too short. Rebuilt. Round 3 (Feel check 7b) is asked in the game.
+- **0.19.0:** **playtest mode** (D75): the game pauses to ask Leanne questions and has a Note to Claude button; answers reach Claude automatically. **The moth fight explains itself** (D76): an animation for every move, dizzy moths marked, a fight line saying what is happening, a first time how to.
 - **Feel check 7:** first round answered (the darts read; the rest did not). Asked again inside the game.
 - **0.18.0:** **wickmoths**, a second kind of fight in the mill cellar (D74). Hum or smudge smoke makes them reel, a flare sends them off. Apothecary level 3 teaches **Smudge**. Salves heal in fights. The reward makes your lantern brighter for good.
 - **0.17.0:** **level 3 powers** (D73). Artifice teaches **Tinker**, Resonance teaches **Listen**, Botany teaches **Coax**. Each works on things you already know and leads to 8 new discoveries.
@@ -70,7 +72,7 @@
 
 ## Waiting on Leanne
 
-Feel check 7 again, inside the game: https://unbound-arts-play.netlify.app/?try=moths&playtest=fc7
+Feel check 7b, inside the game: https://unbound-arts-play.netlify.app/?try=moths&playtest=fc7b
 
 ## Next, in order
 

@@ -334,7 +334,10 @@ export const ZoneDef = z.strictObject({
       id: Id,
       nameKey: Key,
       at: z.tuple([z.number(), z.number()]), // the nest, in tiles
-      count: z.number().int().min(1).max(12),
+      waves: z
+        .array(z.strictObject({ count: z.number().int().min(0).max(12), darters: z.number().int().min(1).max(3), mother: z.boolean().optional() }))
+        .min(1)
+        .optional(), // left out: the default three waves (D77)
       when: z.array(Cond),
       doneEffects: z.array(Effect), // every moth sent off
     })

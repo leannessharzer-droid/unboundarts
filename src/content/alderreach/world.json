@@ -394,7 +394,6 @@
           8,
           3
         ],
-        "count": 6,
         "when": [
           {
             "flag": "lever.tinkered"

@@ -7,7 +7,7 @@ import { flood, nearestReachable, pathTo } from "../../core/path";
 import { actionsFor, activeAffords, companionOf, isVisible, sensesOn, type Action } from "../../core/resolver";
 import { allHold, logEvent, placeAt, TILE } from "../../core/state";
 import { BEAST, beastOpen, flare, humAt, newBeast, stepBeast, treat, type Beast } from "../../core/creature";
-import { SWARM, cleared, flareSwarm, flareable, humSwarm, newSwarm, smokeSwarm, stepSwarm, type Swarm } from "../../core/swarm";
+import { DEFAULT_WAVES, SWARM, cleared, flareSwarm, flareable, humReady, humSwarm, left as mothsLeft, newSwarm, smokeSwarm, stepSwarm, toCome, type Swarm } from "../../core/swarm";
 import type { Btn } from "../input";
 import { N, SENSE_COLOUR, type SenseColour } from "../palette";
 import { frame as artFrameOf, frameNames, GROUND_URL, pictureOf, THINGS_URL } from "../art";
@@ -19,6 +19,7 @@ const STEP = 1000 / 60;
 const SPEED = 118; // pixels a second
 const ZOOM = 2;
 type FightVerb = "treat" | "flare" | "hum" | "smoke" | "salve" | "closer";
+import type { FightButton } from "../../ui/ui";
 type G = Phaser.GameObjects.Graphics;
 type Img = Phaser.GameObjects.Image;
 type Cameo = NonNullable<ZoneDef["cameos"]>[number];
@@ -176,7 +177,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     }
     this.moths = null;
     const sw = this.zone.swarm;
-    if (sw && allHold(state, sw.when)) this.moths = { def: sw, sw: newSwarm(sw.at, sw.count), hp: 3, inv: 0 };
+    if (sw && allHold(state, sw.when)) this.moths = { def: sw, sw: newSwarm(sw.at, sw.waves ?? DEFAULT_WAVES), hp: 3, inv: 0 };
     // the first time, a few plain words on how this fight works (D76)
     if (this.moths && !state.flags.has("moths.intro")) this.time.delayedCall(500, () => void this.session.swarmIntro());
     this.comp.placed = false;
@@ -436,7 +437,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     if (this.hasLantern() && flareable(m.sw, p)) out.push({ id: "flare", labelKey: "verb.moths.flare" });
     if (this.fightItem("smoke") && !m.sw.smoke) out.push({ id: "smoke", labelKey: "verb.moths.smoke" });
     const reachable = m.sw.moths.some((x) => x.state !== "gone" && x.state !== "dizzy" && Math.hypot(x.x - s.x, x.y - s.y) < SWARM.humReach);
-    if (s.caps.has("cap.tune") && reachable) out.push({ id: "hum", labelKey: "verb.moths.hum" });
+    if (s.caps.has("cap.tune") && reachable && humReady(m.sw)) out.push({ id: "hum", labelKey: "verb.moths.hum" });
     if (heal && m.hp === 2) out.push({ id: "salve", labelKey: "verb.fight.salve" });
     // some are reeling but too far to flare: say what to do rather than leave the player guessing
     if (!out.length && this.hasLantern() && m.sw.moths.some((x) => x.state === "dizzy")) out.push({ id: "closer", labelKey: "verb.fight.closer" });
@@ -451,7 +452,11 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     const dizzyNow = m.sw.moths.filter((x) => x.state === "dizzy").length;
     // moths flying into smoke go dizzy on their own: say so, so the player knows the moment to flare
     if (dizzyNow > dizzyBefore && m.sw.smoke) this.session.fightNote("moths.note.dizzy", { n: String(dizzyNow) });
-    if (ev === "aim") snd.play("tick");
+    if (ev === "wave") {
+      snd.play("unlock");
+      const w = m.sw.waves[m.sw.wave]!;
+      this.session.fightNote(w.mother ? "moths.note.mother" : "moths.note.wave", { n: String(m.sw.wave + 1), total: String(m.sw.waves.length) });
+    } else if (ev === "aim") snd.play("tick");
     else if (ev === "dart") snd.play("pull");
     else if (ev === "sting" && m.inv === 0) {
       snd.play("wrong");
@@ -463,9 +468,9 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     }
   }
 
-  private mothHandle(btn: Btn): boolean {
+  private mothHandle(btn: Btn, chosen?: FightVerb): boolean {
     const m = this.moths!, s = this.session.state, p = { x: s.x, y: s.y };
-    const verb = this.mothVerbs()[0];
+    const verb = chosen ? this.mothVerbs().find((v) => v.id === chosen) : this.mothVerbs()[0];
     if (btn === "look" || (btn === "use" && !verb)) {
       void this.session.studySwarm(m.sw.moths.some((x) => x.state === "dizzy"));
       return true;
@@ -477,8 +482,9 @@ export class WorldScene extends Phaser.Scene implements WorldView {
       this.flash = this.now;
       this.fx.push({ kind: "flare", x: p.x, y: p.y - 10, t0: this.now });
       for (const l of leaving) this.fx.push({ kind: "leave", x: l.x, y: l.y, t0: this.now });
-      const left = m.sw.moths.filter((x) => x.state !== "gone").length;
-      if (ev !== "cleared") this.session.fightNote("moths.note.gone", { n: String(leaving.length), left: String(left) });
+      if (ev === "wave") this.session.fightNote("moths.note.wave.clear");
+      else if (ev === "hit") this.session.fightNote("moths.note.mother.hit");
+      else if (ev === "gone") this.session.fightNote("moths.note.gone", { n: String(leaving.length), left: String(toCome(m.sw)) });
       this.session.sound.play(ev === "cleared" ? "mended" : "unlock");
       if (ev === "cleared") void this.session.swarmDone();
     } else if (verb.id === "hum") {
@@ -535,13 +541,19 @@ export class WorldScene extends Phaser.Scene implements WorldView {
         this.gSense.lineBetween(mo.x, mo.y, mo.x + (dx / d) * len, mo.y + (dy / d) * len);
       }
       gf.fillStyle(0xfff1c4, glow * 0.35);
-      gf.fillCircle(mo.x, mo.y, 7);
-      const wy = 3 * Math.abs(flap) + 1, wob = mo.state === "dizzy" ? Math.sin(time / 120 + mo.a) * 2 : 0;
-      gf.fillStyle(mo.state === "dizzy" ? 0xc9c1d6 : 0xeee6d2, 1);
-      gf.fillTriangle(mo.x + wob, mo.y, mo.x - 5 + wob, mo.y - wy, mo.x - 4 + wob, mo.y + 2);
-      gf.fillTriangle(mo.x + wob, mo.y, mo.x + 5 + wob, mo.y - wy, mo.x + 4 + wob, mo.y + 2);
+      gf.fillCircle(mo.x, mo.y, mo.big ? 14 : 7);
+      const k = mo.big ? 2.2 : 1;
+      const wy = (3 * Math.abs(flap) + 1) * k, wob = mo.state === "dizzy" ? Math.sin(time / 120 + mo.a) * 2 : 0;
+      gf.fillStyle(mo.state === "dizzy" ? 0xc9c1d6 : mo.big ? 0xf0d98a : 0xeee6d2, 1);
+      gf.fillTriangle(mo.x + wob, mo.y, mo.x - 5 * k + wob, mo.y - wy, mo.x - 4 * k + wob, mo.y + 2 * k);
+      gf.fillTriangle(mo.x + wob, mo.y, mo.x + 5 * k + wob, mo.y - wy, mo.x + 4 * k + wob, mo.y + 2 * k);
       gf.fillStyle(0x7a6a55, 1);
-      gf.fillRect(mo.x - 0.5 + wob, mo.y - 2, 1.5, 4);
+      gf.fillRect(mo.x - 0.5 * k + wob, mo.y - 2 * k, 1.5 * k, 4 * k);
+      // the Wick Mother shows how many flares she still takes
+      if (mo.big) for (let h = 0; h < mo.hp; h++) {
+        gf.fillStyle(0xe7a93e, 1);
+        gf.fillCircle(mo.x - 3 + h * 6, mo.y + 12, 2);
+      }
       if (mo.state === "dizzy") {
         // dizzy: a ring of little stars circling its head, and a teal glow (open to a flare)
         gf.fillStyle(N.teal, 0.22);
@@ -635,13 +647,13 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     return Math.hypot(f.beast.x - s.x, f.beast.y - s.y) < 170;
   }
 
-  private fightHandle(btn: Btn): boolean {
+  private fightHandle(btn: Btn, chosen?: FightVerb): boolean {
     const f = this.fight;
     if (!this.fightNear() || this.session.busy) return false;
-    if (this.mothsNear()) return this.mothHandle(btn);
+    if (this.mothsNear()) return this.mothHandle(btn, chosen);
     if (!f) return false;
     const s = this.session.state, b = f.beast, p = { x: s.x, y: s.y };
-    const verb = this.fightVerbs()[0];
+    const verb = chosen ? this.fightVerbs().find((v) => v.id === chosen) : this.fightVerbs()[0];
     if (btn === "look" || (btn === "use" && !verb)) {
       void this.session.studyBeast(beastOpen(b) ? "open" : "roam");
       return true;
@@ -764,6 +776,7 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.draw(time, delta);
     this.updateSound();
     this.updatePrompt();
+    this.updateFightBar();
     if (session.started && time - this.lastSave > 5000) {
       this.lastSave = time;
       session.scheduleSave();
@@ -1080,12 +1093,36 @@ export class WorldScene extends Phaser.Scene implements WorldView {
     this.cameras.main.centerOn(this.cam.x, this.cam.y);
   }
 
+  /** A button for each fight move (D77): what it is, whether it works right now, how many are left, the one that matters now. */
+  private updateFightBar(): void {
+    const { session } = this, ui = session.ui;
+    if (session.busy || !this.fightNear()) return ui.fightBar(null);
+    const s = session.state, t = (k: string) => session.t(k);
+    const pick = (id: string) => this.fightHandle("use", id as FightVerb);
+    const smudges = (() => { const i = this.fightItem("smoke"); return i ? s.items.get(i)! : 0; })();
+    const salves = (() => { const i = this.fightItem("heal"); return i ? s.items.get(i)! : 0; })();
+    const out: FightButton[] = [];
+    if (this.mothsNear()) {
+      const m = this.moths!, ready = new Set(this.mothVerbs().map((v) => v.id));
+      if (s.caps.has("cap.tune")) out.push({ id: "hum", icon: "🎶", label: t("fight.btn.hum"), ready: ready.has("hum"), cool: m.sw.humCool / SWARM.humCoolMs, hint: t("fight.hint.hum") });
+      if (s.caps.has("cap.smudge") || smudges) out.push({ id: "smoke", icon: "🌿", label: t("fight.btn.smudge"), ready: ready.has("smoke"), count: smudges, hint: t("fight.hint.smudge") });
+      if (this.hasLantern()) out.push({ id: "flare", icon: "🏮", label: t("fight.btn.flare"), ready: ready.has("flare"), glow: ready.has("flare"), hint: t("fight.hint.flare") });
+      out.push({ id: "salve", icon: "🩹", label: t("fight.btn.salve"), ready: ready.has("salve"), count: salves, hint: t("fight.hint.salve") });
+    } else {
+      const ready = new Set(this.fightVerbs().map((v) => v.id));
+      if (s.caps.has("cap.tune")) out.push({ id: "hum", icon: "🎶", label: t("fight.btn.hum"), ready: ready.has("hum"), hint: t("fight.hint.hum.beast") });
+      if (this.hasLantern()) out.push({ id: "flare", icon: "🏮", label: t("fight.btn.flare"), ready: ready.has("flare"), glow: ready.has("flare"), hint: t("fight.hint.flare.beast") });
+      if (ready.has("treat")) out.push({ id: "treat", icon: "🌱", label: t("fight.btn.treat"), ready: true, glow: true });
+      out.push({ id: "salve", icon: "🩹", label: t("fight.btn.salve"), ready: ready.has("salve"), count: salves, hint: t("fight.hint.salve") });
+    }
+    ui.fightBar(out, pick);
+  }
+
   private updatePrompt(): void {
     const { session } = this;
     if (!session.busy && this.fightNear()) {
-      const v = this.fightVerbs()[0];
-      const name = session.t(this.mothsNear() ? this.moths!.def.nameKey : this.fight!.def.nameKey);
-      session.ui.setPrompt(v ? { verb: session.t(v.labelKey), target: name } : { verb: session.t("verb.look"), target: name }, !!v);
+      // in a fight the bar of moves does the prompt's job (D77); Space still does the first move that works
+      session.ui.setPrompt(null, false);
       return;
     }
     if (session.busy || !this.target) {

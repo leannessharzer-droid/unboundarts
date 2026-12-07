@@ -73,6 +73,17 @@ export interface EndData {
   copy: (answers: Record<string, string>) => string;
 }
 
+export interface FightButton {
+  id: string;
+  icon: string;
+  label: string;
+  ready: boolean;
+  count?: number;
+  cool?: number; // 0 to 1: how much of the wait is left
+  glow?: boolean; // the move that matters right now
+  hint?: string;
+}
+
 const WALK_KEYS = { both: "ui.walk.both", pad: "ui.walk.pad", tap: "ui.walk.tap", stick: "ui.walk.stick" } as const;
 
 export interface UiModel {
@@ -101,6 +112,11 @@ export class UI {
   private toasts: HTMLElement;
   /** One line during a fight saying what just happened, replaced at once by the next (D76). */
   private fightLineEl = h("div", { class: "fightline", hidden: true });
+  /** A button for each fight move, shown only in a fight (D77). Keys 1 to 4 press them too. */
+  private fightBarEl = h("div", { class: "fightbar", hidden: true });
+  private fightBarSig = "";
+  private fightPick: ((id: string) => void) | null = null;
+  private fightIds: string[] = [];
   private fightLineTimer = 0;
   private prompt: HTMLElement;
   private sayBox: HTMLElement;
@@ -146,7 +162,7 @@ export class UI {
       // the walking layer goes first so everything else on screen sits above it and takes its own taps
       this.touch,
       h("div", { class: "top" }, this.lead, h("div", { class: "tabs" }, this.tabs.bag, this.tabs.arts, this.tabs.tracker, this.tabs.menu)),
-      this.toasts, this.fightLineEl, this.prompt, this.chrome, this.sayCatch, this.sayBox, this.layer,
+      this.toasts, this.fightLineEl, this.fightBarEl, this.prompt, this.chrome, this.sayCatch, this.sayBox, this.layer,
     );
   }
 
@@ -282,6 +298,42 @@ export class UI {
     this.useBtn.classList.add("ready");
     this.lookBtn.hidden = !canLook;
     this.prompt.hidden = false;
+  }
+
+  /** Show the fight moves, or hide the bar with null. Rebuilt only when something about the buttons changes. */
+  fightBar(buttons: FightButton[] | null, pick?: (id: string) => void): void {
+    if (!buttons || !buttons.length) {
+      if (!this.fightBarEl.hidden) this.fightBarEl.hidden = true;
+      this.fightBarSig = "";
+      this.fightIds = [];
+      return;
+    }
+    this.fightPick = pick ?? null;
+    const sig = JSON.stringify(buttons.map((b) => [b.id, b.ready, b.count, b.glow, b.label, b.cool ? Math.round(b.cool * 20) : 0]));
+    this.fightBarEl.hidden = false;
+    if (sig === this.fightBarSig) return;
+    this.fightBarSig = sig;
+    this.fightIds = buttons.map((b) => b.id);
+    this.fightBarEl.replaceChildren(
+      ...buttons.map((b, i) => {
+        const btn = h("button", {
+          class: "fbtn" + (b.ready ? " ready" : "") + (b.glow ? " glow" : ""),
+          "data-fight": b.id,
+          click: (e: Event) => {
+            e.stopPropagation();
+            if (b.ready) this.fightPick?.(b.id);
+          },
+        },
+          h("span", { class: "ficon" }, b.icon),
+          h("span", { class: "flabel" }, b.label),
+          b.count !== undefined ? h("span", { class: "fcount" }, `×${b.count}`) : null,
+          h("span", { class: "fkey" }, String(i + 1)),
+        );
+        if (b.cool) btn.style.setProperty("--cool", String(b.cool));
+        if (b.hint) btn.title = b.hint;
+        return btn;
+      }),
+    );
   }
 
   fightLine(text: string): void {
@@ -603,6 +655,16 @@ export class UI {
 
   // ------------------------------------------------------------------ touch controls
   private restStick: () => void = () => {};
+  private fightKeys = window.addEventListener("keydown", (e) => {
+    if (this.fightBarEl.hidden || e.ctrlKey || e.metaKey || e.altKey) return;
+    const t = e.target as HTMLElement | null;
+    if (t && (t.tagName === "INPUT" || t.tagName === "TEXTAREA")) return;
+    const n = Number(e.key);
+    if (!Number.isInteger(n) || n < 1 || n > this.fightIds.length) return;
+    const btn = this.fightBarEl.querySelectorAll<HTMLButtonElement>(".fbtn")[n - 1];
+    if (btn?.classList.contains("ready")) this.fightPick?.(this.fightIds[n - 1]!);
+    e.preventDefault();
+  });
 
   private buildTouch(): HTMLElement {
     // Tap to walk (D69): touch anywhere on the open world and you walk there; drag to steer; tap a thing to go to it,
