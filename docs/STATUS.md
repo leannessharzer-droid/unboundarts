@@ -105,6 +105,10 @@ Claude can run the game, press its buttons and measure it. Claude cannot feel it
 | ⏱️ | Speed on built in graphics | The road map stands about two hundred pictures, all from one sheet so they go to the graphics chip together. Light, but not measured on Leanne's laptop. Playtest 3 asks. |
 | 🖼️ | The art up close | Claude looked at every place in the real game. The player's standing pose is borrowed from the walk and people do not breathe. |
 
+## Reading Leanne's playtest answers (D75)
+
+`curl "https://unbound-arts-play.netlify.app/api/playtest?token=KEY"` lists every answer and note, oldest first (add `&since=<key>` for newer ones only). The key is the Netlify setting `PLAYTEST_READ_TOKEN` (secret, production, functions). If it is lost, set a new one with the Netlify tools; nothing else changes. Questions for each check live in `src/content/playtests.json`.
+
 ## How to pick this up in a new session
 
 1. Read `docs/design/The_Unbound_Arts_Game_Design.txt`, then the master plan, then `docs/PROOF_1B_DESIGN.md`, then this file.
