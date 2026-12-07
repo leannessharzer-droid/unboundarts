@@ -145,11 +145,11 @@
       "descKey": "item.sunbread.desc"
     },
     {
-      "id": "item.smudge",
-      "nameKey": "item.smudge.name",
-      "descKey": "item.smudge.desc",
+      "id": "item.spark",
+      "nameKey": "item.spark.name",
+      "descKey": "item.spark.desc",
       "renewable": true,
-      "fight": "smoke"
+      "fight": "spark"
     },
     {
       "id": "item.wickdust",
@@ -310,16 +310,6 @@
         "aff.coaxable"
       ],
       "colour": "moss"
-    },
-    {
-      "id": "sense.smudge",
-      "nameKey": "sense.smudge.name",
-      "descKey": "sense.smudge.desc",
-      "grantedBy": "cap.smudge",
-      "tags": [
-        "aff.smudge"
-      ],
-      "colour": "violet"
     }
   ],
   "arts": [
@@ -862,20 +852,20 @@
       "priority": 45
     },
     {
-      "id": "rule.smudge",
-      "tag": "aff.smudge",
-      "verb": "cap.smudge",
-      "kind": "instant",
-      "labelKey": "verb.smudge",
-      "priority": 84
-    },
-    {
       "id": "rule.oil",
       "tag": "aff.oil",
       "verb": "cap.brew",
       "kind": "instant",
       "labelKey": "verb.oil",
       "priority": 88
+    },
+    {
+      "id": "rule.spark",
+      "tag": "aff.spark",
+      "verb": "cap.brew",
+      "kind": "instant",
+      "labelKey": "verb.spark",
+      "priority": 84
     }
   ],
   "companions": [

@@ -22,6 +22,7 @@ The same questions are built into the end card of the build, so the answers can 
 | 📅 **Asked** | 2026-12-06, again in the game on 2026-12-07 |
 | 📥 **Round 1 (chat, 0.18.0)** | Darts seen in time: **A**. Feel: "I didn't understand it." Smoke or hum: "I don't actually understand what I was using. There was no animation and no clear definition of what was happening." Led to D76. |
 | 📥 **Round 2 (in game, 0.19.0, laptop)** | Could you tell what each did: **Still no**, "It was confusing and there should be visible buttons for each one and the entire fight was also way too easy." Feel: **OK**, "Boring." Smoke or hum: **Both**, "I didn't really use either with any significance. It was too short." Led to D77. |
+| 📥 **Round 3 (Feel check 7b, in game, 0.20.0, laptop)** | Each move: **Some of them**, "a bit chaotic. I liked the way the red lines forced me to move. The hum should have a radius... Smudge seemed unnecessary because flare was similar. Shouldn't flare force me to throw one of my items? And maybe smudge would take mana?" Hard: **Too easy**. Long: **Too short**. Fun: **Sort of**. Led to D78 (she approved the mana plan). Round 4 is Feel check 7c. |
 | 🛠️ **What it changed** | D77: a fight bar with a visible button for each move, waves, two darts at once later, a big moth to make dizzy twice. Playtest mode gets a snapshot with feedback, a typed answer in place of the choices and speaking an answer (D75). |
 
 ---

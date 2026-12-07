@@ -212,8 +212,8 @@ export function validatePack(pack: Pack): Problem[] {
       key(sw.id, sw.nameKey);
       conds(sw.id, sw.when);
       effects(sw.id, sw.doneEffects);
-      // a swarm has to be openable by some Art: a hum always can, smoke needs something that makes smoke
-      if (![...pack.items.values()].some((i) => i.fight === "smoke")) bad(sw.id, "nothing makes smoke for this swarm");
+      // a swarm is finished with flares, and flares need sparks: something must make them
+      if (![...pack.items.values()].some((i) => i.fight === "spark")) bad(sw.id, "nothing feeds a flare for this swarm");
     }
     for (const a of zone.areas ?? []) effects(`${zone.id}/${a.id}`, a.onEnter);
     if (zone.raceFlag) flagsRead.add(zone.raceFlag);

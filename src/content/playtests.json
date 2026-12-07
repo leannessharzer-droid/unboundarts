@@ -154,5 +154,123 @@
         "decides": "Unfair: more time between darts, or a fourth heart."
       }
     ]
+  },
+  {
+    "id": "fc7c",
+    "title": "Feel check 7c: wickmoths with mana",
+    "questions": [
+      {
+        "id": "roles",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Did each move feel like it had its own job now?",
+        "choices": [
+          "Yes",
+          "Mostly",
+          "No"
+        ],
+        "decides": "Mostly or No: say which move felt pointless and I change it."
+      },
+      {
+        "id": "mana",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "How did mana feel?",
+        "choices": [
+          "Good: I had to choose",
+          "Too little",
+          "Too much, never ran out"
+        ],
+        "decides": "Sets how much mana you start with and how fast it fills."
+      },
+      {
+        "id": "sparks",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Flare using a spark: good idea?",
+        "choices": [
+          "Yes",
+          "Not sure",
+          "No"
+        ],
+        "decides": "No: Flare goes back to free, or costs mana instead."
+      },
+      {
+        "id": "hard",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "How hard was it?",
+        "choices": [
+          "Too easy",
+          "Just right",
+          "Too hard"
+        ],
+        "decides": "Sets dart speed, darters and the Mother's strength."
+      },
+      {
+        "id": "long",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "How long did it feel?",
+        "choices": [
+          "Too short",
+          "Just right",
+          "Too long"
+        ],
+        "decides": "Sets the number of waves."
+      },
+      {
+        "id": "fun",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Was it fun?",
+        "choices": [
+          "Yes",
+          "Sort of",
+          "No"
+        ],
+        "decides": "Sort of or No: tell me what would make it fun."
+      },
+      {
+        "id": "down",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "down"
+          }
+        },
+        "text": "You got knocked out. Did that feel fair?",
+        "choices": [
+          "Yes, my fault",
+          "A bit unfair",
+          "Very unfair"
+        ],
+        "decides": "Unfair: more time between darts, or a fourth heart."
+      }
+    ]
   }
 ]

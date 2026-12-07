@@ -80,6 +80,7 @@ export interface FightButton {
   ready: boolean;
   count?: number;
   cool?: number; // 0 to 1: how much of the wait is left
+  cost?: number; // mana it takes (D78)
   glow?: boolean; // the move that matters right now
   hint?: string;
 }
@@ -115,6 +116,9 @@ export class UI {
   /** A button for each fight move, shown only in a fight (D77). Keys 1 to 4 press them too. */
   private fightBarEl = h("div", { class: "fightbar", hidden: true });
   private fightBarSig = "";
+  private fightManaFill = h("div", { class: "fmana-fill" });
+  private fightManaText = h("span", { class: "fmana-text" });
+  private fightManaEl = h("div", { class: "fmana", hidden: true }, this.fightManaFill, this.fightManaText);
   private fightPick: ((id: string) => void) | null = null;
   private fightIds: string[] = [];
   private fightLineTimer = 0;
@@ -162,7 +166,7 @@ export class UI {
       // the walking layer goes first so everything else on screen sits above it and takes its own taps
       this.touch,
       h("div", { class: "top" }, this.lead, h("div", { class: "tabs" }, this.tabs.bag, this.tabs.arts, this.tabs.tracker, this.tabs.menu)),
-      this.toasts, this.fightLineEl, this.fightBarEl, this.prompt, this.chrome, this.sayCatch, this.sayBox, this.layer,
+      this.toasts, this.fightLineEl, this.fightManaEl, this.fightBarEl, this.prompt, this.chrome, this.sayCatch, this.sayBox, this.layer,
     );
   }
 
@@ -301,7 +305,13 @@ export class UI {
   }
 
   /** Show the fight moves, or hide the bar with null. Rebuilt only when something about the buttons changes. */
-  fightBar(buttons: FightButton[] | null, pick?: (id: string) => void): void {
+  fightBar(buttons: FightButton[] | null, pick?: (id: string) => void, mana?: { cur: number; max: number; label: string }): void {
+    this.fightManaEl.hidden = !mana || !buttons?.length;
+    if (mana && buttons?.length) {
+      this.fightManaFill.style.width = `${(100 * mana.cur) / mana.max}%`;
+      const txt = `${mana.label} ${mana.cur} / ${mana.max}`;
+      if (this.fightManaText.textContent !== txt) this.fightManaText.textContent = txt;
+    }
     if (!buttons || !buttons.length) {
       if (!this.fightBarEl.hidden) this.fightBarEl.hidden = true;
       this.fightBarSig = "";
@@ -327,6 +337,7 @@ export class UI {
           h("span", { class: "ficon" }, b.icon),
           h("span", { class: "flabel" }, b.label),
           b.count !== undefined ? h("span", { class: "fcount" }, `×${b.count}`) : null,
+          b.cost !== undefined ? h("span", { class: "fcost" }, `${b.cost}✦`) : null,
           h("span", { class: "fkey" }, String(i + 1)),
         );
         if (b.cool) btn.style.setProperty("--cool", String(b.cool));

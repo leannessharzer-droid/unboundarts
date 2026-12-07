@@ -156,7 +156,7 @@ const TRY: Record<string, { zone: string; spawn: string; at?: [number, number]; 
       "chat.hesper.wood", "oven.tin.told", "mill.tin.taken", "seen.wood", "stump.glow", "grafted.glow", "hollow.thorn", "grafted.thorn", "moths.gift",
       "chat.wren.map", "chat.wren.glow", "chat.wren.thorn", "lantern.awake", "lantern.perk.wide", "chat.hesper.waking", "said.remark.wake", "said.remark.hollow",
       "seen.hollow", "beast.note.known", "beast.thorn.seen", "beast.calm", "hollow.clear", "lever.tinkered"],
-    items: { "item.lantern_awake": 1, "item.mothmap": 1, "item.smudge": 2, "item.salve": 1 },
+    items: { "item.lantern_awake": 1, "item.mothmap": 1, "item.spark": 6, "item.salve": 1 },
   },
   mend: {
     zone: "alderreach.mill_road", spawn: "start", at: [14, 21.4], caps: ["cap.mend"],

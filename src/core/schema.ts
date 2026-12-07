@@ -43,7 +43,7 @@ export const ItemDef = z.strictObject({
   descKey: Key,
   light: z.number().optional(), // how far it lights a dark place, in pixels
   renewable: z.boolean().optional(),
-  fight: z.enum(["smoke", "heal"]).optional(), // what it does in a fight (D74): smoke makes flying things reel, heal gives back a heart // it grows back where it was picked, so a player can hold more than one (D73)
+  fight: z.enum(["spark", "heal"]).optional(), // what it does in a fight (D78): a spark feeds one flare, heal gives back a heart
   uses: z
     .array(
       z.strictObject({

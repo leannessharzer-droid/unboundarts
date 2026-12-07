@@ -5,11 +5,16 @@
 //    brightens (the tell, with a red line), then darts straight at your lantern. Step aside and it sails past.
 //    Later waves send two at once, and dart faster.
 //  - A dart that lands costs a heart. Lose them all and you come to at the Waylodge with everything you had.
-//  - A moth is open to you only when your Arts make it so:
-//      Resonance: hum and every moth near you reels, dizzy. The hum needs a moment to come back.
-//      Apothecary: toss a smudge bundle; every moth that flies through the smoke reels, and none darts at you inside it.
-//  - A flare of the lantern while a moth is dizzy sends it off for good.
-//  - The last wave brings the Wick Mother: bigger, and she has to be made dizzy and flared twice.
+//  - Each move has one job (D78):
+//      Hum (Resonance, costs mana): every moth inside the hum's circle reels, dizzy. The circle is small and shown,
+//        so where you stand matters.
+//      Smudge (Apothecary, costs mana): smoke wraps round where you stand. No moth will cross it: a dart that
+//        reaches it fizzles. A shield, not a way to win.
+//      Flare (the lantern, costs a spark): every dizzy moth near enough leaves for good.
+//      Salve: a heart back.
+//  - Mana refills slowly during the fight; how much you hold grows with your Art levels.
+//  - Four waves. The last brings the Wick Mother: bigger, three flares to send off, and each time she is struck
+//    she calls two of her brood.
 import { TILE } from "./state";
 
 export type MothState = "circle" | "aim" | "dart" | "dizzy" | "gone";
@@ -39,6 +44,13 @@ export interface WaveDef {
   mother?: boolean; // the Wick Mother comes with this wave
 }
 
+/** Mana for fight moves (D78). How much you hold grows with your Art levels. */
+export const MANA = { hum: 3, smudge: 4, regenMs: 1400, base: 8, perLevel: 2 } as const;
+/** Most mana a player can hold, from the levels of the Arts they know. */
+export function manaMax(levels: number[]): number {
+  return MANA.base + MANA.perLevel * levels.reduce((n, l) => n + Math.max(0, l - 1), 0);
+}
+
 export interface Swarm {
   moths: Moth[];
   nestX: number;
@@ -60,24 +72,24 @@ export const SWARM = {
   dartSpeedStep: 25, // each later wave darts this much faster
   dartMs: 900, // the longest a dart lasts
   sting: 13, // px: a dart this close lands
-  dizzyMs: 3000, // reeling: open to a flare
-  humReach: 96, // px: a hum reaches every moth this close
-  humCoolMs: 2600, // the hum needs this long to come back
+  dizzyMs: 2600, // reeling: open to a flare
+  humReach: 70, // px: the hum's circle: only moths inside it reel (shown round the player)
+  humCoolMs: 700, // a breath between hums: mana is what really limits them
   flareReach: 82, // px: a flare reaches every dizzy moth this close
-  smokeR: 46, // px: the cloud's size
-  smokeThrow: 150, // px: how far a lit bundle is tossed toward the nest: from a safe distance it lands among them
-  smokeMs: 8000,
+  smokeR: 42, // px: the shield of smoke round where you stood
+  smokeMs: 5000,
   cooldownMs: 900, // between one wave of darts and the next moth picking you out
   betweenMs: 2600, // a breath between waves
 } as const;
 
-export type SwarmEvent = "aim" | "dart" | "sting" | "dizzy" | "gone" | "hit" | "wave" | "cleared" | null;
+export type SwarmEvent = "aim" | "dart" | "sting" | "fizzle" | "dizzy" | "gone" | "hit" | "wave" | "cleared" | null;
 
 /** The default fight: three waves, the last with the Wick Mother. */
 export const DEFAULT_WAVES: WaveDef[] = [
   { count: 5, darters: 1 },
   { count: 7, darters: 2 },
-  { count: 4, darters: 2, mother: true },
+  { count: 8, darters: 2 },
+  { count: 4, darters: 3, mother: true },
 ];
 
 function spawn(sw: Swarm, w: WaveDef): void {
@@ -85,7 +97,7 @@ function spawn(sw: Swarm, w: WaveDef): void {
   sw.moths = Array.from({ length: n }, (_, i) => {
     const big = !!w.mother && i === n - 1;
     const a = (i / n) * Math.PI * 2, r = big ? 10 : 18 + (i % 3) * 10;
-    return { state: "circle", t: 0, x: sw.nestX + Math.cos(a) * r, y: sw.nestY + Math.sin(a) * r, a, r, dirX: 0, dirY: 1, hp: big ? 2 : 1, big };
+    return { state: "circle", t: 0, x: sw.nestX + Math.cos(a) * r, y: sw.nestY + Math.sin(a) * r, a, r, dirX: 0, dirY: 1, hp: big ? 3 : 1, big };
   });
   sw.cooldown = 1000;
 }
@@ -131,7 +143,7 @@ export function stepSwarm(sw: Swarm, player: { x: number; y: number }, dt: numbe
   }
   let ev: SwarmEvent = null;
   const note = (e: SwarmEvent) => {
-    const rank: SwarmEvent[] = [null, "aim", "dart", "dizzy", "sting"];
+    const rank: SwarmEvent[] = [null, "aim", "dart", "dizzy", "fizzle", "sting"];
     if (rank.indexOf(e) > rank.indexOf(ev)) ev = e;
   };
   sw.cooldown = Math.max(0, sw.cooldown - dt);
@@ -139,11 +151,17 @@ export function stepSwarm(sw: Swarm, player: { x: number; y: number }, dt: numbe
   for (const m of sw.moths) {
     if (m.state === "gone") continue;
     m.t += dt;
-    // smoke sends any moth that flies into it reeling
-    if (m.state !== "dizzy" && inSmoke(sw, m.x, m.y)) {
-      to(m, "dizzy");
-      note("dizzy");
-      continue;
+    // the smoke is a shield: a dart that reaches it fizzles, and nothing drifts inside it
+    if (inSmoke(sw, m.x, m.y)) {
+      if (m.state === "dart") {
+        to(m, "circle");
+        sw.cooldown = SWARM.cooldownMs;
+        note("fizzle");
+        continue;
+      }
+      const dx = m.x - sw.smoke!.x, dy = m.y - sw.smoke!.y, d = Math.hypot(dx, dy) || 1;
+      m.x = sw.smoke!.x + (dx / d) * SWARM.smokeR;
+      m.y = sw.smoke!.y + (dy / d) * SWARM.smokeR;
     }
     switch (m.state) {
       case "circle": {
@@ -219,11 +237,9 @@ export function humSwarm(sw: Swarm, player: { x: number; y: number }): number {
   return n;
 }
 
-/** Light a smudge bundle and toss it toward the nest: the cloud lands between you and them, where they fly. */
+/** Smudge: smoke wraps round where you stand, for a few seconds. */
 export function smokeSwarm(sw: Swarm, player: { x: number; y: number }): void {
-  const dx = sw.nestX - player.x, dy = sw.nestY - player.y, d = Math.hypot(dx, dy) || 1;
-  const throwTo = Math.min(SWARM.smokeThrow, d);
-  sw.smoke = { x: player.x + (dx / d) * throwTo, y: player.y + (dy / d) * throwTo, ms: SWARM.smokeMs };
+  sw.smoke = { x: player.x, y: player.y - 8, ms: SWARM.smokeMs };
 }
 
 /**
@@ -242,6 +258,11 @@ export function flareSwarm(sw: Swarm, player: { x: number; y: number }): SwarmEv
       } else {
         to(m, "circle");
         hit += 1;
+        // struck, the Wick Mother calls two of her brood out of the nest
+        for (let k = 0; k < 2; k++) {
+          const a = Math.random() * Math.PI * 2;
+          sw.moths.push({ state: "circle", t: 0, x: sw.nestX, y: sw.nestY, a, r: 20 + k * 10, dirX: 0, dirY: 1, hp: 1, big: false });
+        }
       }
     }
   if (!gone && !hit) return null;

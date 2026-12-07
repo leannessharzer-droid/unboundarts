@@ -67,33 +67,37 @@ try {
   assert.equal((await m()).hp, 2, "a dart landed");
   await shot("02_stung");
 
-  console.log("3. a smudge tossed toward the nest sets them reeling, and earns Apothecary experience");
+  console.log("3. Smudge wraps the player in smoke for mana: a shield, not a stun");
+  const mana0 = await page.evaluate(() => window.__toy.world.moths.mana);
   const apo0 = (await m()).xp["art.apothecary"] ?? 0;
-  await page.keyboard.press("Space");
-  await sleep(1600);
+  await page.keyboard.press(String((await m()).bar.findIndex((b) => b.id === "smoke") + 1));
+  await sleep(400);
   st = await m();
-  assert.ok(st.smoke, "a cloud hangs there");
-  assert.ok(st.dizzy >= 2, `moths reel in the smoke (${st.dizzy})`);
-  assert.equal(st.items["item.smudge"], 1, "one bundle used");
+  assert.ok(st.smoke, "a cloud wraps round the player");
+  assert.equal(await page.evaluate(() => window.__toy.world.moths.mana), mana0 - 4, "it cost 4 mana");
+  assert.equal(st.dizzy, 0, "smoke does not stun");
   assert.ok((st.xp["art.apothecary"] ?? 0) > apo0, "Apothecary experience");
   await shot("03_smoke");
 
   console.log("4. the fight bar: a button for each move; Flare lights up when a dizzy moth is in reach; three waves to the end");
   st = await m();
   assert.deepEqual(st.bar.map((b) => b.id), ["hum", "smoke", "flare", "salve"], "a button for each move");
+  assert.ok(await page.evaluate(() => !document.querySelector(".fmana").hidden), "the mana bar shows");
   await shot("04_bar");
   // this run checks the flow to the end, not the robot's dodging: it gets plenty of hearts
-  await page.evaluate(() => { window.__toy.world.moths.hp = 99; });
+  await page.evaluate(() => { window.__toy.world.moths.hp = 99; window.__toy.session.state.items.set("item.spark", 60); window.__toy.world.moths.manaMax = 99; window.__toy.world.moths.mana = 99; });
   let sawWave2 = false, sawMother = false, sawGlow = false;
   for (let i = 0; i < 400 && !(await page.evaluate(() => /dust/.test(document.querySelector(".say:not([hidden]) p")?.textContent ?? ""))); i++) {
     st = await m();
+    // a word from the lantern or the world can come up mid fight: read it through, as a player would
+    if (st.busy && st.say && !/dust/.test(st.say)) { await page.keyboard.press("Space"); await sleep(250); continue; }
     if (st.wave >= 1) sawWave2 = true;
     if (st.wave === st.waves - 1) sawMother = true;
     const ready = st.bar.map((b, k) => ({ ...b, k })).filter((b) => b.ready);
-    const pick = ["flare", "hum", "smoke"].map((id) => ready.find((b) => b.id === id)).find(Boolean);
+    const pick = ["flare", "hum"].map((id) => ready.find((b) => b.id === id)).find(Boolean);
     if (pick?.id === "flare") sawGlow ||= pick.glow;
     if (pick) await page.keyboard.press(String(pick.k + 1));
-    else if (!st.between && st.d > 40) await approach(Math.max(30, st.d - 40));
+    else if (!st.between && st.d > 30) await approach(25); // into the swarm, so the hum's circle reaches them
     await sleep(150);
     if (i === 6) await shot("05_fighting");
     if (sawMother && i % 20 === 0) await shot("06_mother");
@@ -129,7 +133,7 @@ try {
   while ((await m()).hp > 0 && (await page.evaluate(() => window.__toy.session.state.zone)) === "alderreach.mill_cellar" && Date.now() - t1 < 20000) await sleep(150);
   await page.waitForFunction(() => window.__toy.session.state.zone === "alderreach.waylodge", null, { timeout: 8000 });
   await shot("06_down");
-  assert.equal((await page.evaluate(() => window.__toy.session.state.items.get("item.smudge"))), 2, "nothing lost");
+  assert.equal((await page.evaluate(() => window.__toy.session.state.items.get("item.spark"))), 6, "nothing lost");
 
   assert.deepEqual(errors, []);
   console.log("MOTHS PASSED");

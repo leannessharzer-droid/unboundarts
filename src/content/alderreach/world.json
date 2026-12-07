@@ -2653,7 +2653,7 @@
           "doneKey": "done.salve"
         },
         {
-          "tag": "aff.smudge",
+          "tag": "aff.spark",
           "requires": {
             "when": [
               {
@@ -2664,7 +2664,7 @@
           },
           "text": [
             {
-              "key": "done.smudge"
+              "key": "done.spark"
             }
           ],
           "effects": [
@@ -2672,7 +2672,8 @@
               "take": "item.greywort"
             },
             {
-              "give": "item.smudge"
+              "give": "item.spark",
+              "count": 3
             }
           ]
         },

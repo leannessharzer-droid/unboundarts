@@ -61,6 +61,11 @@ kbd, .key {
 @keyframes fglow { from { box-shadow: 0 0 0 2px rgba(127, 224, 200, 0.3), 0 0 10px rgba(127, 224, 200, 0.4); } to { box-shadow: 0 0 0 4px rgba(127, 224, 200, 0.5), 0 0 22px rgba(127, 224, 200, 0.7); } }
 .fbtn::after { content: ""; position: absolute; left: 0; bottom: 0; height: 4px; width: calc(var(--cool, 0) * 100%); background: #7fe0c8; }
 .ficon { font-size: 1.5rem; line-height: 1; }
+.fcost { position: absolute; top: 0.25rem; right: 0.4rem; font-size: 0.75rem; color: #8fb8ff; }
+.fmana { position: absolute; left: 50%; bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 4.7rem); transform: translateX(-50%); width: min(21rem, 80vw); height: 1.1rem; border-radius: 999px; background: rgba(20, 17, 15, 0.8); border: 2px solid #4f6fb3; overflow: hidden; pointer-events: none; }
+.fmana-fill { position: absolute; left: 0; top: 0; bottom: 0; background: linear-gradient(90deg, #3e5fb0, #7fa6ff); transition: width 0.2s; }
+.fmana-text { position: relative; display: block; text-align: center; font: 700 0.72rem/1.1rem system-ui, sans-serif; color: #fff; text-shadow: 0 1px 2px #000; }
+@media (orientation: portrait) { .fmana { bottom: calc(max(1rem, env(safe-area-inset-bottom)) + 10rem); } }
 .fcount { position: absolute; top: 0.25rem; right: 0.4rem; font-size: 0.75rem; }
 .fkey { position: absolute; top: 0.25rem; left: 0.4rem; font-size: 0.7rem; opacity: 0.6; }
 [data-device="touch"] .fkey { display: none; }
