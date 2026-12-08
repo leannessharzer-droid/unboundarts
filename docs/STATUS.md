@@ -75,7 +75,7 @@
 
 ## Waiting on Leanne
 
-Feel check 7d, inside the game: https://unbound-arts-play.netlify.app/?try=moths&playtest=fc7d
+Feel check 7e, inside the game: https://unbound-arts-play.netlify.app/?try=moths&playtest=fc7e
 
 ## Next, in order
 
