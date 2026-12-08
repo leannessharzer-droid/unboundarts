@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { DEFAULT_WAVES, MANA, SWARM, manaMax, cleared, flareSwarm, flareable, humReady, humSwarm, left, newSwarm, smokeSwarm, stepSwarm, toCome, type Swarm } from "../src/core/swarm";
+import { DEFAULT_WAVES, MANA, SWARM, manaMax, cleared, burstSwarm, flareSwarm, flareable, throwTarget, humReady, humSwarm, left, newSwarm, smokeSwarm, stepSwarm, toCome, type Swarm } from "../src/core/swarm";
 
 const run = (sw: Swarm, p: { x: number; y: number }, ms: number) => {
   const evs: string[] = [];
@@ -144,5 +144,43 @@ describe("Wickmoths (D74)", () => {
     expect(DEFAULT_WAVES[4]!.mother).toBe(true);
     expect(manaMax([1, 1])).toBe(MANA.base);
     expect(manaMax([3, 2])).toBe(MANA.base + 3 * MANA.perLevel);
+  });
+
+  it("thrown things (D80): spores make every moth they touch dizzy; fire only scatters a moth that is not reeling", () => {
+    const sw = newSwarm([5, 3], [{ count: 5, darters: 1 }, { count: 2, darters: 1 }]);
+    const at = { x: sw.nestX, y: sw.nestY };
+    const before = left(sw);
+    expect(burstSwarm(sw, at, "fire", 80)).toBe(null);
+    expect(left(sw)).toBe(before);
+    expect(burstSwarm(sw, at, "stun", 80)).toBe("dizzy");
+    expect(sw.moths.every((m) => m.state === "dizzy")).toBe(true);
+    expect(burstSwarm(sw, { x: at.x + 500, y: at.y }, "stun", 30)).toBe(null);
+  });
+
+  it("fire sends dizzy moths off where it lands, and some leave a wick end on the floor", () => {
+    const sw = newSwarm([5, 3], [{ count: 5, darters: 1 }, { count: 2, darters: 1 }]);
+    for (const m of sw.moths) { m.state = "dizzy"; m.x = sw.nestX; m.y = sw.nestY; }
+    expect(burstSwarm(sw, { x: sw.nestX, y: sw.nestY }, "fire", 30, () => 0)).toBe("wave");
+    expect(sw.drops.length).toBe(5); // a sure drop, with the dice fixed low
+    const sw2 = newSwarm([5, 3], [{ count: 3, darters: 1 }, { count: 2, darters: 1 }]);
+    for (const m of sw2.moths) m.state = "dizzy";
+    burstSwarm(sw2, { x: sw2.nestX, y: sw2.nestY }, "fire", 200, () => 0.99);
+    expect(sw2.drops.length).toBe(0); // no drop, with the dice fixed high
+  });
+
+  it("a throw aims at the nearest reeling moth in reach, else the nearest moth, else nothing", () => {
+    const sw = newSwarm([5, 3], [{ count: 3, darters: 1 }]);
+    const p = { x: sw.nestX, y: sw.nestY };
+    sw.moths.forEach((m, i) => { m.x = p.x + 20 + i * 30; m.y = p.y; });
+    expect(throwTarget(sw, p)).toEqual({ x: p.x + 20, y: p.y });
+    sw.moths[2]!.state = "dizzy";
+    expect(throwTarget(sw, p)).toEqual({ x: p.x + 80, y: p.y });
+    expect(throwTarget(sw, { x: p.x + 2000, y: p.y })).toBe(null);
+  });
+
+  it("darts come slower and less often than before (D80)", () => {
+    expect(SWARM.aimFloor).toBeGreaterThanOrEqual(700);
+    expect(SWARM.cooldownMs).toBeGreaterThanOrEqual(1200);
+    expect(DEFAULT_WAVES[0]!.darters).toBe(1);
   });
 });

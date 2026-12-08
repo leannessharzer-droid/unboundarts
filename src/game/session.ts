@@ -415,6 +415,17 @@ export class Session implements UiModel {
   }
 
   /** A fight move that is an Art practised: a hum is Resonance, smoke is Apothecary. Earns experience without stopping the fight for words. */
+  /** Something picked up off the floor in a fight (D80): into the Bag, with a word on the fight line unless quiet. */
+  fightPickup(item: string, quiet = false): void {
+    applyEffects(this.state, this.pack, [{ give: item }]);
+    logEvent(this.state, "pickup", item);
+    this.refreshHud();
+    if (!quiet) {
+      this.sound.play("tick");
+      this.fightNote("moths.note.pickup", { item: this.t(this.pack.items.get(item)!.nameKey) });
+    }
+  }
+
   fightPractice(verb: string, item?: string): void {
     if (item) applyEffects(this.state, this.pack, [{ take: item }]);
     const events = [...gainXp(this.state, this.pack, verb, "act", false), ...applyEffects(this.state, this.pack, [])];

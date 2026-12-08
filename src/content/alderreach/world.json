@@ -409,6 +409,33 @@
           {
             "give": "item.wickdust"
           }
+        ],
+        "dropItem": "item.wickend",
+        "spots": [
+          {
+            "item": "item.puffball",
+            "at": [
+              8,
+              6
+            ],
+            "regrowMs": 12000
+          },
+          {
+            "item": "item.puffball",
+            "at": [
+              3,
+              6
+            ],
+            "regrowMs": 12000
+          },
+          {
+            "item": "item.puffball",
+            "at": [
+              5,
+              2
+            ],
+            "regrowMs": 12000
+          }
         ]
       }
     },

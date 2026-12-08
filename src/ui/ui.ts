@@ -83,6 +83,7 @@ export interface FightButton {
   cost?: number; // mana it takes (D78)
   glow?: boolean; // the move that matters right now
   hint?: string;
+  small?: boolean; // a narrow helper button, such as Swap
 }
 
 const WALK_KEYS = { both: "ui.walk.both", pad: "ui.walk.pad", tap: "ui.walk.tap", stick: "ui.walk.stick" } as const;
@@ -327,7 +328,7 @@ export class UI {
     this.fightBarEl.replaceChildren(
       ...buttons.map((b, i) => {
         const btn = h("button", {
-          class: "fbtn" + (b.ready ? " ready" : "") + (b.glow ? " glow" : ""),
+          class: "fbtn" + (b.ready ? " ready" : "") + (b.glow ? " glow" : "") + (b.small ? " small" : ""),
           "data-fight": b.id,
           click: (e: Event) => {
             e.stopPropagation();

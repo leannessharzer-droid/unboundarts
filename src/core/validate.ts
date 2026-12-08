@@ -212,8 +212,13 @@ export function validatePack(pack: Pack): Problem[] {
       key(sw.id, sw.nameKey);
       conds(sw.id, sw.when);
       effects(sw.id, sw.doneEffects);
-      // a swarm is finished with flares, and flares need sparks: something must make them
-      if (![...pack.items.values()].some((i) => i.fight === "spark")) bad(sw.id, "nothing feeds a flare for this swarm");
+      // a swarm is finished with fire: something thrown must burn (the Firebolt is the fallback, not the only way)
+      if (![...pack.items.values()].some((i) => i.fight === "throw" && i.burst?.effect === "fire")) bad(sw.id, "nothing to throw burns, for this swarm");
+      if (sw.dropItem && !pack.items.has(sw.dropItem)) bad(sw.id, `unknown drop ${sw.dropItem}`);
+      for (const sp of sw.spots) if (!pack.items.has(sp.item)) bad(sw.id, `unknown spot item ${sp.item}`);
+      // a drop and a floor spot both put the thing in the Bag
+      if (sw.dropItem) { itemsUsed.add(sw.dropItem); itemsGiven.add(sw.dropItem); }
+      for (const sp of sw.spots) { itemsUsed.add(sp.item); itemsGiven.add(sp.item); }
     }
     for (const a of zone.areas ?? []) effects(`${zone.id}/${a.id}`, a.onEnter);
     if (zone.raceFlag) flagsRead.add(zone.raceFlag);
@@ -334,7 +339,7 @@ export function validatePack(pack: Pack): Problem[] {
     }
   }
   // Every {name} used in a string must be a name the pack defines, or a value the code passes in.
-  const known = new Set([...pack.names.flatMap((n) => [n.id, n.id.charAt(0).toUpperCase() + n.id.slice(1)]), "name", "places", "n", "why", "use", "look", "heat", "node", "level", "art", "build", "minutes", "found", "total", "left"]);
+  const known = new Set([...pack.names.flatMap((n) => [n.id, n.id.charAt(0).toUpperCase() + n.id.slice(1)]), "name", "places", "n", "why", "use", "look", "heat", "node", "level", "art", "build", "minutes", "found", "total", "left", "item"]);
   for (const [k, text] of Object.entries(pack.strings)) {
     for (const m of text.matchAll(/\{([a-z]+)\}/g)) if (!known.has(m[1]!)) bad(k, `uses {${m[1]}} but nothing fills it in`);
   }
@@ -370,6 +375,7 @@ export function validatePack(pack: Pack): Problem[] {
   for (const f of flagsSet) if (!flagsRead.has(f)) bad(f, "this flag is set but nothing ever checks it");
   // a thing with a job in a fight is used there (D74)
   for (const i of pack.items.values()) if (i.fight) itemsUsed.add(i.id);
+  for (const i of pack.items.values()) if ((i.fight === "throw") !== !!i.burst) bad(i.id, "a thrown thing needs a burst, and only a thrown thing has one");
   for (const item of pack.items.keys()) {
     if (!itemsGiven.has(item)) bad(item, "nothing in the game gives this item");
     if (!itemsUsed.has(item)) bad(item, "this item has no practical use");

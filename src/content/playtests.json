@@ -374,5 +374,107 @@
         "decides": "Unfair: more time between darts, or a fourth heart."
       }
     ]
+  },
+  {
+    "id": "fc7e",
+    "title": "Feel check 7e: throwing and Firebolt",
+    "questions": [
+      {
+        "id": "beams",
+        "when": {
+          "log": {
+            "e": "stung",
+            "d": "moth"
+          }
+        },
+        "text": "You just got stung. How fast do the red beams come now?",
+        "choices": [
+          "Still too fast",
+          "Just right",
+          "Too slow now"
+        ],
+        "decides": "Sets the time before a dart and the gap between darts."
+      },
+      {
+        "id": "puff",
+        "when": {
+          "log": {
+            "e": "pickup",
+            "d": "item.puffball"
+          }
+        },
+        "text": "You picked up a puffball. Was it easy to see and grab?",
+        "choices": [
+          "Yes",
+          "I found it by accident",
+          "Hard to see"
+        ],
+        "decides": "Hard: puffballs get bigger and brighter on the floor."
+      },
+      {
+        "id": "throw",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Was throwing fun?",
+        "choices": [
+          "Yes",
+          "Sort of",
+          "No"
+        ],
+        "decides": "Sort of or No: tell me what would make it better. Yes: more kinds of things to throw."
+      },
+      {
+        "id": "bolt",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Did you use Firebolt?",
+        "choices": [
+          "Yes, it saved me",
+          "Once or twice",
+          "Never"
+        ],
+        "decides": "Never: Firebolt gets cheaper or stronger."
+      },
+      {
+        "id": "grind",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "Did you run out of things to throw?",
+        "choices": [
+          "Never",
+          "Once, Firebolt covered it",
+          "Yes, still grindy"
+        ],
+        "decides": "Grindy: more drops and puffballs, and the still bench makes more sparks."
+      },
+      {
+        "id": "hard",
+        "when": {
+          "log": {
+            "e": "fight",
+            "d": "swarm"
+          }
+        },
+        "text": "How hard was it?",
+        "choices": [
+          "Too easy",
+          "Just right",
+          "Too hard"
+        ],
+        "decides": "Sets dart speed, darters and the Mother's strength."
+      }
+    ]
   }
 ]

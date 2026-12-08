@@ -149,7 +149,36 @@
       "nameKey": "item.spark.name",
       "descKey": "item.spark.desc",
       "renewable": true,
-      "fight": "spark"
+      "fight": "throw",
+      "burst": {
+        "effect": "fire",
+        "radius": 40
+      },
+      "icon": "✨"
+    },
+    {
+      "id": "item.wickend",
+      "nameKey": "item.wickend.name",
+      "descKey": "item.wickend.desc",
+      "renewable": true,
+      "fight": "throw",
+      "burst": {
+        "effect": "fire",
+        "radius": 30
+      },
+      "icon": "🕯️"
+    },
+    {
+      "id": "item.puffball",
+      "nameKey": "item.puffball.name",
+      "descKey": "item.puffball.desc",
+      "renewable": true,
+      "fight": "throw",
+      "burst": {
+        "effect": "stun",
+        "radius": 40
+      },
+      "icon": "🍄"
     },
     {
       "id": "item.wickdust",

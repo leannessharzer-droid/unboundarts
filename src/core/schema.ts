@@ -43,7 +43,9 @@ export const ItemDef = z.strictObject({
   descKey: Key,
   light: z.number().optional(), // how far it lights a dark place, in pixels
   renewable: z.boolean().optional(),
-  fight: z.enum(["spark", "heal"]).optional(), // what it does in a fight (D78): a spark feeds one flare, heal gives back a heart
+  fight: z.enum(["throw", "heal"]).optional(), // what it does in a fight: throw it (D80), or heal gives back a heart (D78)
+  icon: z.string().max(4).optional(), // shown on a fight button
+  burst: z.strictObject({ effect: z.enum(["fire", "stun"]), radius: z.number().min(8).max(80) }).optional(), // a thrown thing: what it does where it lands
   uses: z
     .array(
       z.strictObject({
@@ -340,6 +342,8 @@ export const ZoneDef = z.strictObject({
         .optional(), // left out: the default three waves (D77)
       when: z.array(Cond),
       doneEffects: z.array(Effect), // every moth sent off
+      dropItem: Id.optional(), // what a moth sent off by fire sometimes leaves on the floor (D80)
+      spots: z.array(z.strictObject({ item: Id, at: z.tuple([z.number(), z.number()]), regrowMs: z.number().min(1000) })).default([]), // things that grow on the floor during the fight, to pick up by walking over them
     })
     .optional(),
   // A way out that the player simply walks into: a doorway, a gap in a fence. Its tiles can be walked on only while it is open.

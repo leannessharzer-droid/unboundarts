@@ -75,12 +75,11 @@ function movesNow(s: GameState, pack: Pack, done: Set<string>, tiles: Set<string
       moves.push({ label: `beast:treat`, run: () => follow(s, pack, applyEffects(s, pack, [{ take: cr.treatItem }, ...cr.calmEffects])) });
     }
   }
-  // a swarm: opened by a hum, finished by flares, and each flare needs a spark (D78)
+  // a swarm: made dizzy by a hum (or puffballs off its own floor), finished by fire: a thrown spark or wick end, or the lantern's Firebolt (D80)
   const sw = zone.swarm;
   if (sw && allHold(s, sw.when)) {
     const lantern = ["item.lantern", "item.lantern_lensed", "item.lantern_awake"].some((i) => s.items.has(i));
-    const spark = [...s.items.keys()].find((i) => pack.items.get(i)?.fight === "spark");
-    if (lantern && spark && s.caps.has("cap.tune")) moves.push({ label: `swarm:hum`, run: () => follow(s, pack, applyEffects(s, pack, [{ take: spark }, ...sw.doneEffects])) });
+    if (lantern && s.caps.has("cap.tune")) moves.push({ label: `swarm:hum`, run: () => follow(s, pack, applyEffects(s, pack, sw.doneEffects)) });
   }
   for (const itemId of s.items.keys()) {
     for (const use of itemUses(s, pack, itemId)) {
