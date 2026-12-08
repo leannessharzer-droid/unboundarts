@@ -13,7 +13,7 @@
 //      Flare (the lantern, costs a spark): every dizzy moth near enough leaves for good.
 //      Salve: a heart back.
 //  - Mana refills slowly during the fight; how much you hold grows with your Art levels.
-//  - Four waves. The last brings the Wick Mother: bigger, three flares to send off, and each time she is struck
+//  - Five waves. The last brings the Wick Mother: bigger, four flares to send off, and each time she is struck
 //    she calls two of her brood.
 import { TILE } from "./state";
 
@@ -45,7 +45,7 @@ export interface WaveDef {
 }
 
 /** Mana for fight moves (D78). How much you hold grows with your Art levels. */
-export const MANA = { hum: 3, smudge: 4, regenMs: 1400, base: 8, perLevel: 2 } as const;
+export const MANA = { hum: 4, smudge: 3, regenMs: 2000, base: 6, perLevel: 2 } as const; // tuned in D79: no more spamming
 /** Most mana a player can hold, from the levels of the Arts they know. */
 export function manaMax(levels: number[]): number {
   return MANA.base + MANA.perLevel * levels.reduce((n, l) => n + Math.max(0, l - 1), 0);
@@ -72,10 +72,10 @@ export const SWARM = {
   dartSpeedStep: 25, // each later wave darts this much faster
   dartMs: 900, // the longest a dart lasts
   sting: 13, // px: a dart this close lands
-  dizzyMs: 2600, // reeling: open to a flare
-  humReach: 70, // px: the hum's circle: only moths inside it reel (shown round the player)
-  humCoolMs: 700, // a breath between hums: mana is what really limits them
-  flareReach: 82, // px: a flare reaches every dizzy moth this close
+  dizzyMs: 1800, // reeling: open to a flare, briefly (D79)
+  humReach: 46, // px: the hum's circle: only moths inside it reel (shown round the player); small, so you must get in among them (D79)
+  humCoolMs: 1800, // a breath between hums (D79)
+  flareReach: 54, // px: a flare reaches every dizzy moth this close: close in, where it is dangerous (D79)
   smokeR: 42, // px: the shield of smoke round where you stood
   smokeMs: 5000,
   cooldownMs: 900, // between one wave of darts and the next moth picking you out
@@ -88,8 +88,9 @@ export type SwarmEvent = "aim" | "dart" | "sting" | "fizzle" | "dizzy" | "gone" 
 export const DEFAULT_WAVES: WaveDef[] = [
   { count: 5, darters: 1 },
   { count: 7, darters: 2 },
-  { count: 8, darters: 2 },
-  { count: 4, darters: 3, mother: true },
+  { count: 8, darters: 3 },
+  { count: 9, darters: 3 },
+  { count: 5, darters: 3, mother: true },
 ];
 
 function spawn(sw: Swarm, w: WaveDef): void {
@@ -97,7 +98,7 @@ function spawn(sw: Swarm, w: WaveDef): void {
   sw.moths = Array.from({ length: n }, (_, i) => {
     const big = !!w.mother && i === n - 1;
     const a = (i / n) * Math.PI * 2, r = big ? 10 : 18 + (i % 3) * 10;
-    return { state: "circle", t: 0, x: sw.nestX + Math.cos(a) * r, y: sw.nestY + Math.sin(a) * r, a, r, dirX: 0, dirY: 1, hp: big ? 3 : 1, big };
+    return { state: "circle", t: 0, x: sw.nestX + Math.cos(a) * r, y: sw.nestY + Math.sin(a) * r, a, r, dirX: 0, dirY: 1, hp: big ? 4 : 1, big };
   });
   sw.cooldown = 1000;
 }

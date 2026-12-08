@@ -1,6 +1,6 @@
 # Status
 
-**Updated:** 2026-12-05. **Build:** 0.21.0. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
+**Updated:** 2026-12-05. **Build:** 0.21.1. **Branch:** `m0-foundation`. **Play link:** https://unbound-arts-play.netlify.app
 
 ## The short version
 
@@ -17,7 +17,8 @@
 - **0.14.0 (new):** **no more minigames** (D68). Every Art is one press with a burst of light. **Every Art levels up with use**, with notices and a bar in the Arts panel.
 - **0.15.0 (new):** **phone controls rebuilt** (D69). No more stick: tap where to go, tap a person or thing to walk over, tap it again to use it. **Play held upright** as well as sideways.
 - **0.15.1 (new):** tap to walk **and** a thumb stick that appears under your thumb, both on by default (D70). Menu: Both, Tap only or Stick only.
-- **0.21.0 (new):** **mana** in fights (D78): Hum and Smudge cost mana, Flare burns a lantern spark, the hum has a visible circle, Smudge is a shield, four waves and a tougher Wick Mother. More Art levels mean more mana.
+- **0.21.1 (new):** moth fight tuned (D79): smaller circles, less mana, shorter windows, five waves. Feel check 7c said it is **fun** and each move has a job; it was too easy and spammable.
+- **0.21.0:** **mana** in fights (D78): Hum and Smudge cost mana, Flare burns a lantern spark, the hum has a visible circle, Smudge is a shield, four waves and a tougher Wick Mother. More Art levels mean more mana.
 - **0.20.0:** **the moth fight, rebuilt** (D77): a button for each move, three waves, two darts at once, the Wick Mother. **Playtest mode** can now snap a picture with feedback, take a typed answer when no choice fits and listen to a spoken one.
 - **Feel check 7, round 2:** still unclear, too easy, too short. Rebuilt. Round 3 (Feel check 7b) is asked in the game.
 - **0.19.0:** **playtest mode** (D75): the game pauses to ask Leanne questions and has a Note to Claude button; answers reach Claude automatically. **The moth fight explains itself** (D76): an animation for every move, dizzy moths marked, a fight line saying what is happening, a first time how to.
@@ -73,7 +74,7 @@
 
 ## Waiting on Leanne
 
-Feel check 7c, inside the game: https://unbound-arts-play.netlify.app/?try=moths&playtest=fc7c
+Feel check 7d, inside the game: https://unbound-arts-play.netlify.app/?try=moths&playtest=fc7d
 
 ## Next, in order
 

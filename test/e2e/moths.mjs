@@ -74,7 +74,7 @@ try {
   await sleep(400);
   st = await m();
   assert.ok(st.smoke, "a cloud wraps round the player");
-  assert.equal(await page.evaluate(() => window.__toy.world.moths.mana), mana0 - 4, "it cost 4 mana");
+  assert.equal(await page.evaluate(() => window.__toy.world.moths.mana), mana0 - 3, "it cost 3 mana");
   assert.equal(st.dizzy, 0, "smoke does not stun");
   assert.ok((st.xp["art.apothecary"] ?? 0) > apo0, "Apothecary experience");
   await shot("03_smoke");

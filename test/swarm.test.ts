@@ -46,7 +46,7 @@ describe("Wickmoths (D74)", () => {
 
   it("a hum sets every moth near you reeling, and a flare then clears them", () => {
     const sw = newSwarm([5, 3], [{ count: 4, darters: 1 }]);
-    const p = { x: sw.nestX + 20, y: sw.nestY };
+    const p = { x: sw.nestX, y: sw.nestY };
     expect(humSwarm(sw, p)).toBe(4);
     expect(flareSwarm(sw, p)).toBe("cleared");
     expect(left(sw)).toBe(0);
@@ -62,7 +62,7 @@ describe("Wickmoths (D74)", () => {
 
   it("the hum needs a moment to come back, so it is a choice and not a button to hold", () => {
     const sw = newSwarm([5, 3], [{ count: 4, darters: 1 }]);
-    const p = { x: sw.nestX + 20, y: sw.nestY };
+    const p = { x: sw.nestX, y: sw.nestY };
     expect(humSwarm(sw, p)).toBe(4);
     expect(humReady(sw)).toBe(false);
     for (const m of sw.moths) m.state = "circle"; // as if they had shaken it off
@@ -123,12 +123,12 @@ describe("Wickmoths (D74)", () => {
     expect(sw.moths[0]!.state).toBe("circle");
   });
 
-  it("the Wick Mother takes three flares, and each strike calls two of her brood", () => {
+  it("the Wick Mother takes four flares, and each strike calls two of her brood", () => {
     const sw = newSwarm([5, 3], [{ count: 0, darters: 1, mother: true }]);
     const p = { x: sw.nestX + 10, y: sw.nestY };
     const mother = sw.moths[0]!;
     expect(mother.big).toBe(true);
-    for (let hit = 1; hit <= 2; hit++) {
+    for (let hit = 1; hit <= 3; hit++) {
       sw.humCool = 0;
       mother.state = "dizzy";
       expect(flareSwarm(sw, p)).toBe("hit");
@@ -139,9 +139,9 @@ describe("Wickmoths (D74)", () => {
     expect(flareSwarm(sw, p)).toBe("cleared");
   });
 
-  it("the default fight is four waves with the Mother in the last, and mana grows with Art levels", () => {
-    expect(DEFAULT_WAVES.length).toBe(4);
-    expect(DEFAULT_WAVES[3]!.mother).toBe(true);
+  it("the default fight is five waves with the Mother in the last, and mana grows with Art levels", () => {
+    expect(DEFAULT_WAVES.length).toBe(5);
+    expect(DEFAULT_WAVES[4]!.mother).toBe(true);
     expect(manaMax([1, 1])).toBe(MANA.base);
     expect(manaMax([3, 2])).toBe(MANA.base + 3 * MANA.perLevel);
   });
